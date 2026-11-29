@@ -7,6 +7,7 @@ Imports CareLink
 Imports FluentAssertions
 Imports Xunit
 
+<Collection("Sequential")>
 Public Class PdfTests
 
     ''' <summary>
@@ -51,9 +52,6 @@ Public Class PdfTests
 
     <Fact>
     Public Sub PdfFileExists()
-        If Not Debugger.IsAttached Then
-            Return
-        End If
         Dim path As String = IO.Path.Combine(GetTestDataPath(), "Test01.pdf")
         Dim because As String = "The Test01.pdf should exist in TestData directory."
 
@@ -64,17 +62,20 @@ Public Class PdfTests
     <Theory>
     <MemberData(NameOf(PdfFiles))>
     Public Sub PdfFilesHaveContent(pdfFilePath As String)
-        If Not Debugger.IsAttached Then
-            Return
-        End If
         Dim path As String = IO.Path.GetFileName(path:=pdfFilePath)
         Dim because As String = $"File {path} should exist in the TestData directory."
         File.Exists(path:=pdfFilePath).Should().BeTrue(because)
-        Dim currentPdf As New PdfSettingsRecord(pdfFilePath)
+        Dim isFlex As Boolean = path.StartsWith(value:="testDataV2", StringComparison.OrdinalIgnoreCase)
+        Dim modelNumber As String =
+            If(isFlex,
+               "MMT-8162",
+               "MMT-1884")
+        Dim currentPdf As PdfSettingsRecord = LoadPdfForPatient(pdfFilePath, modelNumber)
         because = $"The PDF settings record for {path} should  not be null after loading the file."
         currentPdf.Should().NotBeNull(because)
         because = $"The PDF settings record for {path} should be valid after loading the file."
         currentPdf.IsValid().Should().BeTrue(because)
+        currentPdf.IsFlex.Should().Be(expected:=isFlex, because:="the fixture should match the user's pump family")
 
         ' Verify PdfSettingsRecord contents directly (do not show interactive dialog in tests)
         currentPdf.UserName.Should().NotBeNullOrWhiteSpace(because)
@@ -94,13 +95,10 @@ Public Class PdfTests
     <Theory>
     <MemberData(NameOf(PdfV2Files))>
     Public Sub PdfV2FilesHaveContent(pdfFilePath As String)
-        If Not Debugger.IsAttached Then
-            Return
-        End If
         Dim path As String = IO.Path.GetFileName(path:=pdfFilePath)
         Dim because As String = $"File {path} should exist in the TestData directory."
         File.Exists(path:=pdfFilePath).Should().BeTrue(because)
-        Dim currentPdf As New PdfSettingsRecord(pdfFilePath)
+        Dim currentPdf As PdfSettingsRecord = LoadPdfForPatient(pdfFilePath, modelNumber:="MMT-8162")
         because = $"The PDF settings record for {path} should  not be null after loading the file."
         currentPdf.Should().NotBeNull(because)
         currentPdf.IsValid().Should().BeTrue(because)
@@ -128,5 +126,11 @@ Public Class PdfTests
         because = $"The this test should only the Flex base Version 2 PDF Files."
         currentPdf.IsFlex.Should().BeTrue(because)
     End Sub
+
+    Private Shared Function LoadPdfForPatient(pdfFilePath As String, modelNumber As String) As PdfSettingsRecord
+        Using patient As New TestPatientScope(modelNumber)
+            Return New PdfSettingsRecord(pdfFilePath)
+        End Using
+    End Function
 
 End Class

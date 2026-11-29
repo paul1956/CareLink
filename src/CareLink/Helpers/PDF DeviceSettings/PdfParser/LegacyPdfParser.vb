@@ -2,6 +2,8 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.IO
+Imports System.Text.RegularExpressions
 Imports Spire.Pdf.Utilities
 
 Public Module LegacyPdfParser
@@ -30,9 +32,42 @@ Public Module LegacyPdfParser
     Private Const SmartGuardHeader As String = "SmartGuard"
     Private Const UtilitiesHeader As String = "Block Mode"
 
-    Public Sub ParseLegacy(record As PdfSettingsRecord, tables As Dictionary(Of String, PdfTable), pageText As String)
+    Private Function GetBasalPatterns(lines As List(Of String)) As List(Of KeyValuePair(Of String, Boolean))
+        Dim patterns As New List(Of KeyValuePair(Of String, Boolean))
+        For Each line As String In lines
+            If Not ((line.Contains(value:="Basal 1") AndAlso line.Contains(value:="Basal 2")) OrElse
+                    (line.Contains(value:="Basal 4") AndAlso line.Contains(value:="Basal 5"))) Then
+                Continue For
+            End If
+
+            Dim matches As MatchCollection = Regex.Matches(input:=line,
+                pattern:="\b(Basal [1-5]|Workday|Day Off|Sick Day)\b[ \t]*(\(active\))?",
+                options:=RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+            For Each match As Match In matches
+                patterns.Add(item:=New KeyValuePair(Of String, Boolean)(match.Groups(1).Value,
+                                                                        match.Groups(2).Success))
+            Next
+        Next
+
+        Dim selector As Func(Of KeyValuePair(Of String, Boolean), String) =
+            Function(pattern As KeyValuePair(Of String, Boolean))
+                Return pattern.Key
+            End Function
+
+        If patterns.Count <> 8 OrElse patterns.Select(selector).Distinct(Comparer).Count() <> 8 Then
+            Const message As String =
+                "Could not identify the eight legacy basal patterns in the PDF."
+            Throw New InvalidDataException(message)
+        End If
+
+        Return patterns
+    End Function
+
+    Public Sub ParseLegacy(record As PdfSettingsRecord,
+                           tables As Dictionary(Of String, PdfTable),
+                           pageText As String)
         record.IsFlex = False
-        Dim listOfTextLines As List(Of String) = pageText.SplitLines(Trim:=True)
+        Dim listOfAllTextLines As List(Of String) = pageText.SplitLines(Trim:=True)
 
         Dim length As Integer
         Dim startIndex As Integer
@@ -62,15 +97,8 @@ Public Module LegacyPdfParser
             Return
         End If
 
-        ' Get Sensor and Basal 4 Line to determine Active Basal later
-        Dim basal4Line As String
-        If pageText.Contains(value:="Basal 4") Then
-            Dim predicate As Func(Of String, Boolean) =
-                Function(s As String) As Boolean
-                    Return s.Contains(value:="Basal 4")
-                End Function
-            basal4Line = pageText.SplitLines(Trim:=True).FirstOrDefault(predicate)
-        End If
+        Dim basalPatterns As List(Of KeyValuePair(Of String, Boolean)) =
+            GetBasalPatterns(lines:=listOfAllTextLines)
 
         Dim presetTempKeyIndex As Integer = 0
         For Each kvp As KeyValuePair(Of String, PdfTable) In tables
@@ -95,16 +123,14 @@ Public Module LegacyPdfParser
                         Dim key As String = MaximumBasalRateHeader
                         record.Basal.MaximumBasalRate = sTable.GetSingleLineValue(Of Single)(key, endsWith:="U/Hr")
 
-                    Case itemKey.StartsWith(NamedBasalHeader)
+                    Case itemKey.StartsWith(value:=NamedBasalHeader)
                         Dim tableNumber As Integer = PDFParserUtilities.ExtractIndex(itemKey)
-                        Dim key As String = record.Basal.NamedBasal.Keys(index:=tableNumber - 1)
-                        Dim indexOfKey As Integer = pageText.IndexOf(value:=key) + key.Length + 2
-                        Dim isActive As Boolean = pageText.Substring(startIndex:=indexOfKey, length:=1) = "("c
+                        Dim pattern As KeyValuePair(Of String, Boolean) = basalPatterns(index:=tableNumber - 1)
                         Dim named As New NamedBasalRecord()
-                        named.InitializeFromPdfTable(table, isActive)
-                        record.Basal.NamedBasal(key) = named
+                        named.InitializeFromPdfTable(table, isActive:=pattern.Value)
+                        record.Basal.NamedBasal(key:=pattern.Key) = named
 
-                    Case itemKey.StartsWith("24-Hour") AndAlso itemKey.EndsWith("Total")
+                    Case itemKey.StartsWith(value:="24-Hour") AndAlso itemKey.EndsWith(value:="Total")
                         Continue For
 
                     Case itemKey.StartsWith(value:=BolusWizardHeader)
@@ -135,7 +161,7 @@ Public Module LegacyPdfParser
                             record.Bolus.DeviceCarbohydrateRatios.Add(item)
                         Next
 
-                    Case itemKey.StartsWith(InsulinSensitivityHeader)
+                    Case itemKey.StartsWith(value:=InsulinSensitivityHeader)
                         tableHeader = InsulinSensitivityHeader
                         sTable = table.PdfTableToStringTable(tableHeader)
                         record.Bolus.InsulinSensitivity.Clear()
@@ -184,7 +210,7 @@ Public Module LegacyPdfParser
                         tableHeader = BasalRatesHeader
                         sTable = table.PdfTableToStringTable(tableHeader)
 
-                        Dim key As String = record.Basal.NamedBasal.Keys(index)
+                        Dim key As String = basalPatterns(index).Key
                         record.Basal.NamedBasal(key).UpdateBasalRates(sTable)
                     Case itemKey.StartsWith(value:=PresetTempHeader)
                         tableHeader = PresetTempHeader
@@ -212,7 +238,7 @@ Public Module LegacyPdfParser
                         Else
                             Dim smartGuard As String = "Off"
                             For Each s As IndexClass(Of String) In
-                            listOfTextLines.WithIndex
+                            listOfAllTextLines.WithIndex
 
                                 If s.Value.StartsWith(value:=SmartGuardHeader) Then
                                     s.MoveNext()
@@ -236,7 +262,7 @@ Public Module LegacyPdfParser
                         tableHeader = HighAlertsHeader
                         sTable = table.PdfTableToStringTable(tableHeader)
                         Dim ha As New HighAlertsRecord()
-                        ha.InitializeFromStringTable(sTable, listOfTextLines)
+                        ha.InitializeFromStringTable(sTable, listOfAllTextLines)
                         record.HighAlerts = ha
 
                     Case itemKey.StartsWith(value:=MissedMealBolusHeader)
@@ -254,7 +280,7 @@ Public Module LegacyPdfParser
                         tableHeader = LowAlertsHeader
                         sTable = table.PdfTableToStringTable(tableHeader)
                         Dim la As New LowAlertsRecord()
-                        la.InitializeFromStringTable(sTable, listOfTextLines)
+                        la.InitializeFromStringTable(sTable, listOfAllTextLines:=listOfAllTextLines)
                         record.LowAlerts = la
 
                     Case itemKey.StartsWith(value:=SensorHeader)

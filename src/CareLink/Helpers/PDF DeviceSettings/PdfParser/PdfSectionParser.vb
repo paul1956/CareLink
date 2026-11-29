@@ -18,7 +18,7 @@ Public Class PdfSectionParser
     Private Shared ReadOnly Property Separator As String() = {"  "}
 
     Private Shared Function SplitColumns(line As String) As String()
-        If String.IsNullOrEmpty(line) Then
+        If String.IsNullOrEmpty(value:=line) Then
             Return Array.Empty(Of String)()
         End If
         ' Split on two-or-more whitespace characters so we tolerate single-space tokens
@@ -37,8 +37,8 @@ Public Class PdfSectionParser
 
     Private Function SafeLineAt(index As Integer) As String
         Return If(index < 0 OrElse index >= _lines.Count,
-            String.Empty,
-            _lines(index).Trim())
+                  String.Empty,
+                  _lines(index).Trim())
     End Function
 
     Public Sub ParseAlertsAndUtilities()
@@ -50,10 +50,14 @@ Public Class PdfSectionParser
         Dim baseIndex As Integer = lineNumber
 
         Dim headerLine As String = Me.SafeLineAt(index:=baseIndex)
-        Dim split As String() = SplitColumns(headerLine)
+        Dim split As String() = SplitColumns(line:=headerLine)
         If split.Length < 3 Then Return
-        Dim nameDay As String = If(split.Length > 1, split(1), String.Empty)
-        Dim nameNight As String = If(split.Length > 2, split(2), String.Empty)
+        Dim nameDay As String = If(split.Length > 1,
+                                   split(1),
+                                   String.Empty)
+        Dim nameNight As String = If(split.Length > 2,
+                                     split(2),
+                                     String.Empty)
 
         Dim startTimeDay As String =
             Me.SafeLineAt(index:=baseIndex + 1).Split(Separator, Options).ElementAtOrDefault(index:=1)
@@ -145,11 +149,15 @@ Public Class PdfSectionParser
         lineNumber = _lines.FindLineNumber(searchWord)
         If lineNumber < 0 Then Return
         baseIndex = lineNumber
-        headerLine = Me.SafeLineAt(baseIndex)
-        split = SplitColumns(headerLine)
+        headerLine = Me.SafeLineAt(index:=baseIndex)
+        split = SplitColumns(line:=headerLine)
         If split.Length < 3 Then Return
-        nameDay = If(split.Length > 1, split(1), String.Empty)
-        nameNight = If(split.Length > 2, split(2), String.Empty)
+        nameDay = If(split.Length > 1,
+                     split(1),
+                     String.Empty)
+        nameNight = If(split.Length > 2,
+                       split(2),
+                       String.Empty)
 
         startTimeDay = SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 1)).ElementAtOrDefault(index:=1)
         startTimeNight = SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 1)).ElementAtOrDefault(index:=2)
@@ -293,9 +301,15 @@ Public Class PdfSectionParser
         extractWord = Me.GetValueForSearchWord(searchWord, endsWith:="u")
         bw.MaximumBolus = ParseSingle(s:=extractWord).RoundToStep()
 
+        Dim predicate As Func(Of String, Boolean) =
+            Function(currentLine)
+                Return currentLine.ContainsNoCase(value:="mg/dL")
+            End Function
         bw.Units = New DeviceUnitsRecord With {
             .CarbUnits = "grams",
-            .BgUnits = If(_lines.Contains(value:="mg/dL"), "mg/dL", "mmol/L")}
+            .BgUnits = If(_lines.Any(predicate),
+                         "mg/dL",
+                         "mmol/L")}
 
         line = _lines.FindLineContaining(searchWord:="Bolus increments")
         split = If(String.IsNullOrEmpty(value:=line),
@@ -318,17 +332,17 @@ Public Class PdfSectionParser
 
         Dim lineNumber As Integer = _lines.FindLineNumber(searchWord:="Carb ratio (g/U)")
         If lineNumber >= 0 Then
-            line = Me.SafeLineAt(lineNumber + 1)
+            line = Me.SafeLineAt(index:=lineNumber - 1)
             Dim carbRatio As String = line
             _record.Bolus.DeviceCarbohydrateRatios.Add(item:=New DeviceCarbRatioRecord With {
                 .Ratio = ParseSingle(s:=carbRatio).RoundToSingle(digits:=1),
-                .Time = TimeOnly.Parse("0:00"),
+                .Time = TimeOnly.Parse(s:="0:00"),
                 .IsValid = True})
         End If
 
         lineNumber = _lines.FindLineNumber(searchWord:="Insulin sensitivity")
         If lineNumber >= 0 Then
-            line = Me.SafeLineAt(lineNumber - 1)
+            line = Me.SafeLineAt(index:=lineNumber - 1)
             _record.Bolus.InsulinSensitivity.Add(item:=New InsulinSensitivityRecord With {
                 .Sensitivity = ParseSingle(s:=line).RoundToSingle(digits:=1),
                 .Time = TimeOnly.Parse(s:="0:00"),
@@ -337,7 +351,7 @@ Public Class PdfSectionParser
 
         lineNumber = _lines.FindLineNumber(searchWord:="Blood Glucose Target Range")
         If lineNumber >= 0 Then
-            line = Me.SafeLineAt(lineNumber - 1)
+            line = Me.SafeLineAt(index:=lineNumber - 1)
             split = line.Split(separator:="-", Options)
             If split.Length >= 2 Then
                 Dim low As String = split(0).Trim()
@@ -355,36 +369,38 @@ Public Class PdfSectionParser
         Dim smartGuardIndex As Integer = _lines.FindLineNumber(searchWord:="SmartGuard™ settings")
         If smartGuardIndex < 0 Then Return
         Dim lineNumber As Integer = smartGuardIndex + 1
-        Dim line As String = Me.SafeLineAt(index:=lineNumber + 1)
+        Dim line As String = Me.SafeLineAt(index:=lineNumber)
         Dim split As String() = SplitColumns(line)
-        Dim smartGuard As String = If(split.Length > 1, split(1), String.Empty)
+        Dim smartGuardStatus As String =
+            If(split.Length > 1,
+               split(1),
+               String.Empty)
 
-        line = Me.SafeLineAt(index:=lineNumber + 2)
+        line = Me.SafeLineAt(index:=lineNumber + 1)
         split = SplitColumns(line)
-        Dim target As String = String.Empty
-        If split.Length > 1 Then
+
+        Dim smartGuardTarget As String = String.Empty
+        If split.Length > 2 Then
             Dim targetField As String = split(1).Trim()
             Dim parts As String() =
                 targetField.Split(separator:=" "c, Options)
             If parts.Length > 1 Then
-                target = parts(1)
-            ElseIf parts.Length = 1 Then
-                target = parts(0)
+                smartGuardTarget = parts(0)
             End If
         End If
 
-        line = Me.SafeLineAt(index:=lineNumber + 3)
+        line = Me.SafeLineAt(index:=lineNumber + 2)
         split = SplitColumns(line)
         Dim autoCorrection As String =
             If(split.Length > 1,
                split(1),
                String.Empty)
 
-        Dim sg As New SmartGuardRecord With {
-            .SmartGuard = smartGuard,
-            .Target = ParseSingle(s:=target).RoundSg(),
+        Dim smartGuardRecord As New SmartGuardRecord With {
+            .SmartGuard = smartGuardStatus,
+            .Target = ParseSingle(s:=smartGuardTarget).RoundSg(),
             .AutoCorrection = autoCorrection}
-        _record.SmartGuard = sg
+        _record.SmartGuard = smartGuardRecord
 
         ' Reminders
         Dim searchWord As String = "Low reservoir"

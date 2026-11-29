@@ -25,13 +25,13 @@ Public Module FileHelpers
                     Return candidate
                 End If
 
-                If String.Equals(current.Name, "Tests", ComparisonType) OrElse
+                If String.Equals(a:=current.Name, b:="Tests", ComparisonType) OrElse
                    current.Name.EndsWith(value:=".Tests", ComparisonType) Then
                     Dim siblingParent As DirectoryInfo = current.Parent
                     If siblingParent IsNot Nothing Then
                         Dim siblingCandidate As String =
                             IO.Path.Combine(siblingParent.FullName, "TestData")
-                        If Directory.Exists(siblingCandidate) Then
+                        If Directory.Exists(path:=siblingCandidate) Then
                             Return siblingCandidate
                         End If
                     End If

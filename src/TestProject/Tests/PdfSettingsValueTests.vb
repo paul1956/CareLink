@@ -1,0 +1,230 @@
+﻿' Licensed to the .NET Foundation under one or more agreements.
+' The .NET Foundation licenses this file to you under the MIT license.
+' See the LICENSE file in the project root for more information.
+
+Imports System.IO
+Imports CareLink
+Imports Xunit
+
+<Collection("Sequential")>
+Public Class PdfSettingsValueTests
+
+    Private Shared Function LoadFixture(fileName As String, modelNumber As String) As PdfSettingsRecord
+        Using patient As New TestPatientScope(modelNumber)
+            Return New PdfSettingsRecord(pdfFilePath:=Path.Combine(GetTestDataPath(), fileName))
+        End Using
+    End Function
+
+    Public Shared Sub FlexReportPreservesGlucoseUnits()
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV2.pdf", modelNumber:="MMT-8162")
+        Assert.Equal(expected:="mg/dL",
+                     actual:=record.Bolus.BolusWizard.Units.BgUnits)
+    End Sub
+
+    <Theory>
+    <InlineData("Test01.pdf", "MMT-1884", "Basal 1", 4)>
+    <InlineData("TestDataV2.pdf", "MMT-8162", "Normal", 1)>
+    Public Sub ActiveBasalRatesAreAvailableToApplication(fileName As String,
+                                                         modelNumber As String,
+                                                         patternName As String,
+                                                         expectedCount As Integer)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber)
+        Dim previous As PdfSettingsRecord = CurrentPdf
+        Try
+            CurrentPdf = record
+            Assert.True(condition:=record.IsValid)
+            Dim pattern As NamedBasalRecord = record.Basal.NamedBasal(key:=patternName)
+            Assert.True(condition:=pattern.IsValid)
+            Assert.True(condition:=pattern.Active)
+            Dim rates As List(Of BasalRateRecord) = GetActiveBasalRateRecords()
+            Assert.Same(expected:=pattern.BasalRates,
+                        actual:=rates)
+            Assert.Equal(expected:=expectedCount,
+                         actual:=rates.Count)
+            Assert.All(collection:=rates, action:=Sub(rate As BasalRateRecord) Assert.True(condition:=rate.IsValid))
+        Finally
+            CurrentPdf = previous
+        End Try
+    End Sub
+
+    <Fact>
+    Public Sub FlexReportPreservesCarbohydrateRatio()
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV2.pdf", modelNumber:="MMT-8162")
+        Assert.Single(collection:=record.Bolus.DeviceCarbohydrateRatios)
+        Assert.Equal(expected:=5.0F,
+                     actual:=record.Bolus.DeviceCarbohydrateRatios(index:=0).Ratio)
+    End Sub
+
+    <Fact>
+    Public Sub FlexReportPreservesSettings()
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV2.pdf", modelNumber:="MMT-8162")
+
+        Assert.True(condition:=record.IsValid)
+        Assert.True(condition:=record.IsFlex)
+        Assert.Equal(expected:=2.0F,
+                     actual:=record.Basal.MaximumBasalRate)
+        Dim normal As NamedBasalRecord = record.Basal.NamedBasal(key:="Normal")
+        Assert.True(condition:=normal.IsValid)
+        Assert.True(condition:=normal.Active)
+        Assert.False(condition:=record.Basal.NamedBasal(key:="Basal 1").IsValid)
+        Assert.Single(collection:=record.Basal.NamedBasal.Values.Where(
+            predicate:=Function(pattern As NamedBasalRecord)
+                           Return pattern.Active
+                       End Function))
+        Assert.Single(collection:=normal.BasalRates)
+        Assert.True(condition:=normal.BasalRates(index:=0).IsValid)
+        Assert.Equal(expected:=New TimeOnly(hour:=0, minute:=0),
+                     actual:=normal.BasalRates(index:=0).Time)
+        Assert.Equal(expected:=0.8F,
+                     actual:=normal.BasalRates(index:=0).UnitsPerHr)
+        Assert.Equal(expected:=2.0F,
+                     actual:=record.Bolus.BolusWizard.ActiveInsulinTime)
+        Assert.Equal(expected:=25.0F,
+                     actual:=record.Bolus.BolusWizard.MaximumBolus)
+        Assert.Single(collection:=record.Bolus.InsulinSensitivity)
+        Assert.Equal(expected:=25.0F,
+                     actual:=record.Bolus.InsulinSensitivity(index:=0).Sensitivity)
+        Assert.Single(collection:=record.Bolus.BloodGlucoseTarget)
+        Assert.Equal(expected:=90.0F,
+                     actual:=record.Bolus.BloodGlucoseTarget(index:=0).Low)
+        Assert.Equal(expected:=110.0F,
+                     actual:=record.Bolus.BloodGlucoseTarget(index:=0).High)
+        Assert.Equal(expected:="15 U",
+                     actual:=record.Reminders.Amount)
+        Assert.Equal(expected:="ON",
+                     actual:=record.Reminders.SetChange.OnOff)
+        Assert.Equal(expected:="3 days",
+                     actual:=record.Reminders.SetChange.TimeLeft)
+        Assert.Equal(expected:=2,
+                     actual:=record.LowAlerts.LowAlert.Count)
+        Assert.Equal(expected:="Day",
+                     actual:=record.LowAlerts.LowAlert(index:=0).Name)
+        Assert.Equal(expected:="70 mg/dL",
+                     actual:=record.LowAlerts.LowAlert(index:=0).LowLimit)
+        Assert.Equal(expected:="ON",
+                     actual:=record.LowAlerts.LowAlert(index:=0).SuspendBeforeLow)
+        Assert.Equal(expected:=2,
+                     actual:=record.HighAlerts.HighAlert.Count)
+        Assert.Equal(expected:="Day",
+                     actual:=record.HighAlerts.HighAlert(index:=0).Name)
+        Assert.Equal(expected:="300 mg/dL",
+                     actual:=record.HighAlerts.HighAlert(index:=0).HighLimit)
+        Assert.Equal(expected:="OFF",
+                     actual:=record.Utilities.PumpSounds)
+        Assert.Equal(expected:="ON",
+                     actual:=record.Utilities.PumpVibrations)
+    End Sub
+
+    <Fact>' (Skip:="The Flex parser currently reads the wrong SmartGuard rows.")>
+    Public Sub FlexReportPreservesSmartGuardTarget()
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV2.pdf", modelNumber:="MMT-8162")
+        Assert.Equal(expected:=90.0F,
+                     actual:=record.SmartGuard.Target)
+    End Sub
+
+    <Fact>
+    Public Sub LegacyReportAssociatesReorderedPatternsWithTheirSchedules()
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test03.pdf", modelNumber:="MMT-1812")
+        Dim active As NamedBasalRecord = record.Basal.NamedBasal(key:="Basal 2")
+        Dim inactive As NamedBasalRecord = record.Basal.NamedBasal(key:="Basal 1")
+
+        Assert.True(condition:=record.IsValid)
+        Assert.True(condition:=active.IsValid)
+        Assert.True(condition:=active.Active)
+        Assert.Equal(expected:="0,775 U",
+                     actual:=active.Total24Hour)
+        Assert.NotEmpty(collection:=active.BasalRates)
+        Assert.Equal(expected:=New TimeOnly(hour:=0, minute:=0),
+                     actual:=active.BasalRates(index:=0).Time)
+        Assert.Equal(expected:=0.025F,
+                     actual:=active.BasalRates(index:=0).UnitsPerHr)
+        Assert.True(condition:=inactive.IsValid)
+        Assert.False(condition:=inactive.Active)
+        Assert.Equal(expected:="2,550 U",
+                     actual:=inactive.Total24Hour)
+        Assert.NotEmpty(collection:=inactive.BasalRates)
+        Assert.Equal(expected:=0.1F,
+                     actual:=inactive.BasalRates(index:=0).UnitsPerHr)
+        Assert.Equal(expected:=0.075F,
+                     actual:=inactive.BasalRates(index:=1).UnitsPerHr)
+        Assert.Single(collection:=record.Basal.NamedBasal.Values.Where(
+            predicate:=Function(pattern As NamedBasalRecord)
+                           Return pattern.Active
+                       End Function))
+    End Sub
+
+    <Fact>
+    Public Sub LegacyReportPreservesSettings()
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test01.pdf", modelNumber:="MMT-1884")
+
+        Assert.True(condition:=record.IsValid)
+        Assert.False(condition:=record.IsFlex)
+        Assert.Equal(expected:=4.0F,
+                     actual:=record.Basal.MaximumBasalRate)
+        Dim basal As NamedBasalRecord = record.Basal.NamedBasal(key:="Basal 1")
+        Assert.True(condition:=basal.IsValid)
+        Assert.True(condition:=basal.Active)
+        Assert.Equal(expected:="36.300 U",
+                     actual:=basal.Total24Hour)
+        Assert.False(condition:=record.Basal.NamedBasal(key:="Normal").IsValid)
+
+        Dim predicate As Func(Of NamedBasalRecord, Boolean) =
+            Function(pattern As NamedBasalRecord)
+                Return pattern.Active
+            End Function
+        Assert.Single(collection:=record.Basal.NamedBasal.Values.Where(predicate))
+        Dim rates As List(Of BasalRateRecord) = basal.BasalRates
+        Assert.Equal(expected:=4,
+                     actual:=rates.Count)
+        Assert.Equal(expected:=New TimeOnly(hour:=0, minute:=0),
+                     actual:=rates(index:=0).Time)
+        Assert.Equal(expected:=1.3F,
+                     actual:=rates(index:=0).UnitsPerHr)
+        Assert.Equal(expected:=New TimeOnly(hour:=3, minute:=0),
+                     actual:=rates(index:=1).Time)
+        Assert.Equal(expected:=1.5F,
+                     actual:=rates(index:=1).UnitsPerHr)
+        Assert.Equal(expected:=New TimeOnly(hour:=12, minute:=30),
+                     actual:=rates(index:=2).Time)
+        Assert.Equal(expected:=1.7F,
+                     actual:=rates(index:=2).UnitsPerHr)
+        Assert.Equal(expected:=New TimeOnly(hour:=17, minute:=0),
+                     actual:=rates(index:=3).Time)
+        Assert.Equal(expected:=1.5F,
+                     actual:=rates(index:=3).UnitsPerHr)
+        Assert.Equal(expected:="On",
+                     actual:=record.Bolus.BolusWizard.BolusWizard)
+        Assert.Equal(expected:=2.0F,
+                     actual:=record.Bolus.BolusWizard.ActiveInsulinTime)
+        Assert.Equal(expected:=25.0F,
+                     actual:=record.Bolus.BolusWizard.MaximumBolus)
+        Assert.Equal(expected:="mg/dL",
+                     actual:=record.Bolus.BolusWizard.Units.BgUnits)
+        Assert.Equal(expected:=0.025F,
+                     actual:=record.Bolus.EasyBolus.BolusIncrement)
+        Assert.Single(collection:=record.Bolus.DeviceCarbohydrateRatios)
+        Assert.Equal(expected:=New TimeOnly(hour:=0, minute:=0),
+                     actual:=record.Bolus.DeviceCarbohydrateRatios(index:=0).Time)
+        Assert.Equal(expected:=4.5F,
+                     actual:=record.Bolus.DeviceCarbohydrateRatios(index:=0).Ratio)
+        Assert.Single(collection:=record.Bolus.InsulinSensitivity)
+        Assert.Equal(expected:=25.0F,
+                     actual:=record.Bolus.InsulinSensitivity(index:=0).Sensitivity)
+        Assert.Single(collection:=record.Bolus.BloodGlucoseTarget)
+        Assert.Equal(expected:=90.0F,
+                     actual:=record.Bolus.BloodGlucoseTarget(index:=0).Low)
+        Assert.Equal(expected:=110.0F,
+                     actual:=record.Bolus.BloodGlucoseTarget(index:=0).High)
+        Assert.Equal(expected:="On",
+                     actual:=record.SmartGuard.SmartGuard)
+        Assert.Equal(expected:=100.0F,
+                     actual:=record.SmartGuard.Target)
+        Assert.Equal(expected:="On",
+                     actual:=record.SmartGuard.AutoCorrection)
+        Assert.Equal(expected:="15 U",
+                     actual:=record.Reminders.Amount)
+        Assert.Equal(expected:="On",
+                     actual:=record.Sensor.SensorOn)
+    End Sub
+
+End Class

@@ -5044,9 +5044,10 @@ Public Class Form1
             Case PowerModes.Resume
                 Me.SetLastUpdateTime(msg:="System Awake", highLight:=True)
                 s_shuttingDown = False
-                Dim interval As Integer = If(_livePollingEnabled,
-                                             LivePollingSchedule.MinimumPollMs,
-                                             ThirtySecondsInMilliseconds)
+                Dim interval As Integer =
+                    If(_livePollingEnabled,
+                       LivePollingSchedule.MinimumPollMs,
+                       ThirtySecondsInMilliseconds)
                 SetServerUpdateTimer(Start:=True, interval)
         End Select
 
@@ -5158,10 +5159,12 @@ Public Class Form1
                                              lastErrorMessage)
             _sgMiniDisplay.SetCurrentSgString(sgString, f:=0)
         End If
-        Dim nextInterval As Integer = If(_livePollingEnabled AndAlso
-                                         String.IsNullOrEmpty(lastErrorMessage) AndAlso Not IsPatientDataEmpty(),
-                                         _livePolling.NextInterval(Stopwatch.GetTimestamp()),
-                                         RefreshRate1Min)
+        Dim nextInterval As Integer =
+            If(_livePollingEnabled AndAlso
+               String.IsNullOrEmpty(value:=lastErrorMessage) AndAlso
+               Not IsPatientDataEmpty(),
+                _livePolling.NextInterval(nowTicks:=Stopwatch.GetTimestamp()),
+                RefreshRate1Min)
         SetServerUpdateTimer(Start:=True, interval:=nextInterval)
     End Sub
 
@@ -6658,7 +6661,10 @@ Public Class Form1
         Dim elements As Integer = 0
         Dim lowLimit As Single = GetTirLowLimit()
         Dim highLimit As Single = GetTirHighLimit()
-        Dim scale As Single = If(NativeMmolL, MmolLUnitsDivisor, 1.0F)
+        Dim scale As Single =
+            If(NativeMmolL,
+               MmolLUnitsDivisor,
+               1.0F)
 
         For Each sg As SG In GetValidSgRecords()
             If Single.IsNaN(f:=sg.Sg) OrElse sg.Sg = 0 Then

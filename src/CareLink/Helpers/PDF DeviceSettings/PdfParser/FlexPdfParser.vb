@@ -12,7 +12,10 @@ Public Module FlexPdfParser
             record.IsFlex = True
             ' Get user name from the first line of the header text
             Dim firstLine As String = allLines.FirstOrDefault()
-            Dim length As Integer = If(String.IsNullOrEmpty(firstLine), -1, firstLine.IndexOf(value:="  "))
+            Dim length As Integer =
+                If(String.IsNullOrEmpty(value:=firstLine),
+                   -1,
+                   firstLine.IndexOf(value:="  "))
             If length > 0 Then
                 record.UserName = firstLine.Substring(startIndex:=0, length).Trim()
             End If

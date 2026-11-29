@@ -8,6 +8,7 @@ Imports FluentAssertions
 Imports Spire.Pdf.Utilities
 Imports Xunit
 
+<Collection("Sequential")>
 Public Class LegacyPdfTests
 
     Public Shared ReadOnly Property PdfFiles As IEnumerable(Of Object())
@@ -27,11 +28,7 @@ Public Class LegacyPdfTests
     <MemberData(NameOf(PdfFiles))>
     Public Sub LegacyParserParsesFiles(pdfFilePath As String)
         ' Keep same debugging guard as existing PdfTests
-        If Not Debugger.IsAttached Then
-            Return
-        End If
-
-        File.Exists(path:=pdfFilePath).Should().BeTrue($"The file {pdfFilePath} should exist in TestData.")
+        File.Exists(path:=pdfFilePath).Should().BeTrue(because:=$"The file {pdfFilePath} should exist in TestData.")
 
         ' Detect V2 (Flex) by checking page 2 for known marker; skip if V2
         Dim page2Text As String = String.Empty
@@ -58,7 +55,9 @@ Public Class LegacyPdfTests
 
         Dim tables As Dictionary(Of String, PdfTable) =
             GetTableList(fileName:=pdfFilePath)
-        ParseLegacy(record, tables, pageText)
+        Using patient As New TestPatientScope(modelNumber:="MMT-1884")
+            ParseLegacy(record, tables, pageText)
+        End Using
 
         ' Basic assertions to ensure parser produced a usable record
         Dim pdfPath As String = Path.GetFileName(path:=pdfFilePath)
