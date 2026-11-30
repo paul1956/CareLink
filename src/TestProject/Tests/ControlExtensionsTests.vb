@@ -529,7 +529,9 @@ Public Class ControlExtensionsTests
             args.Handled.Should().BeTrue()
             bitmap.GetPixel(x:=4, y:=4).ToArgb().Should().
                 Be(expected:=Color.FromArgb(red:=56, green:=56, blue:=56).ToArgb())
-            Dim expectedBorder As Integer = If(enabled, 170, 105)
+            Dim expectedBorder As Integer = If(enabled,
+                                               170,
+                                               105)
             bitmap.GetPixel(x:=2, y:=2).ToArgb().Should().
                 Be(expected:=Color.FromArgb(red:=expectedBorder,
                                             green:=expectedBorder,
@@ -559,7 +561,7 @@ Public Class ControlExtensionsTests
                                                               rowIndex:=0,
                                                               columnIndex:=0,
                                                               cellState:=DataGridViewElementStates.None,
-                                                              value:=value,
+                                                              value,
                                                               formattedValue:=value,
                                                               errorText:=Nothing,
                                                               cellStyle,

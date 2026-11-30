@@ -50,6 +50,22 @@ Public Class PdfTests
         End Get
     End Property
 
+    Private Shared Function LoadPdfForPatient(pdfFilePath As String, modelNumber As String) As PdfSettingsRecord
+        Using patient As New TestPatientScope(modelNumber)
+            Return New PdfSettingsRecord(pdfFilePath)
+        End Using
+    End Function
+
+    <Theory>
+    <InlineData("TestDataV201.pdf")>
+    <InlineData("TestDataV202.pdf")>
+    Public Sub NumberedFlexFilesAreIncludedInBothDataSources(fileName As String)
+        Dim expected As String = IO.Path.Combine(GetTestDataPath(), fileName)
+        File.Exists(path:=expected).Should().BeTrue(because:="the Flex fixture must exist")
+        PdfFiles.Select(selector:=Function(row As Object()) DirectCast(row(0), String)).Should().Contain(expected)
+        PdfV2Files.Select(selector:=Function(row As Object()) DirectCast(row(0), String)).Should().Contain(expected)
+    End Sub
+
     <Fact>
     Public Sub PdfFileExists()
         Dim path As String = IO.Path.Combine(GetTestDataPath(), "Test01.pdf")
@@ -65,7 +81,7 @@ Public Class PdfTests
         Dim path As String = IO.Path.GetFileName(path:=pdfFilePath)
         Dim because As String = $"File {path} should exist in the TestData directory."
         File.Exists(path:=pdfFilePath).Should().BeTrue(because)
-        Dim isFlex As Boolean = path.StartsWith(value:="testDataV2", StringComparison.OrdinalIgnoreCase)
+        Dim isFlex As Boolean = path.StartsWith(value:="testDataV2", ComparisonType)
         Dim modelNumber As String =
             If(isFlex,
                "MMT-8162",
@@ -126,11 +142,5 @@ Public Class PdfTests
         because = $"The this test should only the Flex base Version 2 PDF Files."
         currentPdf.IsFlex.Should().BeTrue(because)
     End Sub
-
-    Private Shared Function LoadPdfForPatient(pdfFilePath As String, modelNumber As String) As PdfSettingsRecord
-        Using patient As New TestPatientScope(modelNumber)
-            Return New PdfSettingsRecord(pdfFilePath)
-        End Using
-    End Function
 
 End Class

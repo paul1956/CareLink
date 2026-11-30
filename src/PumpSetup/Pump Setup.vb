@@ -8,7 +8,7 @@ Imports CareLink
 Public Class PumpSetup
 
     Private Const CareLinkUrl As String =
-        "https://www.medtronicdiabetes.com/products/carelink-personal-diabetes-software"
+        "https://www.minimed.com/en-us/products/carelink-personal-software"
 
     Private Const ClickAccept As String = "Click Accept!"
     Private _currentUrlUnderMouse As String = ""

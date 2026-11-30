@@ -156,8 +156,11 @@ Public Class CareLinkService
                 Dim hostname As String = ssoDoc.Server.Hostname
                 Dim portNum As Integer = ssoDoc.Server.Port
                 Dim prefix As String = ssoDoc.Server.Prefix
-                Dim hostPart As String = If(portNum = 443, hostname, $"{hostname}:{portNum}")
-                Dim apiBaseUrl As String = $"https://{hostPart}/{prefix}".TrimEnd("/"c)
+                Dim hostPart As String = If(portNum = 443,
+                                            hostname,
+                                            $"{hostname}:{portNum}")
+                Dim apiBaseUrl As String =
+                    $"https://{hostPart}/{prefix}".TrimEnd(trimChar:="/"c)
 
                 Return New EndpointConfig With {
                     .SsoJson = ssoJson,
@@ -216,8 +219,7 @@ Public Class CareLinkService
                              ' currently active form (which may be a modal dialog like
                              ' the LoginDialog). Fall back to the main Form1 if none.
                              Dim ownerForm As Form =
-                                If(System.Windows.Forms.Form.ActiveForm,
-                                   My.Forms.Form1)
+                                If(System.Windows.Forms.Form.ActiveForm, My.Forms.Form1)
                              Dim dr As DialogResult = frm.ShowDialog(owner:=ownerForm)
                              If dr = DialogResult.OK Then
                                  LoginRetryCount = 1

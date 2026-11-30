@@ -234,7 +234,6 @@ Public Module RichTextBoxExtensions
                                   value As String,
                                   Optional indent As String = Indent8,
                                   Optional heading As Boolean = False)
-
         Dim timeRange As String
         Dim leftPanel As Boolean = True
         If endTime = "N/A" Then
@@ -271,9 +270,10 @@ Public Module RichTextBoxExtensions
                                   Optional indent As String = Indent8,
                                   Optional heading As Boolean = False)
         rtb.AppendTimeValueRow(startTime:=startTime.ToString(),
-            endTime:=endTime.ToString(),
-            value:=value,
-            indent:=indent, heading:=heading)
+                               endTime:=endTime.ToString(),
+                               value,
+                               indent,
+                               heading)
     End Sub
 
     ''' <summary>

@@ -287,7 +287,7 @@ Public Class PumpSetupInstructionsDialog
                 .AppendTextWithSymbol(text:=$"Menu>{Gear}>Device Settings > Display")
                 .AppendKeyValue(leftPanel:=False, title:="Brightness:", value:=Me.Pdf.Utilities.Brightness)
                 Dim value As String = Me.Pdf.Utilities.BackLightTimeout.ToFormattedTimeSpan(unit:="min")
-                .AppendKeyValue(leftPanel:=False, title:="Backlight:", value:=value)
+                .AppendKeyValue(leftPanel:=False, title:="Backlight:", value)
 
                 .AppendNewLine
                 .AppendTextWithSymbol(text:=$"Menu>{Gear}>Device Settings > Easy Bolus")
@@ -360,7 +360,8 @@ Public Class PumpSetupInstructionsDialog
                     .AppendTimeValueRow(startTime,
                                         endTime,
                                         value,
-                                        indent:=Indent4, heading:=True)
+                                        indent:=Indent4,
+                                        heading:=True)
                 Next
             Next
         End With

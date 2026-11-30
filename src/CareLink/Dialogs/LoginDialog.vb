@@ -83,7 +83,10 @@ Public Class LoginDialog
 
         If hasErrors Then
             loginStatus.ForeColor = Color.Red
-            loginStatus.Text = If(lastErrorMsg, "Unknown Login Issue")
+            loginStatus.Text =
+                If(String.IsNullOrEmpty(value:=lastErrorMsg),
+                   "Unknown Login Issue",
+                   lastErrorMsg)
             My.Settings.AutoLogin = False
         Else
             loginStatus.ForeColor = Color.Black
@@ -163,9 +166,10 @@ Public Class LoginDialog
             Dim nameFont As Font = e.Font
             Dim isSelected As Boolean = (e.State And DrawItemState.Selected) =
                 DrawItemState.Selected
-            Dim effectiveForeColor As Color = If(isSelected,
-                                                 SystemColors.HighlightText,
-                                                 Me.CountryComboBox.ForeColor)
+            Dim effectiveForeColor As Color =
+                If(isSelected,
+                   SystemColors.HighlightText,
+                   Me.CountryComboBox.ForeColor)
 
             Dim x As Integer = e.Bounds.X + 2
             Dim yOffset As Integer =
@@ -214,8 +218,8 @@ Public Class LoginDialog
                                     GetContrastingBackground(controlBack:=Me.CountryComboBox.BackColor)
                                 Dim borderColor As Color =
                                     If(IsColorDark(c:=bgColor),
-                                                   Color.White,
-                                                   Color.Black)
+                                       Color.White,
+                                       Color.Black)
                                 Dim innerRect As New Rectangle(x:=imgRect.X + 1,
                                                                y:=imgRect.Y + 1,
                                                                width:=Math.Max(1, imgRect.Width - 2),
@@ -290,7 +294,7 @@ Public Class LoginDialog
                             Dim bgColor2 As Color =
                                 GetContrastingBackground(controlBack:=Me.CountryComboBox.BackColor)
                             Dim borderColor2 As Color =
-                                If(IsColorDark(bgColor2),
+                                If(IsColorDark(c:=bgColor2),
                                    Color.White,
                                    Color.Black)
                             Dim innerRect2 As New Rectangle(x:=imgRect2.X + 1,
@@ -421,7 +425,10 @@ Public Class LoginDialog
             ElseIf Me.CountryComboBox.Items.Count > 0 Then
                 Dim first As String =
                     TryCast(Me.CountryComboBox.Items(index:=0), String)
-                Me.CountryComboBox.Text = If(first, String.Empty)
+                Me.CountryComboBox.Text =
+                    If(String.IsNullOrEmpty(value:=first),
+                       String.Empty,
+                       first)
                 _previousCountryText = Me.CountryComboBox.Text
             Else
                 Me.CountryComboBox.Text = String.Empty
@@ -545,11 +552,11 @@ Public Class LoginDialog
             Me.RegionComboBox.SelectedItem = savedRegionName
         End If
         Dim initialRegionName As String =
-            If(Not String.IsNullOrEmpty(value:=savedRegionName),
-               savedRegionName,
-               Me.RegionComboBox.GetItemText(item:=Me.RegionComboBox.SelectedItem))
+            If(String.IsNullOrEmpty(value:=savedRegionName),
+               Me.RegionComboBox.GetItemText(item:=Me.RegionComboBox.SelectedItem),
+               savedRegionName)
         If String.IsNullOrEmpty(value:=initialRegionName) AndAlso Me.RegionComboBox.Items.Count > 0 Then
-            initialRegionName = Me.RegionComboBox.GetItemText(item:=Me.RegionComboBox.Items(0))
+            initialRegionName = Me.RegionComboBox.GetItemText(item:=Me.RegionComboBox.Items(index:=0))
             Me.RegionComboBox.SelectedItem = initialRegionName
         End If
         Me.PopulateCountriesForRegion(regionName:=initialRegionName)
@@ -656,9 +663,9 @@ Public Class LoginDialog
                 Dim territory As String = TryCast(Me.RegionComboBox.SelectedItem, String)
                 Dim serverMapping As String = GetServerMapping(regionName:=territory)
                 Dim serverRegion As ServerLocation =
-                    If(serverMapping.EqualsNoCase("US"),
+                    If(serverMapping.EqualsNoCase(b:="US"),
                        ServerLocation.US,
-                       If(serverMapping.EqualsNoCase("EU"),
+                       If(serverMapping.EqualsNoCase(b:="EU"),
                           ServerLocation.EU,
                           ServerLocation.CLINICAL))
                 Await Client2.GetLoginData(serverRegion:=serverRegion,
@@ -667,9 +674,9 @@ Public Class LoginDialog
                                            tokenData:=ReadTokenDataFile())
                 Form1.Client = New Client2(serverRegion)
                 Const loginFailed As String = "Login failed: Client.InitAsync() did not complete successfully."
-                lastErrorMsg = If(Not Await Form1.Client.InitAsync(),
-                                  loginFailed,
-                                  Await Form1.Client.GetRecentDataAsync())
+                lastErrorMsg = If(Await Form1.Client.InitAsync(),
+                                  Await Form1.Client.GetRecentDataAsync(),
+                                  loginFailed)
             End If
             If String.IsNullOrWhiteSpace(value:=lastErrorMsg) Then
                 s_lastMedicalDeviceDataUpdateServerEpoch = 0
@@ -981,9 +988,9 @@ Public Class LoginDialog
         End Try
         If String.IsNullOrEmpty(value:=selectedRegionName) Then
             selectedRegionName =
-                If(Not String.IsNullOrEmpty(value:=Me.RegionComboBox.Text),
-                   Me.RegionComboBox.Text.Trim(),
-                   TryCast(Me.RegionComboBox.SelectedItem, String))
+                If(String.IsNullOrEmpty(value:=Me.RegionComboBox.Text),
+                   TryCast(Me.RegionComboBox.SelectedItem, String),
+                   Me.RegionComboBox.Text.Trim())
         End If
         Me.PopulateCountriesForRegion(regionName:=selectedRegionName)
     End Sub
@@ -1003,9 +1010,10 @@ Public Class LoginDialog
     Private Sub ShowPasswordCheckBox_CheckedChanged(sender As Object, e As EventArgs) _
         Handles ShowPasswordCheckBox.CheckedChanged
 
-        Me.PasswordTextBox.PasswordChar = If(Me.ShowPasswordCheckBox.Checked,
-                                             Nothing,
-                                             "*"c)
+        Me.PasswordTextBox.PasswordChar =
+            If(Me.ShowPasswordCheckBox.Checked,
+               Nothing,
+               "*"c)
     End Sub
 
     <CodeAnalysis.SuppressMessage("Globalization",

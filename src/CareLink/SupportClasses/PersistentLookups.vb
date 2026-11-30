@@ -212,10 +212,10 @@ Public Class PersistentLookups
                                                             options:=RegexOptions.CultureInvariant)
 
     Private Shared ReadOnly s_legacyTemplates As Dictionary(Of Integer, NotificationTemplate) =
-        CreateTemplates(s_notificationMessages)
+        CreateTemplates(messages:=s_notificationMessages)
 
     Private Shared ReadOnly s_flexTemplates As Dictionary(Of Decimal, NotificationTemplate) =
-        CreateTemplates(s_notificationMessagesFlex)
+        CreateTemplates(messages:=s_notificationMessagesFlex)
 
     Private ReadOnly _flexErrorFileName As String
     Private ReadOnly _flexErrors As Dictionary(Of Decimal, NotificationTemplate)
@@ -242,7 +242,8 @@ Public Class PersistentLookups
                         End Function)
     End Sub
 
-    Friend Sub New(folder As String, prompt As Func(Of String, String, String),
+    Friend Sub New(folder As String,
+                   prompt As Func(Of String, String, String),
                    confirm As Func(Of String, DialogResult))
         Directory.CreateDirectory(path:=folder)
         _prompt = prompt
@@ -332,7 +333,9 @@ Public Class PersistentLookups
                 If item.Value.ValueKind <> JsonValueKind.String OrElse
                    String.IsNullOrWhiteSpace(value:=item.Value.GetString()) Then
 
-                    Throw New InvalidDataException(message:=$"Invalid message for fault ID {item.Name} in {fileName}.")
+                    Dim message As String =
+                        $"Invalid message for fault ID {item.Name} in {fileName}."
+                    Throw New InvalidDataException(message)
                 End If
                 If Not values.TryAdd(key, value:=New NotificationTemplate(message:=item.Value.GetString())) Then
                     Throw New InvalidDataException(message:=$"Duplicate fault ID {item.Name} in {fileName}.")

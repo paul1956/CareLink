@@ -172,7 +172,9 @@ Friend Class Client2
             LogMessage(message:=$"ERROR: failed serializing request body for GetDataAsync: {ex.Message}")
             contentJson = "{}"
         End Try
-        Dim maxAttempts As Integer = If(retryTransientErrors, 3, 1)
+        Dim maxAttempts As Integer = If(retryTransientErrors,
+                                        3,
+                                        1)
         Dim attempt As Integer = 0
         Dim lastEx As Exception = Nothing
 

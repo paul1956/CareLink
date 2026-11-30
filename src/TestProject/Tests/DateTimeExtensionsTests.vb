@@ -192,7 +192,10 @@ Public Class DateTimeExtensionsTests
     Public Sub ToHoursMinutes_TimeOnly_UsesConfiguredDateCulture()
         Dim value As New TimeOnly(hour:=9, minute:=5)
         Dim raw As String = value.ToString(provider:=CurrentDateCulture)
-        Dim expected As String = If(raw.Split(separator:=":"c)(0).Length = 1, $" {raw}", raw)
+        Dim expected As String =
+            If(raw.Split(separator:=":"c)(0).Length = 1,
+                         $" {raw}",
+                         raw)
 
         Assert.Equal(expected,
                      actual:=value.ToHoursMinutes())

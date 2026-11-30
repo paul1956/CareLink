@@ -79,8 +79,12 @@ Public Class RawDataViewerDialog
         Dim lines() As String = text.Split(separator:=vbLf)
         For index As Integer = 0 To lines.Length - 1
             Dim line As String = lines(index)
-            Dim trailingReturn As String = If(line.EndsWith(value:=vbCr), vbCr, "")
-            Dim body As String = line.Substring(startIndex:=0, length:=line.Length - trailingReturn.Length)
+            Dim trailingReturn As String =
+                    If(line.EndsWith(value:=vbCr),
+                       vbCr,
+                       "")
+            Dim body As String = line.Substring(startIndex:=0,
+                                                length:=line.Length - trailingReturn.Length)
             Dim m As Match = s_timestampLine.Match(input:=body)
             If Not m.Success Then
                 m = s_timestampDifference.Match(input:=body)
@@ -201,7 +205,9 @@ Public Class RawDataViewerDialog
             Return dayText
         End If
         Dim rest As String = remainder.ToHrMinText()
-        Return If(days > 0, $"{dayText}, {rest}", rest)
+        Return If(days > 0,
+                  $"{dayText}, {rest}",
+                  rest)
     End Function
 
     Private Shared Sub RemoveMatchingArrayValues(previous As JsonNode, current As JsonNode, path As String,
@@ -333,7 +339,9 @@ Public Class RawDataViewerDialog
 
     Private Sub Data_VScroll(sender As Object, e As EventArgs) Handles PreviousRawDataRTB.VScroll, RawDataRTB.VScroll
         Dim source As RichTextBox = DirectCast(sender, RichTextBox)
-        Dim target As RichTextBox = If(source Is Me.RawDataRTB, Me.PreviousRawDataRTB, Me.RawDataRTB)
+        Dim target As RichTextBox = If(source Is Me.RawDataRTB,
+                                       Me.PreviousRawDataRTB,
+                                       Me.RawDataRTB)
         Me.SynchronizeScroll(source, target)
     End Sub
 
@@ -688,7 +696,9 @@ Public Class RawDataViewerDialog
                 End Function
 
             Me.Indexes = matches.Select(selector).ToArray()
-            Me.Group = If(matches.Count > 0, path.Substring(startIndex:=0, length:=matches(i:=0).Index), path)
+            Me.Group = If(matches.Count > 0,
+                          path.Substring(startIndex:=0, length:=matches(i:=0).Index),
+                          path)
         End Sub
 
         Public ReadOnly Property CurrentLine As String

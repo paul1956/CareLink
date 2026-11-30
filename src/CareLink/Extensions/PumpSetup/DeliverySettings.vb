@@ -63,15 +63,17 @@ Friend Module DeliverySettings
                 Dim value As String =
                     $"{sensitivity} {pdf.Bolus.BolusWizard.Units.CarbUnits}/U"
                 .AppendTimeValueRow(startTime:=startTime.ToString,
-                    endTime:=endTime.ToString,
-                    value:=value,
-                    indent:=pdf.Utilities.TimeFormat)
+                                    endTime:=endTime.ToString,
+                                    value,
+                                    indent:=Indent8)
             Next
             .AppendNewLine
 
             count = pdf.Bolus.BloodGlucoseTarget.Count
             text = count.ToUnits(unit:=$"{Indent4}Blood Glucose Target", suffix:=":", includeValue:=False)
-            .AppendTextNewFont(text, newFont:=FixedWidthBoldFont, includeNewLine:=True)
+            .AppendTextNewFont(text,
+                               newFont:=FixedWidthBoldFont,
+                               includeNewLine:=True)
             For Each e As IndexClass(Of BloodGlucoseTargetRecord) In pdf.Bolus.BloodGlucoseTarget.WithIndex
                 Dim item As BloodGlucoseTargetRecord = e.Value
                 If Not item.IsValid Then
@@ -88,7 +90,7 @@ Friend Module DeliverySettings
                 .AppendTimeValueRow(startTime,
                                     endTime,
                                     value,
-                                    indent:=pdf.Utilities.TimeFormat)
+                                    indent:=Indent8)
             Next
             .AppendNewLine
         End With
@@ -116,9 +118,9 @@ Friend Module DeliverySettings
 
                     Dim value As String = $"{basalRate.UnitsPerHr:F3} U/hr"
                     .AppendTimeValueRow(startTime:=startTime.ToString(),
-                        endTime:=endTime.ToString(),
-                        value:=value,
-                        indent:=pdf.Utilities.TimeFormat)
+                                        endTime:=endTime.ToString(),
+                                        value,
+                                        indent:=Indent8)
                 Next
             Next
             .AppendNewLine

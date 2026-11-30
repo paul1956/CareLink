@@ -44,8 +44,9 @@ Public Module LegacyPdfParser
                 pattern:="\b(Basal [1-5]|Workday|Day Off|Sick Day)\b[ \t]*(\(active\))?",
                 options:=RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
             For Each match As Match In matches
-                patterns.Add(item:=New KeyValuePair(Of String, Boolean)(match.Groups(1).Value,
-                                                                        match.Groups(2).Success))
+                Dim key As String = match.Groups(groupnum:=1).Value
+                Dim value As Boolean = match.Groups(groupnum:=2).Success
+                patterns.Add(item:=New KeyValuePair(Of String, Boolean)(key, value))
             Next
         Next
 

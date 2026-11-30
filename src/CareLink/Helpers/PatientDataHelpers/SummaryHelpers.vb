@@ -120,9 +120,10 @@ Friend Module SummaryHelpers
                             If jsonDictionary.TryGetValue(key, value:=s_suspendedSince) Then
                                 Dim result As Date = Nothing
                                 key = NameOf(ActiveNotification.TriggeredDateTime)
-                                s_suspendedSince = If(s_suspendedSince.TryParseDate(key, result),
-                                                      result.ToString(format:=s_timeWithMinuteFormat),
-                                                      "???")
+                                s_suspendedSince =
+                                    If(s_suspendedSince.TryParseDate(key, result),
+                                       result.ToString(format:=s_timeWithMinuteFormat),
+                                       "???")
                             End If
                         ElseIf kvp.Value = "BC_SID_MAX_FILL_DROPS_QUESITION" Then
                             Dim question As String = jsonDictionary(key:="deliveredAmount")
@@ -452,31 +453,31 @@ Friend Module SummaryHelpers
             Dim value As String = Nothing
             Select Case keyWord
                 Case "resolved"
-                    If jsonDictionary.TryGetValue(key:="acknowledged", value:=value) Then
+                    If jsonDictionary.TryGetValue(key:="acknowledged", value) Then
                         Dim record As AcknowledgedRecord = value.FromJson(Of AcknowledgedRecord)()
                         If record IsNot Nothing Then
                             resolved = $" {record.Time.ToNotificationString}"
                         End If
                     End If
                 Case "alertClearType"
-                    If additionalInfo.TryGetValue(key:="alert_clear_type", value:=value) OrElse
-                       additionalInfo.TryGetValue(key:="alertClearType", value:=value) Then
+                    If additionalInfo.TryGetValue(key:="alert_clear_type", value) OrElse
+                       additionalInfo.TryGetValue(key:="alertClearType", value) Then
                         alertClearType = value.ToTitle()
                     End If
                 Case "secondaryTime"
                     key = NameOf(ActiveNotification.SecondaryTime)
-                    If jsonDictionary.TryGetValue(key, value:=value) Then
+                    If jsonDictionary.TryGetValue(key, value) Then
                         Dim time As Date = value.ParseDate(key)
                         triggerTime = TimeOnly.FromDateTime(time)
                         secondaryTime = $" {time.ToNotificationString}"
                     End If
                 Case "secondaryTimeReminder"
-                    If additionalInfo.TryGetValue(key:="secondaryTimeReminder", value:=value) OrElse
-                       additionalInfo.TryGetValue(key:="secondaryTime", value:=value) Then
+                    If additionalInfo.TryGetValue(key:="secondaryTimeReminder", value) OrElse
+                       additionalInfo.TryGetValue(key:="secondaryTime", value) Then
                         secondaryTimeReminder = value.FormatTimeText()
                     End If
                 Case "basalName"
-                    If additionalInfo.TryGetValue(key:=keyWord, value:=value) Then
+                    If additionalInfo.TryGetValue(key:=keyWord, value) Then
                         basalName = value.ToTitle(separateDigits:=True)
                     End If
                 Case "bgValue"
@@ -486,7 +487,7 @@ Friend Module SummaryHelpers
                 Case "deliveredAmount"
                     additionalInfo.TryGetValue(key:=keyWord, value:=deliveredAmount)
                 Case "lastSetChange"
-                    If additionalInfo.TryGetValue(key:=keyWord, value:=value) Then
+                    If additionalInfo.TryGetValue(key:=keyWord, value) Then
                         lastSetChange = s_oneToNineteen(index:=CInt(value)).ToTitle()
                     End If
                 Case "notDeliveredAmount"
@@ -496,21 +497,26 @@ Friend Module SummaryHelpers
                 Case "reminderName"
                     additionalInfo.TryGetValue(key:=keyWord, value:=reminderName)
                 Case "sensorUpdateTime"
-                    If additionalInfo.TryGetValue(key:=keyWord, value:=value) Then
-                        sensorUpdateTime = GetSensorUpdateTime(value)
+                    If additionalInfo.TryGetValue(key:=keyWord, value) Then
+                        sensorUpdateTime = GetSensorUpdateTime(key:=value)
                     End If
                 Case "sg"
                     If additionalInfo.TryGetValue(key:=keyWord, value:=sg) AndAlso faultId = "827" Then
-                        lowLimit = If(CSng(sg) < 65 AndAlso CSng(sg) > 20, "64 mg/dL", "3.5  mmol/L")
-                    ElseIf sg Is Nothing AndAlso faultId = "787" AndAlso
-                           CurrentPdf IsNot Nothing AndAlso CurrentPdf.LowAlerts IsNot Nothing Then
+                        lowLimit = If(CSng(sg) < 65 AndAlso CSng(sg) > 20,
+                                      "64 mg/dL",
+                                      "3.5  mmol/L")
+                    ElseIf sg Is Nothing AndAlso
+                           faultId = "787" AndAlso
+                           CurrentPdf IsNot Nothing AndAlso
+                           CurrentPdf.LowAlerts IsNot Nothing Then
+
                         Dim lowAlertRec As LowAlertRecord = LowAlertsRecord.GetLowAlertRecord(triggerTime)
                         If lowAlertRec IsNot Nothing Then
                             lowLimit = $"{lowAlertRec.LowLimit} {BgUnits()}"
                         End If
                     End If
                 Case "lowLimit"
-                    If additionalInfo.TryGetValue(key:=keyWord, value:=value) Then
+                    If additionalInfo.TryGetValue(key:=keyWord, value) Then
                         lowLimit = value
                     End If
                 Case "unitsRemaining"

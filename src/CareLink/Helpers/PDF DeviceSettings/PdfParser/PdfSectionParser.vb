@@ -244,37 +244,15 @@ Public Class PdfSectionParser
         searchWord = "Basal pattern settings"
         Dim lineNumber As Integer = _lines.FindLineIndexContaining(searchWord)
         If lineNumber >= 0 Then
-            Dim line As String
-            Dim split As String()
-            Do
-                lineNumber += 1
-                line = Me.SafeLineAt(index:=lineNumber)
-                If line.Length = 0 Then Exit Do
-                split = SplitColumns(line)
-                ' If the row doesn't have expected columns, assume we've reached the next section.
-                If split.Length < 4 Then
-                    Exit Do
-                End If
-                Dim isActive As Boolean =
-                    line.Contains(value:="(active)", ComparisonType)
-                Dim split0 As String() = split(0).Split(separator:=" "c, Options)
-                Dim name As String = split0.FirstOrDefault().ToTitle
-                Dim namedBasal As New NamedBasalRecord With {
-                    .Total24Hour = split(3),
-                    .Active = isActive,
-                    .BasalRates = New List(Of BasalRateRecord)(),
-                    .IsValid = True}
-                Dim timeText As String = split(2)
-                Dim timePart As String = timeText.Split(separator:=" - ")(0)
-                Dim parsedTime As TimeOnly = TimeOnly.Parse(s:=timePart)
-                Dim units As Single = split(3).ParseSingle().RoundToStep()
-                _record.Basal.NamedBasal(key:=name) = namedBasal
-                namedBasal.BasalRates.Add(item:=New BasalRateRecord With {
-                    .[Time] = parsedTime,
-                    .UnitsPerHr = units,
-                    .IsValid = True})
-                ' Note: original code did not add namedBasal to record; preserve that behavior for now.
-            Loop
+            Dim predicate As Func(Of String, Boolean) =
+                Function(l As String) As Boolean
+                    Return Not String.IsNullOrWhiteSpace(value:=l)
+                End Function
+            Dim block As List(Of String) =
+                _lines.Skip(count:=lineNumber + 1) _
+                      .TakeWhile(predicate) _
+                      .ToList()
+            _record.Basal.NamedBasal = ParseNamedBasals(lines:=block)
         End If
     End Sub
 
@@ -366,13 +344,13 @@ Public Class PdfSectionParser
     End Sub
 
     Public Sub ParseSmartGuardAndReminders()
-        Dim smartGuardIndex As Integer = _lines.FindLineNumber(searchWord:="SmartGuard™ settings")
+        Dim smartGuardIndex As Integer = _lines.FindLineNumber(searchWord:="SmartGuard")
         If smartGuardIndex < 0 Then Return
         Dim lineNumber As Integer = smartGuardIndex + 1
         Dim line As String = Me.SafeLineAt(index:=lineNumber)
         Dim split As String() = SplitColumns(line)
         Dim smartGuardStatus As String =
-            If(split.Length > 1,
+            If(split.Length > 1 AndAlso split(0).StartsWithNoCase(value:="SmartGuard"),
                split(1),
                String.Empty)
 
@@ -380,11 +358,14 @@ Public Class PdfSectionParser
         split = SplitColumns(line)
 
         Dim smartGuardTarget As String = String.Empty
-        If split.Length > 2 Then
+        If split.Length > 1 AndAlso
+           split(0).StartsWithNoCase(value:="SmartGuard") AndAlso
+           split(0).ContainsNoCase(value:="target") Then
+
             Dim targetField As String = split(1).Trim()
             Dim parts As String() =
                 targetField.Split(separator:=" "c, Options)
-            If parts.Length > 1 Then
+            If parts.Length > 0 Then
                 smartGuardTarget = parts(0)
             End If
         End If

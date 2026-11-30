@@ -1,0 +1,110 @@
+﻿' Licensed to the .NET Foundation under one or more agreements.
+' The .NET Foundation licenses this file to you under the MIT license.
+' See the LICENSE file in the project root for more information.
+
+Imports System.Globalization
+Imports System.Text.RegularExpressions
+
+Public Module BasalParser
+
+    Private Const TimePat As String = "\d{1,2}:\d{2}\s*[AP]M"
+
+    ' name (U/Hr) start - end value
+    Private ReadOnly s_namedRx As New Regex(
+        pattern:="(?<name>[A-Za-z0-9][A-Za-z0-9 ]*?)\s*(?<active>\(active\))?\s*\(U/Hr\)\s*" &
+        "(?<start>" & TimePat & ")\s*-\s*(?<end>" & TimePat & ")\s*(?<rate>\d+(?:\.\d+)?)",
+        options:=RegexOptions.IgnoreCase Or RegexOptions.Compiled)
+
+    ' continuation: start - end value
+    Private ReadOnly s_rangeRx As New Regex(
+        pattern:="^\s*(?<start>" & TimePat & ")\s*-\s*(?<end>" & TimePat & ")\s*(?<rate>\d+(?:\.\d+)?)\s*$",
+        options:=RegexOptions.IgnoreCase Or RegexOptions.Compiled)
+
+    Private Function ComputeTotal(rec As NamedBasalRecord, endTexts As List(Of String)) As Double
+        Dim total As Double = 0
+        For i As Integer = 0 To rec.BasalRates.Count - 1
+            Dim startH As Double = rec.BasalRates(index:=i).Time.ToTimeSpan().TotalHours
+            Dim endT As TimeOnly =
+                TimeOnly.ParseExact(s:=Regex.Replace(input:=endTexts(index:=i).Trim().ToUpperInvariant(),
+                                                     pattern:="\s*(AM|PM)",
+                                                     replacement:=" $1"),
+                                    format:="h:mm tt",
+                                    provider:=CultureInfo.InvariantCulture)
+            Dim endH As Double = endT.ToTimeSpan().TotalHours
+            If endH <= startH Then endH += 24   ' 12:00 AM - 12:00 AM = full day
+            total += (endH - startH) * rec.BasalRates(index:=i).UnitsPerHr
+        Next
+        Return total
+    End Function
+
+    Private Function MakeRate(startTxt As String, rateTxt As String) As BasalRateRecord
+        Dim r As New BasalRateRecord()
+        Dim t As TimeOnly
+        Dim u As Single
+        Dim s As String =
+            Regex.Replace(input:=startTxt.Trim().ToUpperInvariant(),
+                          pattern:="\s*(AM|PM)",
+                          replacement:=" $1")
+
+        If TimeOnly.TryParseExact(s,
+                                  format:="h:mm tt",
+                                  provider:=CultureInfo.InvariantCulture,
+                                  style:=DateTimeStyles.None,
+                                  result:=t) AndAlso
+           Single.TryParse(s:=rateTxt,
+                           style:=NumberStyles.Float,
+                           provider:=CultureInfo.InvariantCulture,
+                           result:=u) Then
+            r.Time = t
+            r.UnitsPerHr = u
+            r.IsValid = True
+        End If
+        Return r
+    End Function
+
+    Public Function ParseNamedBasals(lines As IEnumerable(Of String)) As Dictionary(Of String, NamedBasalRecord)
+        Dim result As New Dictionary(Of String, NamedBasalRecord)(Comparer)
+        Dim current As NamedBasalRecord = Nothing
+        Dim ends As New Dictionary(Of NamedBasalRecord, List(Of String))
+
+        For Each line As String In lines
+            Dim ms As MatchCollection = s_namedRx.Matches(input:=line)
+            If ms.Count > 0 Then
+                For Each m As Match In ms
+                    Dim name As String = m.Groups(groupname:="name").Value.Trim()
+                    current = New NamedBasalRecord With {
+                        .Active = m.Groups(groupname:="active").Success}
+
+                    current.BasalRates.Add(item:=MakeRate(startTxt:=m.Groups(groupname:="start").Value,
+                                                          rateTxt:=m.Groups(groupname:="rate").Value))
+                    ends(key:=current) = New List(Of String) From {m.Groups(groupname:="end").Value}
+                    If Not result.TryAdd(key:=name, value:=current) Then
+                        Stop
+                    End If
+                Next
+            Else
+                Dim c As Match = s_rangeRx.Match(input:=line)
+                If c.Success AndAlso current IsNot Nothing Then
+                    current.BasalRates.Add(item:=MakeRate(startTxt:=c.Groups(groupname:="start").Value,
+                                                          rateTxt:=c.Groups(groupname:="rate").Value))
+                    ends(key:=current).Add(item:=c.Groups(groupname:="end").Value)
+                End If
+            End If
+        Next
+
+        For Each rec As NamedBasalRecord In result.Values
+            Dim predicate As Func(Of BasalRateRecord, Boolean) =
+                Function(r As BasalRateRecord) As Boolean
+                    Return r.IsValid
+                End Function
+            rec.IsValid = rec.BasalRates.Count > 0 AndAlso rec.BasalRates.All(predicate)
+            If rec.IsValid Then
+                rec.Total24Hour =
+                    ComputeTotal(rec, endTexts:=ends(key:=rec)).ToString(format:="0.0##",
+                                                                         provider:=CultureInfo.InvariantCulture)
+            End If
+        Next
+        Return result
+    End Function
+
+End Module

@@ -316,9 +316,9 @@ Public Module StringExtensions
             End If
         Next
         Dim resultString As String = result.Replace(oldValue:="Care Link", newValue:="CareLink").ToString
-        resultString = If(Not resultString.Contains(value:="™"c),
-                          resultString.ReplaceNoCase(oldValue:="CareLink", newValue:="CareLink™"),
-                          resultString.ReplaceNoCase(oldValue:="CareLink", newValue:="CareLink"))
+        If Not resultString.Contains(value:="™"c) Then
+            resultString = resultString.ReplaceNoCase(oldValue:="CareLink", newValue:="CareLink™")
+        End If
         resultString = resultString.Replace(oldValue:="S G", newValue:="Sensor Glucose")
 
         Dim provider As CultureInfo = CultureInfo.CurrentUICulture

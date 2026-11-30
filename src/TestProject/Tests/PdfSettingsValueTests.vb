@@ -15,15 +15,16 @@ Public Class PdfSettingsValueTests
         End Using
     End Function
 
-    Public Shared Sub FlexReportPreservesGlucoseUnits()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV2.pdf", modelNumber:="MMT-8162")
+    <Fact>
+    Public Sub FlexReportPreservesGlucoseUnits()
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf", modelNumber:="MMT-8162")
         Assert.Equal(expected:="mg/dL",
                      actual:=record.Bolus.BolusWizard.Units.BgUnits)
     End Sub
 
     <Theory>
     <InlineData("Test01.pdf", "MMT-1884", "Basal 1", 4)>
-    <InlineData("TestDataV2.pdf", "MMT-8162", "Normal", 1)>
+    <InlineData("TestDataV201.pdf", "MMT-8162", "Normal", 1)>
     Public Sub ActiveBasalRatesAreAvailableToApplication(fileName As String,
                                                          modelNumber As String,
                                                          patternName As String,
@@ -49,7 +50,7 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub FlexReportPreservesCarbohydrateRatio()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV2.pdf", modelNumber:="MMT-8162")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf", modelNumber:="MMT-8162")
         Assert.Single(collection:=record.Bolus.DeviceCarbohydrateRatios)
         Assert.Equal(expected:=5.0F,
                      actual:=record.Bolus.DeviceCarbohydrateRatios(index:=0).Ratio)
@@ -57,7 +58,7 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub FlexReportPreservesSettings()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV2.pdf", modelNumber:="MMT-8162")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf", modelNumber:="MMT-8162")
 
         Assert.True(condition:=record.IsValid)
         Assert.True(condition:=record.IsFlex)
@@ -66,7 +67,6 @@ Public Class PdfSettingsValueTests
         Dim normal As NamedBasalRecord = record.Basal.NamedBasal(key:="Normal")
         Assert.True(condition:=normal.IsValid)
         Assert.True(condition:=normal.Active)
-        Assert.False(condition:=record.Basal.NamedBasal(key:="Basal 1").IsValid)
         Assert.Single(collection:=record.Basal.NamedBasal.Values.Where(
             predicate:=Function(pattern As NamedBasalRecord)
                            Return pattern.Active
@@ -117,16 +117,21 @@ Public Class PdfSettingsValueTests
 
     <Fact>' (Skip:="The Flex parser currently reads the wrong SmartGuard rows.")>
     Public Sub FlexReportPreservesSmartGuardTarget()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV2.pdf", modelNumber:="MMT-8162")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf", modelNumber:="MMT-8162")
         Assert.Equal(expected:=90.0F,
                      actual:=record.SmartGuard.Target)
     End Sub
 
     <Fact>
     Public Sub LegacyReportAssociatesReorderedPatternsWithTheirSchedules()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test03.pdf", modelNumber:="MMT-1812")
-        Dim active As NamedBasalRecord = record.Basal.NamedBasal(key:="Basal 2")
-        Dim inactive As NamedBasalRecord = record.Basal.NamedBasal(key:="Basal 1")
+        Dim record As PdfSettingsRecord =
+            LoadFixture(fileName:="Test03.pdf", modelNumber:="MMT-1812")
+
+        Dim active As NamedBasalRecord =
+            record.Basal.NamedBasal(key:="Basal 2")
+
+        Dim inactive As NamedBasalRecord =
+            record.Basal.NamedBasal(key:="Basal 1")
 
         Assert.True(condition:=record.IsValid)
         Assert.True(condition:=active.IsValid)
@@ -147,10 +152,12 @@ Public Class PdfSettingsValueTests
                      actual:=inactive.BasalRates(index:=0).UnitsPerHr)
         Assert.Equal(expected:=0.075F,
                      actual:=inactive.BasalRates(index:=1).UnitsPerHr)
-        Assert.Single(collection:=record.Basal.NamedBasal.Values.Where(
-            predicate:=Function(pattern As NamedBasalRecord)
-                           Return pattern.Active
-                       End Function))
+
+        Dim predicate As Func(Of NamedBasalRecord, Boolean) =
+            Function(pattern As NamedBasalRecord)
+                Return pattern.Active
+            End Function
+        Assert.Single(collection:=record.Basal.NamedBasal.Values.Where(predicate))
     End Sub
 
     <Fact>
@@ -166,10 +173,9 @@ Public Class PdfSettingsValueTests
         Assert.True(condition:=basal.Active)
         Assert.Equal(expected:="36.300 U",
                      actual:=basal.Total24Hour)
-        Assert.False(condition:=record.Basal.NamedBasal(key:="Normal").IsValid)
 
         Dim predicate As Func(Of NamedBasalRecord, Boolean) =
-            Function(pattern As NamedBasalRecord)
+            Function(pattern As NamedBasalRecord) As Boolean
                 Return pattern.Active
             End Function
         Assert.Single(collection:=record.Basal.NamedBasal.Values.Where(predicate))

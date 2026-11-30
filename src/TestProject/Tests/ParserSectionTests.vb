@@ -45,15 +45,33 @@ Public Class ParserSectionTests
     End Sub
 
     <Fact>
+    Public Sub ParseBasal_NoBasalPatterns()
+        Dim allLines As New List(Of String) From {
+            "Max Basal Rate  2.5 U/Hr",
+            "Basal pattern settings"}
+        Dim record As New PdfSettingsRecord()
+        Dim parser As New PdfSectionParser(allLines, record)
+        parser.ParseBasal()
+        record.Basal.MaximumBasalRate.Should().BeApproximately(expectedValue:=2.5F, precision:=0.01F)
+        record.Basal.NamedBasal.Should().BeEmpty()
+    End Sub
+
+    <Fact>
     Public Sub ParseBasal_SetsMaximumBasal()
         Dim allLines As New List(Of String) From {
             "Max Basal Rate  2.5 U/Hr",
             "Basal pattern settings",
-            "normal (active)  (U/Hr)  12:00 AM - 12:00 AM  0.8"}
+            "normal (active) (U/Hr)  12:00 AM - 12:00 AM  0.8  sick (U/Hr)  12:00 AM - 8:00 AM 1.4",
+            "                                                               8:00 AM - 12:00 AM 1.6",
+            "basal 2 (U/Hr)  12:00 AM - 12:00 AM  0.9 "}
         Dim record As New PdfSettingsRecord()
         Dim parser As New PdfSectionParser(allLines, record)
         parser.ParseBasal()
-        record.Basal.MaximumBasalRate.Should().BeApproximately(2.5F, 0.01F)
+        record.Basal.NamedBasal.Should().NotBeEmpty()
+        record.Basal.NamedBasal(key:="normal").IsValid.Should().BeTrue()
+        record.Basal.NamedBasal(key:="sick").IsValid.Should().BeTrue()
+        record.Basal.NamedBasal(key:="basal 2").IsValid.Should().BeTrue()
+        record.Basal.MaximumBasalRate.Should().BeApproximately(expectedValue:=2.5F, precision:=0.01F)
     End Sub
 
     <Fact>
@@ -80,9 +98,10 @@ Public Class ParserSectionTests
     Public Sub ParseSmartGuardAndReminders_PopulatesSmartGuardAndReminders()
         Dim allLines As New List(Of String) From {
             "SmartGuard™ settings",
-            "Label  On",
-            "X  Target 5.0",
-            "X  Auto On",
+            "SmartGuard™  --",
+            "SmartGuard™ target  100 mg/dL",
+            "Auto correct --",
+            "User entered total daily dose  -- U",
             "Low reservoir  20",
             "Low pump battery  On  2 hours",
             "Low sensor life  Less than 24 hours  soon",
@@ -92,6 +111,26 @@ Public Class ParserSectionTests
         Dim parser As New PdfSectionParser(allLines, record)
         parser.ParseSmartGuardAndReminders()
         record.SmartGuard.Should().NotBeNull()
+        record.SmartGuard.Target.Should().BeApproximately(expectedValue:=100.0F, precision:=0.01F)
+        record.Reminders.Should().NotBeNull()
+        record.Reminders.LowPumpBattery.Should().NotBeNull()
+        allLines = New List(Of String) From {
+            "SmartGuard settings",
+            "SmartGuard  ON",
+            "SmartGuard target  90 mg/dL",
+            "Auto correct ON",
+            "User entered total daily dose  62 U 06-23-2026",
+            "Low reservoir  20",
+            "Low pump battery  On  2 hours",
+            "Low sensor life  Less than 24 hours  soon",
+            "Next line  More"
+      }
+        record = New PdfSettingsRecord()
+        parser = New PdfSectionParser(allLines, record)
+        parser.ParseSmartGuardAndReminders()
+        record.SmartGuard.Should().NotBeNull()
+        record.SmartGuard.SmartGuard = "ON"
+        record.SmartGuard.Target.Should().BeApproximately(expectedValue:=90.0F, precision:=0.01F)
         record.Reminders.Should().NotBeNull()
         record.Reminders.LowPumpBattery.Should().NotBeNull()
     End Sub

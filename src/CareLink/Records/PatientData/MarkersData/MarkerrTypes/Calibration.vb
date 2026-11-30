@@ -71,7 +71,7 @@ Public Class Calibration
         Get
             If Single.IsNaN(Me.UnitValue) Then Return Me.UnitValue
             Return If(NativeMmolL,
-                      CSng(Math.Round(Me.UnitValue * MmolLUnitsDivisor)),
+                      CSng(Math.Round(a:=Me.UnitValue * MmolLUnitsDivisor)),
                       Me.UnitValue)
         End Get
     End Property

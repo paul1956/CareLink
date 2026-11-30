@@ -22,21 +22,21 @@ Public Module AlertSettings
                             value:=$"{h1.Start}",
                             secondValue:=$"{h2.Start}")
             .AppendKeyValue(leftPanel:=False,
-                            title:=$"{Indent8}Alert Before High:",
+                            title:=$"Alert Before High:",
                             value:=$"{h1.AlertBeforeHigh}",
                             secondValue:=$"{h2.AlertBeforeHigh}")
             If Not pdf.IsFlex Then
                 .AppendKeyValue(leftPanel:=False,
-                                title:=$"{Indent8}Time Before High:",
+                                title:=$"Time Before High:",
                                 value:=$"{h1.TimeBeforeHigh}",
                                 secondValue:=$"{h2.TimeBeforeHigh}")
             End If
             .AppendKeyValue(leftPanel:=False,
-                            title:=$"{Indent8}Alert on High:",
+                            title:=$"Alert on High:",
                             value:=$"{h1.AlertOnHigh}",
                             secondValue:=$"{h2.AlertOnHigh}")
             .AppendKeyValue(leftPanel:=False,
-                            title:=$"{Indent8}Rise Alert:",
+                            title:=$"Rise Alert:",
                             value:=h1.RiseAlert,
                             secondValue:=h2.RiseAlert)
             .AppendNewLine

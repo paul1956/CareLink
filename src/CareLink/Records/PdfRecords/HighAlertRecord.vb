@@ -28,7 +28,10 @@ Public Class HighAlertRecord
             Me.AlertBeforeHigh = "True"
             Me.TimeBeforeHigh &= " *Verify!"
         End If
-        Me.AlertOnHigh = If(Not String.IsNullOrWhiteSpace(value:=row.Columns(index:=2)), "True", "False")
+        Me.AlertOnHigh =
+            If(String.IsNullOrWhiteSpace(value:=row.Columns(index:=2)),
+               "False",
+               "True")
         If String.IsNullOrWhiteSpace(value:=row.Columns(index:=3)) Then
             Me.RiseAlert = "False"
         Else

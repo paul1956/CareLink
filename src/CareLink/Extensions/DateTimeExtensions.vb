@@ -335,14 +335,18 @@ Friend Module DateTimeExtensions
     ''' <param name="minutes">The number of minutes to convert.</param>
     <Extension>
     Public Function ToHoursMinutes(minutes As Integer) As String
-        Dim sign As String = If(minutes < 0, "-", "")
+        Dim sign As String = If(minutes < 0,
+                                "-",
+                                "")
         Dim absMinutes As Integer = Math.Abs(value:=minutes)
         Dim hours As Integer = absMinutes \ 60
         Dim hoursText As String = hours.ToString(provider:=CultureInfo.InvariantCulture)
         Dim minutesText As String = (absMinutes Mod 60).ToString(format:="00",
                                                                  provider:=CultureInfo.InvariantCulture)
         Dim result As String = $"{sign}{hoursText}:{minutesText}"
-        Return If(result.IndexOf(value:=":"c) = 1, $" {result}", result)
+        Return If(result.IndexOf(value:=":"c) = 1,
+                  $" {result}",
+                  result)
     End Function
 
     ''' <summary>
@@ -356,7 +360,9 @@ Friend Module DateTimeExtensions
     <Extension>
     Public Function ToHoursMinutes(timeInHours As Single) As String
         Dim totalMinutes As Integer = CInt(Math.Round(CDbl(timeInHours) * 60.0R))
-        Dim sign As String = If(totalMinutes < 0, "-", "")
+        Dim sign As String = If(totalMinutes < 0,
+                                "-",
+                                "")
         totalMinutes = Math.Abs(value:=totalMinutes)
         Dim hoursText As String = (totalMinutes \ 60).ToString(provider:=CultureInfo.InvariantCulture)
         Dim minutesText As String = (totalMinutes Mod 60).ToString(format:="00",
@@ -431,7 +437,9 @@ Friend Module DateTimeExtensions
     Public Function ToShortDateTime(dateValue As Date,
                                     Optional showSeconds As Boolean = True) As String
 
-        Dim timeFormat As String = If(showSeconds, "T", "t")
+        Dim timeFormat As String = If(showSeconds,
+                                      "T",
+                                      "t")
         Return $"{dateValue:d} {dateValue.ToString(format:=timeFormat)}"
 
     End Function

@@ -58,12 +58,15 @@ Friend Module ControlInspector
                             panelLabel = "Panel2"
                         End If
 
-                        Dim displayName As String = If(Not String.IsNullOrWhiteSpace(value:=sc.Name),
-                                                       $"{sc.Name}.{panelLabel}",
-                                                       panelLabel)
+                        Dim displayName As String =
+                            If(String.IsNullOrWhiteSpace(value:=sc.Name),
+                               panelLabel,
+                               $"{sc.Name}.{panelLabel}")
                         result.Add(item:=New ControlInfo With {
                             .ControlName = displayName,
-                            .ParentName = If(Not String.IsNullOrWhiteSpace(value:=sc.Name), sc.Name, sc.GetType().Name),
+                            .ParentName = If(String.IsNullOrWhiteSpace(value:=sc.Name),
+                                             sc.GetType().Name,
+                                             sc.Name),
                             .X = current.Location.X,
                             .Y = current.Location.Y,
                             .Width = current.Width,

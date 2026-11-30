@@ -545,9 +545,10 @@ Public Class DataGridViewNumericUpDownCell
                 s_paintingNumericUpDown.Text = TryCast(formattedValue, String)
 
                 Dim parts As DataGridViewPaintParts = paintParts And DataGridViewPaintParts.SelectionBackground
-                Dim baseColor As Color = If(parts <> 0 AndAlso cellSelected,
-                                            cellStyle.SelectionBackColor,
-                                            cellStyle.BackColor)
+                Dim baseColor As Color =
+                    If(parts <> 0 AndAlso cellSelected,
+                       cellStyle.SelectionBackColor,
+                       cellStyle.BackColor)
 
                 If (paintParts And DataGridViewPaintParts.Background) <> 0 Then
                     If baseColor.A < 255 Then

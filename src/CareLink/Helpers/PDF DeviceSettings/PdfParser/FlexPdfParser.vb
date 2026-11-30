@@ -9,6 +9,7 @@ Public Module FlexPdfParser
     Public Sub ParseFlex(record As PdfSettingsRecord, pageText As String)
         Dim allLines As List(Of String) = pageText.SplitLines(Trim:=True)
         Try
+            record.Basal.NamedBasal = New Dictionary(Of String, NamedBasalRecord)(Comparer)
             record.IsFlex = True
             ' Get user name from the first line of the header text
             Dim firstLine As String = allLines.FirstOrDefault()

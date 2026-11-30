@@ -77,7 +77,7 @@ Public Class BgReading
             If Me.UnitValue.IsSgInvalid Then Return Me.UnitValue
             Return If(Me.BgUnits = "MGDL",
                       Me.UnitValue,
-                      CSng(Math.Round(Me.UnitValue * MmolLUnitsDivisor)))
+                      CSng(Math.Round(a:=Me.UnitValue * MmolLUnitsDivisor)))
         End Get
     End Property
 

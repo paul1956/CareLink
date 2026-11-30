@@ -173,7 +173,7 @@ Public Class JsonExtensionsTests
     Public Sub TryGetStringProperty_ExistingProperty_ReturnsTrue()
         Dim value As String = Nothing
 
-        Parse(json:="{""a"":""x""}").TryGetStringProperty(propertyName:="a", value:=value).Should().BeTrue()
+        Parse(json:="{""a"":""x""}").TryGetStringProperty(propertyName:="a", value).Should().BeTrue()
 
         value.Should().Be(expected:="x")
     End Sub
