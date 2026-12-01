@@ -6,6 +6,7 @@ Imports CareLink
 Imports FluentAssertions
 Imports Xunit
 
+<Collection("Sequential")>
 Public Class ParserSectionTests
 
     <Fact>
@@ -23,7 +24,6 @@ Public Class ParserSectionTests
             "Header10  1  2",
             "Header11  On  Off",
             "Glucose settings - highs  Day  Night",
-            "H  Day  Night",
             "H2  07:00  23:00",
             "H3  8  9",
             "H4  Rise1  Rise2",
@@ -39,9 +39,30 @@ Public Class ParserSectionTests
         Dim record As New PdfSettingsRecord()
         Dim parser As New PdfSectionParser(allLines, record)
         parser.ParseAlertsAndUtilities()
-        record.LowAlerts.LowAlert.Should().NotBeEmpty()
-        record.HighAlerts.HighAlert.Should().NotBeEmpty()
-        record.Utilities.PumpSounds.Should().NotBeNullOrWhiteSpace()
+        Assert.Equal(expected:=2,
+                     actual:=record.LowAlerts.LowAlert.Count)
+        Assert.Equal(expected:="Day",
+                     actual:=record.LowAlerts.LowAlert(index:=0).Name)
+        Assert.Equal(expected:="3",
+                     actual:=record.LowAlerts.LowAlert(index:=0).LowLimit)
+        Assert.Equal(expected:="Night",
+                     actual:=record.LowAlerts.LowAlert(index:=1).Name)
+        Assert.Equal(expected:="4",
+                     actual:=record.LowAlerts.LowAlert(index:=1).LowLimit)
+        Assert.Equal(expected:=2,
+                     actual:=record.HighAlerts.HighAlert.Count)
+        Assert.Equal(expected:="Day",
+                     actual:=record.HighAlerts.HighAlert(index:=0).Name)
+        Assert.Equal(expected:="8",
+                     actual:=record.HighAlerts.HighAlert(index:=0).HighLimit)
+        Assert.Equal(expected:="9",
+                     actual:=record.HighAlerts.HighAlert(index:=1).HighLimit)
+        Assert.Equal(expected:="On",
+                     actual:=record.Utilities.PumpSounds)
+        Assert.Equal(expected:="Off",
+                     actual:=record.Utilities.PumpVibrations)
+        Assert.Equal(expected:="On",
+                     actual:=record.Utilities.LostCommunication)
     End Sub
 
     <Fact>
@@ -72,6 +93,19 @@ Public Class ParserSectionTests
         record.Basal.NamedBasal(key:="sick").IsValid.Should().BeTrue()
         record.Basal.NamedBasal(key:="basal 2").IsValid.Should().BeTrue()
         record.Basal.MaximumBasalRate.Should().BeApproximately(expectedValue:=2.5F, precision:=0.01F)
+        Dim normal As NamedBasalRecord = record.Basal.NamedBasal(key:="normal")
+        Assert.True(condition:=normal.Active)
+        Assert.Single(collection:=normal.BasalRates)
+        Assert.Equal(expected:=0.8F,
+                     actual:=normal.BasalRates(index:=0).UnitsPerHr)
+        Dim sick As NamedBasalRecord = record.Basal.NamedBasal(key:="sick")
+        Assert.False(condition:=sick.Active)
+        Assert.Equal(expected:=2,
+                     actual:=sick.BasalRates.Count)
+        Assert.Equal(expected:=New TimeOnly(hour:=8, minute:=0),
+                     actual:=sick.BasalRates(index:=1).Time)
+        Assert.Equal(expected:=1.6F,
+                     actual:=sick.BasalRates(index:=1).UnitsPerHr)
     End Sub
 
     <Fact>
@@ -79,7 +113,7 @@ Public Class ParserSectionTests
         Dim allLines As New List(Of String) From {
             "Active insulin time  2 h",
             "Max bolus  10 u",
-            "Bolus increments  A  B  C  0.5 U",
+            "Bolus increments  A  B  0.5 U",
             "10.0",
             "Carb ratio (g/U)",
             "25",
@@ -88,10 +122,51 @@ Public Class ParserSectionTests
             "Blood Glucose Target Range"}
         Dim record As New PdfSettingsRecord()
         Dim parser As New PdfSectionParser(allLines, record)
-        parser.ParseBolus()
-        record.Bolus.EasyBolus.Should().NotBeNull()
-        record.Bolus.DeviceCarbohydrateRatios.Should().NotBeEmpty()
-        record.Bolus.BloodGlucoseTarget.Should().NotBeEmpty()
+        Using patient As New TestPatientScope(modelNumber:="MMT-8162")
+            parser.ParseBolus()
+        End Using
+        Assert.Equal(expected:=2.0F,
+                     actual:=record.Bolus.BolusWizard.ActiveInsulinTime)
+        Assert.Equal(expected:=10.0F,
+                     actual:=record.Bolus.BolusWizard.MaximumBolus)
+        Assert.Equal(expected:=0.5F,
+                     actual:=record.Bolus.EasyBolus.BolusIncrement)
+        Assert.Equal(expected:="mmol/L",
+                     actual:=record.Bolus.BolusWizard.Units.BgUnits)
+        Assert.Single(collection:=record.Bolus.DeviceCarbohydrateRatios)
+        Assert.True(condition:=record.Bolus.DeviceCarbohydrateRatios(index:=0).IsValid)
+        Assert.Equal(expected:=10.0F,
+                     actual:=record.Bolus.DeviceCarbohydrateRatios(index:=0).Ratio)
+        Assert.Single(collection:=record.Bolus.InsulinSensitivity)
+        Assert.Equal(expected:=25.0F,
+                     actual:=record.Bolus.InsulinSensitivity(index:=0).Sensitivity)
+        Assert.Single(collection:=record.Bolus.BloodGlucoseTarget)
+        Assert.True(condition:=record.Bolus.BloodGlucoseTarget(index:=0).IsValid)
+        Assert.Equal(expected:=90.0F,
+                     actual:=record.Bolus.BloodGlucoseTarget(index:=0).Low)
+        Assert.Equal(expected:=110.0F,
+                     actual:=record.Bolus.BloodGlucoseTarget(index:=0).High)
+    End Sub
+
+    <Theory>
+    <InlineData("mg/dL", "mg/dL")>
+    <InlineData("mmol/L", "mmol/L")>
+    Public Sub ParseBolus_IdentifiesGlucoseUnits(reportUnit As String, expectedUnit As String)
+        Dim allLines As New List(Of String) From {
+            "Active insulin time  3 h",
+            "Max bolus  8 U",
+            $"Glucose units  {reportUnit}"}
+        Dim record As New PdfSettingsRecord()
+        Using patient As New TestPatientScope(modelNumber:="MMT-8162")
+            Dim parser As New PdfSectionParser(allLines, record)
+            parser.ParseBolus()
+        End Using
+        Assert.Equal(expected:=expectedUnit,
+                     actual:=record.Bolus.BolusWizard.Units.BgUnits)
+        Assert.Equal(expected:=3.0F,
+                     actual:=record.Bolus.BolusWizard.ActiveInsulinTime)
+        Assert.Equal(expected:=8.0F,
+                     actual:=record.Bolus.BolusWizard.MaximumBolus)
     End Sub
 
     <Fact>
@@ -128,11 +203,15 @@ Public Class ParserSectionTests
         record = New PdfSettingsRecord()
         parser = New PdfSectionParser(allLines, record)
         parser.ParseSmartGuardAndReminders()
-        record.SmartGuard.Should().NotBeNull()
-        record.SmartGuard.SmartGuard = "ON"
+        Assert.Equal(expected:="ON",
+                     actual:=record.SmartGuard.SmartGuard)
         record.SmartGuard.Target.Should().BeApproximately(expectedValue:=90.0F, precision:=0.01F)
-        record.Reminders.Should().NotBeNull()
-        record.Reminders.LowPumpBattery.Should().NotBeNull()
+        Assert.Equal(expected:="20",
+                     actual:=record.Reminders.Amount)
+        Assert.Equal(expected:="On",
+                     actual:=record.Reminders.LowPumpBattery.OnOff)
+        Assert.Equal(expected:="2 hours",
+                     actual:=record.Reminders.LowPumpBattery.TimeLeft)
     End Sub
 
 End Class

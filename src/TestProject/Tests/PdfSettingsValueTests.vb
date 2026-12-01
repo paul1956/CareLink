@@ -2,7 +2,6 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
-Imports System.IO
 Imports CareLink
 Imports Xunit
 
@@ -10,21 +9,19 @@ Imports Xunit
 Public Class PdfSettingsValueTests
 
     Private Shared Function LoadFixture(fileName As String, modelNumber As String) As PdfSettingsRecord
+        Dim path As String = IO.Path.Combine(GetTestDataPath(), fileName)
+        RequirePdfFixture(filePath:=path)
         Using patient As New TestPatientScope(modelNumber)
-            Return New PdfSettingsRecord(pdfFilePath:=Path.Combine(GetTestDataPath(), fileName))
+            Dim record As New PdfSettingsRecord(pdfFilePath:=path)
+            Assert.True(condition:=record.IsValid, userMessage:=$"Failed to parse PDF fixture {fileName}.")
+            Return record
         End Using
     End Function
-
-    <Fact>
-    Public Sub FlexReportPreservesGlucoseUnits()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf", modelNumber:="MMT-8162")
-        Assert.Equal(expected:="mg/dL",
-                     actual:=record.Bolus.BolusWizard.Units.BgUnits)
-    End Sub
 
     <Theory>
     <InlineData("Test01.pdf", "MMT-1884", "Basal 1", 4)>
     <InlineData("TestDataV201.pdf", "MMT-8162", "Normal", 1)>
+    <InlineData("TestDataV202.pdf", "MMT-8162", "Normal", 1)>
     Public Sub ActiveBasalRatesAreAvailableToApplication(fileName As String,
                                                          modelNumber As String,
                                                          patternName As String,
@@ -48,17 +45,30 @@ Public Class PdfSettingsValueTests
         End Try
     End Sub
 
-    <Fact>
-    Public Sub FlexReportPreservesCarbohydrateRatio()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf", modelNumber:="MMT-8162")
+    <Theory>
+    <InlineData("TestDataV201.pdf")>
+    <InlineData("TestDataV202.pdf")>
+    Public Sub FlexReportPreservesCarbohydrateRatio(fileName As String)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
         Assert.Single(collection:=record.Bolus.DeviceCarbohydrateRatios)
         Assert.Equal(expected:=5.0F,
                      actual:=record.Bolus.DeviceCarbohydrateRatios(index:=0).Ratio)
     End Sub
 
-    <Fact>
-    Public Sub FlexReportPreservesSettings()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf", modelNumber:="MMT-8162")
+    <Theory>
+    <InlineData("TestDataV201.pdf")>
+    <InlineData("TestDataV202.pdf")>
+    Public Sub FlexReportPreservesGlucoseUnits(fileName As String)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
+        Assert.Equal(expected:="mg/dL",
+                     actual:=record.Bolus.BolusWizard.Units.BgUnits)
+    End Sub
+
+    <Theory>
+    <InlineData("TestDataV201.pdf")>
+    <InlineData("TestDataV202.pdf")>
+    Public Sub FlexReportPreservesSettings(fileName As String)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
 
         Assert.True(condition:=record.IsValid)
         Assert.True(condition:=record.IsFlex)
@@ -115,9 +125,11 @@ Public Class PdfSettingsValueTests
                      actual:=record.Utilities.PumpVibrations)
     End Sub
 
-    <Fact>' (Skip:="The Flex parser currently reads the wrong SmartGuard rows.")>
-    Public Sub FlexReportPreservesSmartGuardTarget()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf", modelNumber:="MMT-8162")
+    <Theory>
+    <InlineData("TestDataV201.pdf")>
+    <InlineData("TestDataV202.pdf")>
+    Public Sub FlexReportPreservesSmartGuardTarget(fileName As String)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
         Assert.Equal(expected:=90.0F,
                      actual:=record.SmartGuard.Target)
     End Sub

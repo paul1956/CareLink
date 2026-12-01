@@ -291,8 +291,8 @@ Public Module StringExtensions
         If value.ContainsNoCase(value:="MmolL") Then
             Return value
         End If
-        Dim result As New StringBuilder(value:=Char.ToUpperInvariant(value(index:=0)))
-        Dim lastWasNumeric As Boolean = Char.IsNumber(value(index:=0))
+        Dim result As New StringBuilder(value:=Char.ToUpperInvariant(c:=value(index:=0)))
+        Dim lastWasNumeric As Boolean = Char.IsNumber(c:=value(index:=0))
         For Each c As Char In value.Substring(startIndex:=1)
             If Char.IsLower(c) Then
                 If lastWasNumeric Then
@@ -315,14 +315,15 @@ Public Module StringExtensions
                 lastWasNumeric = False
             End If
         Next
-        Dim resultString As String = result.Replace(oldValue:="Care Link", newValue:="CareLink").ToString
-        If Not resultString.Contains(value:="™"c) Then
-            resultString = resultString.ReplaceNoCase(oldValue:="CareLink", newValue:="CareLink™")
-        End If
-        resultString = resultString.Replace(oldValue:="S G", newValue:="Sensor Glucose")
+        Dim resultStr As String = result.Replace(oldValue:="Care Link", newValue:="CareLink").ToString
+        resultStr =
+            If(resultStr.Contains(value:="™"c),
+               resultStr.ReplaceNoCase(oldValue:="Carelink", newValue:="CareLink"),
+               resultStr.ReplaceNoCase(oldValue:="CareLink", newValue:="CareLink™"))
+        resultStr = resultStr.Replace(oldValue:="S G", newValue:="Sensor Glucose")
 
         Dim provider As CultureInfo = CultureInfo.CurrentUICulture
-        Return resultString.Replace(oldValue:="time", newValue:=" Time", ignoreCase:=False, culture:=provider)
+        Return resultStr.Replace(oldValue:="time", newValue:=" Time", ignoreCase:=False, culture:=provider)
     End Function
 
     ''' </summary>

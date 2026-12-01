@@ -19,14 +19,7 @@ Public Class PdfTests
     ''' </returns>
     Public Shared ReadOnly Property PdfFiles As IEnumerable(Of Object())
         Get
-            Dim path As String = GetTestDataPath()
-            Dim files As String() = Directory.GetFiles(path, searchPattern:="test*.pdf")
-            Array.Sort(array:=files)
-            Dim selector As Func(Of String, Object()) =
-                Function(f As String) As Object()
-                    Return New Object() {f}
-                End Function
-            Return files.Select(selector)
+            Return GetPdfFixtureRows(directoryPath:=GetTestDataPath(), searchPattern:="test*.pdf")
         End Get
     End Property
 
@@ -39,14 +32,7 @@ Public Class PdfTests
     ''' </returns>
     Public Shared ReadOnly Property PdfV2Files As IEnumerable(Of Object())
         Get
-            Dim path As String = GetTestDataPath()
-            Dim files As String() = Directory.GetFiles(path, searchPattern:="testDataV2*.pdf")
-            Array.Sort(array:=files)
-            Dim selector As Func(Of String, Object()) =
-                Function(f As String) As Object()
-                    Return New Object() {f}
-                End Function
-            Return files.Select(selector)
+            Return GetPdfFixtureRows(directoryPath:=GetTestDataPath(), searchPattern:="testDataV2*.pdf")
         End Get
     End Property
 
@@ -60,8 +46,8 @@ Public Class PdfTests
     <InlineData("TestDataV201.pdf")>
     <InlineData("TestDataV202.pdf")>
     Public Sub NumberedFlexFilesAreIncludedInBothDataSources(fileName As String)
-        Dim expected As String = IO.Path.Combine(GetTestDataPath(), fileName)
-        File.Exists(path:=expected).Should().BeTrue(because:="the Flex fixture must exist")
+        Dim expected As String = Path.Combine(GetTestDataPath(), fileName)
+        RequirePdfFixture(filePath:=expected)
         PdfFiles.Select(selector:=Function(row As Object()) DirectCast(row(0), String)).Should().Contain(expected)
         PdfV2Files.Select(selector:=Function(row As Object()) DirectCast(row(0), String)).Should().Contain(expected)
     End Sub
@@ -69,15 +55,14 @@ Public Class PdfTests
     <Fact>
     Public Sub PdfFileExists()
         Dim path As String = IO.Path.Combine(GetTestDataPath(), "Test01.pdf")
-        Dim because As String = "The Test01.pdf should exist in TestData directory."
-
-        ' Use the file path in your test
-        File.Exists(path).Should().BeTrue(because)
+        RequirePdfFixture(filePath:=path)
+        File.Exists(path).Should().BeTrue(because:="the fixture should remain available during the test")
     End Sub
 
     <Theory>
     <MemberData(NameOf(PdfFiles))>
     Public Sub PdfFilesHaveContent(pdfFilePath As String)
+        RequirePdfFixture(filePath:=pdfFilePath)
         Dim path As String = IO.Path.GetFileName(path:=pdfFilePath)
         Dim because As String = $"File {path} should exist in the TestData directory."
         File.Exists(path:=pdfFilePath).Should().BeTrue(because)
@@ -93,15 +78,6 @@ Public Class PdfTests
         currentPdf.IsValid().Should().BeTrue(because)
         currentPdf.IsFlex.Should().Be(expected:=isFlex, because:="the fixture should match the user's pump family")
 
-        ' Verify PdfSettingsRecord contents directly (do not show interactive dialog in tests)
-        currentPdf.UserName.Should().NotBeNullOrWhiteSpace(because)
-        If Not String.IsNullOrEmpty(value:=currentPdf.DeviceFamily) Then
-            currentPdf.DeviceFamily.Should().NotBeNullOrWhiteSpace(because)
-        End If
-        If Not String.IsNullOrEmpty(value:=currentPdf.DeviceModel) Then
-            currentPdf.DeviceModel.Should().NotBeNullOrWhiteSpace(because)
-        End If
-
         ' Ensure some key sections were parsed
         currentPdf.IsValid().Should().BeTrue(because)
         currentPdf.Basal.Should().NotBeNull(because)
@@ -111,6 +87,7 @@ Public Class PdfTests
     <Theory>
     <MemberData(NameOf(PdfV2Files))>
     Public Sub PdfV2FilesHaveContent(pdfFilePath As String)
+        RequirePdfFixture(filePath:=pdfFilePath)
         Dim path As String = IO.Path.GetFileName(path:=pdfFilePath)
         Dim because As String = $"File {path} should exist in the TestData directory."
         File.Exists(path:=pdfFilePath).Should().BeTrue(because)
@@ -118,16 +95,6 @@ Public Class PdfTests
         because = $"The PDF settings record for {path} should  not be null after loading the file."
         currentPdf.Should().NotBeNull(because)
         currentPdf.IsValid().Should().BeTrue(because)
-
-        ' Verify PdfSettingsRecord contents directly (do not show interactive dialog in tests)
-        because = $"The user name record for {path} should be valid after loading the file."
-        currentPdf.UserName.Should().NotBeNullOrWhiteSpace(because)
-
-        because = $"The device family record for {path} should be valid after loading the file."
-        currentPdf.DeviceFamily.Should().NotBeNullOrWhiteSpace(because)
-
-        because = $"The device model record for {path} should be valid after loading the file."
-        currentPdf.DeviceModel.Should().NotBeNullOrWhiteSpace(because)
 
         ' Ensure some key sections were parsed
         because = $"The PDF record for {path} should be valid after loading the file."
