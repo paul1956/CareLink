@@ -46,6 +46,33 @@ Public Class PdfSettingsValueTests
     End Sub
 
     <Theory>
+    <InlineData("Test01.pdf", "Eynd Pqxdr", "MiniMed 780G", "MMT-1884")>
+    <InlineData("Test02.pdf", "Tmqhl Cbpbb", "MiniMed 780G", "MMT-1885")>
+    <InlineData("Test03.pdf", "Liis Mogkmhax", "MiniMed 740G", "MMT-1812")>
+    <InlineData("Test04.pdf", "Aitba Hklp", "MiniMed 780G", "MMT-1884")>
+    <InlineData("Test05.pdf", "Gglxze Ejjj", "MiniMed 780G", "MMT-1885")>
+    <InlineData("Test06.pdf", "Jygsn Qrennujf", "MiniMed 780G", "MMT-1886")>
+    <InlineData("Test07.pdf", "Wzsbwi Iybklnzqkx", "MiniMed 780G", "MMT-1886")>
+    <InlineData("Test08.pdf", "Qxelj Atjf", "MiniMed 780G", "MMT-1884")>
+    <InlineData("Test09.pdf", "Oloq Mjrnj", "MiniMed 780G", "MMT-1884")>
+    <InlineData("Test10.pdf", "Zvelo Mlgblhzu", "MiniMed 780G", "MMT-1886")>
+    <InlineData("TestDataV201.pdf", "NWI147, 693587597", "MiniMed Flex 2", "MMT-8162")>
+    <InlineData("TestDataV202.pdf", "UJZ060, 093849372", "MiniMed Flex 2", "MMT-8162")>
+    Public Sub FixtureHeaderFieldsMatchBaseline(fileName As String,
+                                                expectedUserName As String,
+                                                expectedDeviceFamily As String,
+                                                expectedDeviceModel As String)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, expectedDeviceModel)
+
+        Assert.Equal(expected:=expectedUserName,
+                     actual:=record.UserName)
+        Assert.Equal(expected:=expectedDeviceFamily,
+                     actual:=record.DeviceFamily)
+        Assert.Equal(expected:=expectedDeviceModel,
+                     actual:=record.DeviceModel)
+    End Sub
+
+    <Theory>
     <InlineData("TestDataV201.pdf")>
     <InlineData("TestDataV202.pdf")>
     Public Sub FlexReportPreservesCarbohydrateRatio(fileName As String)
@@ -132,6 +159,37 @@ Public Class PdfSettingsValueTests
         Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
         Assert.Equal(expected:=90.0F,
                      actual:=record.SmartGuard.Target)
+    End Sub
+
+    <Theory>
+    <InlineData("Test01.pdf", "MMT-1884", "Basal 1", 4.0F, 1.3F)>
+    <InlineData("Test02.pdf", "MMT-1885", "Basal 1", 2.0F, 0.425F)>
+    <InlineData("Test03.pdf", "MMT-1812", "Basal 2", 2.0F, 0.025F)>
+    <InlineData("Test04.pdf", "MMT-1884", "Basal 1", 2.8F, 2.3F)>
+    <InlineData("Test05.pdf", "MMT-1885", "Basal 1", 2.0F, 0.35F)>
+    <InlineData("Test06.pdf", "MMT-1886", "Basal 1", 8.0F, 0.575F)>
+    <InlineData("Test07.pdf", "MMT-1886", "Basal 1", 2.0F, 0.4F)>
+    <InlineData("Test08.pdf", "MMT-1884", "Basal 1", 35.0F, 5.5F)>
+    <InlineData("Test09.pdf", "MMT-1884", "Basal 1", 5.0F, 1.3F)>
+    <InlineData("Test10.pdf", "MMT-1886", "Basal 1", 8.0F, 0.575F)>
+    Public Sub LegacyFixtureSettingsMatchBaseline(fileName As String,
+                                                  modelNumber As String,
+                                                  activePatternName As String,
+                                                  expectedMaximumBasalRate As Single,
+                                                  expectedFirstRate As Single)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber)
+        Dim activePattern As NamedBasalRecord = record.Basal.NamedBasal(key:=activePatternName)
+
+        Assert.False(condition:=record.IsFlex)
+        Assert.True(condition:=activePattern.IsValid)
+        Assert.True(condition:=activePattern.Active)
+        Assert.NotEmpty(collection:=activePattern.BasalRates)
+        Assert.Equal(expected:=expectedMaximumBasalRate,
+                     actual:=record.Basal.MaximumBasalRate)
+        Assert.Equal(expected:=New TimeOnly(hour:=0, minute:=0),
+                     actual:=activePattern.BasalRates(index:=0).Time)
+        Assert.Equal(expected:=expectedFirstRate,
+                     actual:=activePattern.BasalRates(index:=0).UnitsPerHr)
     End Sub
 
     <Fact>

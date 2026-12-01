@@ -52,13 +52,6 @@ Public Class PdfTests
         PdfV2Files.Select(selector:=Function(row As Object()) DirectCast(row(0), String)).Should().Contain(expected)
     End Sub
 
-    <Fact>
-    Public Sub PdfFileExists()
-        Dim path As String = IO.Path.Combine(GetTestDataPath(), "Test01.pdf")
-        RequirePdfFixture(filePath:=path)
-        File.Exists(path).Should().BeTrue(because:="the fixture should remain available during the test")
-    End Sub
-
     <Theory>
     <MemberData(NameOf(PdfFiles))>
     Public Sub PdfFilesHaveContent(pdfFilePath As String)
@@ -108,6 +101,24 @@ Public Class PdfTests
 
         because = $"The this test should only the Flex base Version 2 PDF Files."
         currentPdf.IsFlex.Should().BeTrue(because)
+    End Sub
+
+    <Theory>
+    <InlineData("Test01.pdf")>
+    <InlineData("Test02.pdf")>
+    <InlineData("Test03.pdf")>
+    <InlineData("Test04.pdf")>
+    <InlineData("Test05.pdf")>
+    <InlineData("Test06.pdf")>
+    <InlineData("Test07.pdf")>
+    <InlineData("Test08.pdf")>
+    <InlineData("Test09.pdf")>
+    <InlineData("Test10.pdf")>
+    <InlineData("TestDataV201.pdf")>
+    <InlineData("TestDataV202.pdf")>
+    Public Sub RequiredPdfFixtureExists(fileName As String)
+        Dim path As String = IO.Path.Combine(GetTestDataPath(), fileName)
+        File.Exists(path).Should().BeTrue(because:=$"the required fixture {fileName} must be present")
     End Sub
 
 End Class
