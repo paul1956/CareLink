@@ -2,12 +2,50 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.IO
 Imports CareLink
 Imports FluentAssertions
 Imports Xunit
 
 <Collection("Sequential")>
 Public Class ParserSectionTests
+
+    <Fact>
+    Public Sub FlexBasalNamesPreservePunctuationAndUnicode()
+        Dim lines As New List(Of String) From {
+            "Été / 7-day (active) (U/Hr) 12:00 AM - 12:00 AM 0.8  Weekend (A+B) (U/Hr) 12:00 AM - 12:00 AM 1.0"}
+        Dim patterns As Dictionary(Of String, NamedBasalRecord) = ParseNamedBasals(lines)
+        Assert.Equal(expected:=2,
+                     actual:=patterns.Count)
+        Assert.True(condition:=patterns(key:="Été / 7-day").Active)
+        Assert.True(condition:=patterns(key:="Été / 7-day").IsValid)
+        Assert.False(condition:=patterns(key:="Weekend (A+B)").Active)
+        Assert.True(condition:=patterns(key:="Weekend (A+B)").IsValid)
+    End Sub
+
+    <Fact>
+    Public Sub FlexBasalNamesRejectDuplicates()
+        Dim lines As New List(Of String) From {
+            "Custom (active) (U/Hr) 12:00 AM - 12:00 AM 0.8",
+            "Custom (U/Hr) 12:00 AM - 12:00 AM 1.0"}
+        Dim testCode As Action =
+            Sub()
+                ParseNamedBasals(lines)
+            End Sub
+        Assert.Throws(Of InvalidDataException)(testCode)
+    End Sub
+
+    <Fact>
+    Public Sub FlexBasalRetainsUnavailableNamedPattern()
+        Dim lines As New List(Of String) From {
+            "Day (active) (U/Hr) 12:00 AM - 12:00 AM 0.8  Travel-plan (U/Hr) --"}
+        Dim patterns As Dictionary(Of String, NamedBasalRecord) = ParseNamedBasals(lines)
+        Assert.Equal(expected:=2,
+                     actual:=patterns.Count)
+        Assert.True(condition:=patterns(key:="Day").IsValid)
+        Assert.False(condition:=patterns(key:="Travel-plan").IsValid)
+        Assert.Empty(collection:=patterns(key:="Travel-plan").BasalRates)
+    End Sub
 
     <Fact>
     Public Sub ParseAlertsAndUtilities_PopulatesAlertsAndUtilities()
@@ -71,6 +109,7 @@ Public Class ParserSectionTests
             "Max Basal Rate  2.5 U/Hr",
             "Basal pattern settings"}
         Dim record As New PdfSettingsRecord()
+        record.Basal.NamedBasal.Add(key:="Stale", value:=New NamedBasalRecord())
         Dim parser As New PdfSectionParser(allLines, record)
         parser.ParseBasal()
         record.Basal.MaximumBasalRate.Should().BeApproximately(expectedValue:=2.5F, precision:=0.01F)
@@ -106,6 +145,27 @@ Public Class ParserSectionTests
                      actual:=sick.BasalRates(index:=1).Time)
         Assert.Equal(expected:=1.6F,
                      actual:=sick.BasalRates(index:=1).UnitsPerHr)
+    End Sub
+
+    <Theory>
+    <InlineData("mg/dL", "mg/dL")>
+    <InlineData("mmol/L", "mmol/L")>
+    Public Sub ParseBolus_IdentifiesGlucoseUnits(reportUnit As String, expectedUnit As String)
+        Dim allLines As New List(Of String) From {
+            "Active insulin time  3 h",
+            "Max bolus  8 U",
+            $"Glucose units  {reportUnit}"}
+        Dim record As New PdfSettingsRecord()
+        Using patient As New TestPatientScope(modelNumber:="MMT-8162")
+            Dim parser As New PdfSectionParser(allLines, record)
+            parser.ParseBolus()
+        End Using
+        Assert.Equal(expected:=expectedUnit,
+                     actual:=record.Bolus.BolusWizard.Units.BgUnits)
+        Assert.Equal(expected:=3.0F,
+                     actual:=record.Bolus.BolusWizard.ActiveInsulinTime)
+        Assert.Equal(expected:=8.0F,
+                     actual:=record.Bolus.BolusWizard.MaximumBolus)
     End Sub
 
     <Fact>
@@ -146,27 +206,6 @@ Public Class ParserSectionTests
                      actual:=record.Bolus.BloodGlucoseTarget(index:=0).Low)
         Assert.Equal(expected:=110.0F,
                      actual:=record.Bolus.BloodGlucoseTarget(index:=0).High)
-    End Sub
-
-    <Theory>
-    <InlineData("mg/dL", "mg/dL")>
-    <InlineData("mmol/L", "mmol/L")>
-    Public Sub ParseBolus_IdentifiesGlucoseUnits(reportUnit As String, expectedUnit As String)
-        Dim allLines As New List(Of String) From {
-            "Active insulin time  3 h",
-            "Max bolus  8 U",
-            $"Glucose units  {reportUnit}"}
-        Dim record As New PdfSettingsRecord()
-        Using patient As New TestPatientScope(modelNumber:="MMT-8162")
-            Dim parser As New PdfSectionParser(allLines, record)
-            parser.ParseBolus()
-        End Using
-        Assert.Equal(expected:=expectedUnit,
-                     actual:=record.Bolus.BolusWizard.Units.BgUnits)
-        Assert.Equal(expected:=3.0F,
-                     actual:=record.Bolus.BolusWizard.ActiveInsulinTime)
-        Assert.Equal(expected:=8.0F,
-                     actual:=record.Bolus.BolusWizard.MaximumBolus)
     End Sub
 
     <Fact>

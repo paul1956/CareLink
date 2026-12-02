@@ -161,7 +161,8 @@ Public Class RawDataViewerDialogTests
                 Dim previousFields As New List(Of String) From {
                     """common"":1"}
                 For index As Integer = 0 To 159
-                    previousFields.Add(item:=$"{JsonSerializer.Serialize(value:=$"removed{index}")}:1")
+                    Dim name As String = $"removed{index}"
+                    previousFields.Add(item:=$"{name.ToJson()}:1")
                 Next
                 Using dialog As New RawDataViewerDialog(
                     prevJson:=Parse(json:=$"{{{String.Join(separator:=",", values:=previousFields)}}}"),
@@ -464,8 +465,8 @@ Public Class RawDataViewerDialogTests
                 Dim currentFields As New List(Of String)
                 For index As Integer = 0 To 159
                     Dim name As String = If(index = 10 OrElse index = 130, $"needle{index}", $"field{index}")
-                    previousFields.Add(item:=$"{JsonSerializer.Serialize(value:=name)}:1")
-                    currentFields.Add(item:=$"{JsonSerializer.Serialize(value:=name)}:2")
+                    previousFields.Add(item:=$"{name.ToJson()}:1")
+                    currentFields.Add(item:=$"{name.ToJson()}:2")
                 Next
                 Using dialog As New RawDataViewerDialog(
                     prevJson:=Parse(json:=$"{{{String.Join(separator:=",", previousFields)}}}"),

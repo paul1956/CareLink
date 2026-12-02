@@ -20,7 +20,7 @@ Friend Module ActiveBasalHelpers
     Public Function GetActiveBasalRateRecords() As List(Of BasalRateRecord)
         Debug.Assert(condition:=CurrentPdf.IsValid)
         For Each namedBasal As KeyValuePair(Of String, NamedBasalRecord) In CurrentPdf.Basal.NamedBasal
-            If namedBasal.Value.Active Then
+            If namedBasal.Value.Active AndAlso namedBasal.Value.IsValid Then
                 Dim basalRates As List(Of BasalRateRecord) = namedBasal.Value.BasalRates
                 If basalRates IsNot Nothing AndAlso basalRates.Count > 0 Then
                     Return basalRates

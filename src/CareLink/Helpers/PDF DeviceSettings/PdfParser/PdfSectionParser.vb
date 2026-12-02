@@ -241,6 +241,7 @@ Public Class PdfSectionParser
         End If
 
         ' Basal pattern settings table
+        _record.Basal.NamedBasal = New Dictionary(Of String, NamedBasalRecord)(Comparer)
         searchWord = "Basal pattern settings"
         Dim lineNumber As Integer = _lines.FindLineIndexContaining(searchWord)
         If lineNumber >= 0 Then

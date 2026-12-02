@@ -40,8 +40,31 @@ Public Class LegacyPdfTests
                       .BeTrue(because:=$"Record should be marked valid for legacy PDF {pdfPath}")
         record.Basal.Should() _
                      .NotBeNull(because:=$"Basal section should be present for legacy PDF {pdfPath}")
+#Disable Warning CA1861 ' Avoid constant arrays as arguments
+        Assert.Equal(expected:={"Basal 1", "Basal 2", "Basal 3", "Basal 4", "Basal 5",
+                                "Workday", "Day Off", "Sick Day"},
+                     actual:=record.Basal.NamedBasal.Keys)
+#Enable Warning CA1861 ' Avoid constant arrays as arguments
+        Assert.Contains(collection:=record.Basal.NamedBasal.Values,
+                        filter:=Function(pattern As NamedBasalRecord) pattern.Active AndAlso pattern.IsValid)
         record.Bolus.Should() _
                      .NotBeNull(because:=$"Bolus section should be present for legacy PDF {pdfPath}")
+    End Sub
+
+    <Fact>
+    Public Sub LegacyParserRejectsMissingActiveBasal()
+        Dim filePath As String = Path.Combine(GetTestDataPath(), "Test03.pdf")
+        RequirePdfFixture(filePath)
+        Dim pageText As String = ExtractTextFromPage(filename:=filePath,
+                                                     startPageNumber:=0,
+                                                     endPageNumber:=1).
+            Replace(oldValue:="(active)", newValue:=String.Empty, ComparisonType)
+        Dim tables As Dictionary(Of String, PdfTable) = GetTableList(fileName:=filePath)
+        Dim record As New PdfSettingsRecord()
+        Using patient As New TestPatientScope(modelNumber:="MMT-1812")
+            Assert.Throws(Of InvalidDataException)(testCode:=Sub() ParseLegacy(record, tables, pageText))
+        End Using
+        Assert.False(condition:=record.IsValid)
     End Sub
 
 End Class

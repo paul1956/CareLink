@@ -67,6 +67,7 @@ Public Module LegacyPdfParser
     Public Sub ParseLegacy(record As PdfSettingsRecord,
                            tables As Dictionary(Of String, PdfTable),
                            pageText As String)
+        SetIsValid(record, value:=False)
         record.IsFlex = False
         Dim listOfAllTextLines As List(Of String) = pageText.SplitLines(Trim:=True)
 
@@ -100,6 +101,14 @@ Public Module LegacyPdfParser
 
         Dim basalPatterns As List(Of KeyValuePair(Of String, Boolean)) =
             GetBasalPatterns(lines:=listOfAllTextLines)
+        record.Basal.NamedBasal = New Dictionary(Of String, NamedBasalRecord)(Comparer) From {
+            {"Basal 1", New NamedBasalRecord()}, {"Basal 2", New NamedBasalRecord()},
+            {"Basal 3", New NamedBasalRecord()}, {"Basal 4", New NamedBasalRecord()},
+            {"Basal 5", New NamedBasalRecord()}, {"Workday", New NamedBasalRecord()},
+            {"Day Off", New NamedBasalRecord()}, {"Sick Day", New NamedBasalRecord()}}
+        For Each pattern As KeyValuePair(Of String, Boolean) In basalPatterns
+            record.Basal.NamedBasal(key:=pattern.Key).Active = pattern.Value
+        Next
 
         Dim presetTempKeyIndex As Integer = 0
         For Each kvp As KeyValuePair(Of String, PdfTable) In tables
@@ -127,9 +136,7 @@ Public Module LegacyPdfParser
                     Case itemKey.StartsWith(value:=NamedBasalHeader)
                         Dim tableNumber As Integer = PDFParserUtilities.ExtractIndex(itemKey)
                         Dim pattern As KeyValuePair(Of String, Boolean) = basalPatterns(index:=tableNumber - 1)
-                        Dim named As New NamedBasalRecord()
-                        named.InitializeFromPdfTable(table, isActive:=pattern.Value)
-                        record.Basal.NamedBasal(key:=pattern.Key) = named
+                        record.Basal.NamedBasal(key:=pattern.Key).InitializeFromPdfTable(table, isActive:=pattern.Value)
 
                     Case itemKey.StartsWith(value:="24-Hour") AndAlso itemKey.EndsWith(value:="Total")
                         Continue For
@@ -348,13 +355,21 @@ Public Module LegacyPdfParser
                         Throw New UnreachableException(message:=itemKey)
                 End Select
             Catch ex As Exception When itemKey.StartsWith(value:=HighAlertsHeader) OrElse
-                                       itemKey.StartsWith(value:=MissedMealBolusHeader)
+                                       itemKey.StartsWith(value:=MissedMealBolusHeader) OrElse
+                                       itemKey.StartsWith(value:=NamedBasalHeader) OrElse
+                                       itemKey.StartsWith(value:=BasalRatesHeader)
                 SetIsValid(record, value:=False)
                 Throw
             Catch ex As Exception
                 Stop
             End Try
         Next
+        Try
+            RequireActiveValidBasal(record.Basal)
+        Catch ex As InvalidDataException
+            SetIsValid(record, value:=False)
+            Throw
+        End Try
     End Sub
 
 End Module

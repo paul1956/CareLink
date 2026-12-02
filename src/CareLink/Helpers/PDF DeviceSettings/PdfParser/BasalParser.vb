@@ -3,6 +3,7 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.Globalization
+Imports System.IO
 Imports System.Text.RegularExpressions
 
 Public Module BasalParser
@@ -11,8 +12,8 @@ Public Module BasalParser
 
     ' name (U/Hr) start - end value
     Private ReadOnly s_namedRx As New Regex(
-        pattern:="(?<name>[A-Za-z0-9][A-Za-z0-9 ]*?)\s*(?<active>\(active\))?\s*\(U/Hr\)\s*" &
-        "(?<start>" & TimePat & ")\s*-\s*(?<end>" & TimePat & ")\s*(?<rate>\d+(?:\.\d+)?)",
+        pattern:="(?<name>\S(?:.*?\S)?)\s*(?<active>\(active\))?\s*\(U/Hr\)\s*" &
+        "(?:(?<start>" & TimePat & ")\s*-\s*(?<end>" & TimePat & ")\s*(?<rate>\d+(?:\.\d+)?)|--)",
         options:=RegexOptions.IgnoreCase Or RegexOptions.Compiled)
 
     ' continuation: start - end value
@@ -62,6 +63,23 @@ Public Module BasalParser
         Return r
     End Function
 
+    Friend Sub RequireActiveValidBasal(basal As PumpBasalRecord)
+        ArgumentNullException.ThrowIfNull(argument:=basal)
+        If basal.NamedBasal Is Nothing OrElse Not basal.NamedBasal.Values.Any(
+            predicate:=
+                Function(pattern As NamedBasalRecord)
+                    Dim predicate As Func(Of BasalRateRecord, Boolean) =
+                           Function(rate As BasalRateRecord)
+                               Return rate IsNot Nothing AndAlso rate.IsValid
+                           End Function
+                    Return pattern IsNot Nothing AndAlso pattern.Active AndAlso pattern.IsValid AndAlso
+                           pattern.BasalRates IsNot Nothing AndAlso pattern.BasalRates.Count > 0 AndAlso
+                           pattern.BasalRates.All(predicate)
+                End Function) Then
+            Throw New InvalidDataException(message:="The report has no valid active basal pattern.")
+        End If
+    End Sub
+
     Public Function ParseNamedBasals(lines As IEnumerable(Of String)) As Dictionary(Of String, NamedBasalRecord)
         Dim result As New Dictionary(Of String, NamedBasalRecord)(Comparer)
         Dim current As NamedBasalRecord = Nothing
@@ -74,12 +92,14 @@ Public Module BasalParser
                     Dim name As String = m.Groups(groupname:="name").Value.Trim()
                     current = New NamedBasalRecord With {
                         .Active = m.Groups(groupname:="active").Success}
-
-                    current.BasalRates.Add(item:=MakeRate(startTxt:=m.Groups(groupname:="start").Value,
-                                                          rateTxt:=m.Groups(groupname:="rate").Value))
-                    ends(key:=current) = New List(Of String) From {m.Groups(groupname:="end").Value}
+                    ends(key:=current) = New List(Of String)()
+                    If m.Groups(groupname:="start").Success Then
+                        current.BasalRates.Add(item:=MakeRate(startTxt:=m.Groups(groupname:="start").Value,
+                                                              rateTxt:=m.Groups(groupname:="rate").Value))
+                        ends(key:=current).Add(item:=m.Groups(groupname:="end").Value)
+                    End If
                     If Not result.TryAdd(key:=name, value:=current) Then
-                        Stop
+                        Throw New InvalidDataException(message:=$"Duplicate basal pattern: {name}.")
                     End If
                 Next
             Else

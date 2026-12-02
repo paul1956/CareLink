@@ -7,6 +7,7 @@ Imports CareLink
 Public Module FlexPdfParser
 
     Public Sub ParseFlex(record As PdfSettingsRecord, pageText As String)
+        SetIsValid(record, value:=False)
         Dim allLines As List(Of String) = pageText.SplitLines(Trim:=True)
         Try
             record.Basal.NamedBasal = New Dictionary(Of String, NamedBasalRecord)(Comparer)
@@ -23,6 +24,7 @@ Public Module FlexPdfParser
 
             Dim parser As New PdfSectionParser(allLines, record)
             parser.ParseBasal()
+            RequireActiveValidBasal(record.Basal)
             parser.ParseBolus()
             parser.ParseSmartGuardAndReminders()
             parser.ParseAlertsAndUtilities()
@@ -30,6 +32,7 @@ Public Module FlexPdfParser
             SetIsValid(record, value:=True)
         Catch ex As Exception
             SetIsValid(record, value:=False)
+            Throw
         End Try
     End Sub
 

@@ -13,7 +13,8 @@ Public Class PdfSettingsValueTests
         RequirePdfFixture(filePath:=path)
         Using patient As New TestPatientScope(modelNumber)
             Dim record As New PdfSettingsRecord(pdfFilePath:=path)
-            Assert.True(condition:=record.IsValid, userMessage:=$"Failed to parse PDF fixture {fileName}.")
+            Assert.True(condition:=record.IsValid,
+                        userMessage:=$"Failed to parse PDF fixture {fileName}.")
             Return record
         End Using
     End Function
@@ -62,7 +63,7 @@ Public Class PdfSettingsValueTests
                                                 expectedUserName As String,
                                                 expectedDeviceFamily As String,
                                                 expectedDeviceModel As String)
-        Dim record As PdfSettingsRecord = LoadFixture(fileName, expectedDeviceModel)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:=expectedDeviceModel)
 
         Assert.Equal(expected:=expectedUserName,
                      actual:=record.UserName)
@@ -70,6 +71,22 @@ Public Class PdfSettingsValueTests
                      actual:=record.DeviceFamily)
         Assert.Equal(expected:=expectedDeviceModel,
                      actual:=record.DeviceModel)
+    End Sub
+
+    <Theory>
+    <InlineData("TestDataV201.pdf", False)>
+    <InlineData("TestDataV202.pdf", True)>
+    Public Sub FlexReportContainsOnlyReportedBasalNames(fileName As String, hasSick As Boolean)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
+        Dim expected As New HashSet(Of String)(Comparer) From {"Normal"}
+        If hasSick Then expected.Add(item:="Sick")
+        Assert.True(condition:=expected.SetEquals(other:=record.Basal.NamedBasal.Keys))
+        Dim filter As Predicate(Of NamedBasalRecord) =
+            Function(pattern As NamedBasalRecord)
+                Return pattern.Active AndAlso pattern.IsValid
+            End Function
+        Assert.Contains(collection:=record.Basal.NamedBasal.Values,
+                        filter:=filter)
     End Sub
 
     <Theory>
@@ -249,50 +266,6 @@ Public Class PdfSettingsValueTests
                      actual:=second.SmartGuard.SmartGuard)
         Assert.Equal(expected:="ON",
                      actual:=second.SmartGuard.AutoCorrection)
-    End Sub
-
-    <Theory>
-    <InlineData("Test01.pdf", "MMT-1884", "On", "Off", "Off", "Off")>
-    <InlineData("Test02.pdf", "MMT-1885", "On", "Off", "Off", "Off")>
-    <InlineData("Test03.pdf", "MMT-1812", "On", "On", "On", "0:20")>
-    <InlineData("Test04.pdf", "MMT-1884", "On", "Off", "On", "1:00")>
-    <InlineData("Test05.pdf", "MMT-1885", "Off", "Off", "Off", "Off")>
-    <InlineData("Test06.pdf", "MMT-1886", "On", "Off", "Off", "Off")>
-    <InlineData("Test07.pdf", "MMT-1886", "On", "Off", "Off", "Off")>
-    <InlineData("Test08.pdf", "MMT-1884", "On", "Off", "Off", "Off")>
-    <InlineData("Test09.pdf", "MMT-1884", "On", "Off", "On", "1:00")>
-    <InlineData("Test10.pdf", "MMT-1886", "On", "Off", "Off", "Off")>
-    Public Sub LegacyFixtureSensorSettingsMatchReports(fileName As String,
-                                                       modelNumber As String,
-                                                       sensor As String,
-                                                       autoCalibration As String,
-                                                       calibration As String,
-                                                       calibrationTime As String)
-        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber)
-
-        Assert.Equal(expected:=sensor, actual:=record.Sensor.SensorOn)
-        Assert.Equal(expected:=autoCalibration, actual:=record.Sensor.AutoCalibration)
-        Assert.Equal(expected:=calibration, actual:=record.Sensor.CalibrationReminder)
-        Assert.Equal(expected:=calibrationTime, actual:=record.Sensor.CalibrationReminderTime)
-    End Sub
-
-    <Theory>
-    <InlineData("Test01.pdf", "MMT-1884", 100.0F)>
-    <InlineData("Test02.pdf", "MMT-1885", 6.1F)>
-    <InlineData("Test04.pdf", "MMT-1884", 120.0F)>
-    <InlineData("Test06.pdf", "MMT-1886", 120.0F)>
-    <InlineData("Test07.pdf", "MMT-1886", 100.0F)>
-    <InlineData("Test08.pdf", "MMT-1884", 120.0F)>
-    <InlineData("Test09.pdf", "MMT-1884", 100.0F)>
-    <InlineData("Test10.pdf", "MMT-1886", 120.0F)>
-    Public Sub LegacyFixtureSmartGuardSettingsMatchReports(fileName As String,
-                                                           modelNumber As String,
-                                                           target As Single)
-        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber)
-
-        Assert.Equal(expected:="On", actual:=record.SmartGuard.SmartGuard)
-        Assert.Equal(expected:="On", actual:=record.SmartGuard.AutoCorrection)
-        Assert.Equal(expected:=target, actual:=record.SmartGuard.Target)
     End Sub
 
     <Fact>
@@ -662,6 +635,35 @@ Public Class PdfSettingsValueTests
     End Sub
 
     <Theory>
+    <InlineData("Test01.pdf", "MMT-1884", "On", "Off", "Off", "Off")>
+    <InlineData("Test02.pdf", "MMT-1885", "On", "Off", "Off", "Off")>
+    <InlineData("Test03.pdf", "MMT-1812", "On", "On", "On", "0:20")>
+    <InlineData("Test04.pdf", "MMT-1884", "On", "Off", "On", "1:00")>
+    <InlineData("Test05.pdf", "MMT-1885", "Off", "Off", "Off", "Off")>
+    <InlineData("Test06.pdf", "MMT-1886", "On", "Off", "Off", "Off")>
+    <InlineData("Test07.pdf", "MMT-1886", "On", "Off", "Off", "Off")>
+    <InlineData("Test08.pdf", "MMT-1884", "On", "Off", "Off", "Off")>
+    <InlineData("Test09.pdf", "MMT-1884", "On", "Off", "On", "1:00")>
+    <InlineData("Test10.pdf", "MMT-1886", "On", "Off", "Off", "Off")>
+    Public Sub LegacyFixtureSensorSettingsMatchReports(fileName As String,
+                                                       modelNumber As String,
+                                                       sensor As String,
+                                                       autoCalibration As String,
+                                                       calibration As String,
+                                                       calibrationTime As String)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber)
+
+        Assert.Equal(expected:=sensor,
+                     actual:=record.Sensor.SensorOn)
+        Assert.Equal(expected:=autoCalibration,
+                     actual:=record.Sensor.AutoCalibration)
+        Assert.Equal(expected:=calibration,
+                     actual:=record.Sensor.CalibrationReminder)
+        Assert.Equal(expected:=calibrationTime,
+                     actual:=record.Sensor.CalibrationReminderTime)
+    End Sub
+
+    <Theory>
     <InlineData("Test01.pdf", "MMT-1884", "Basal 1", 4.0F, 1.3F)>
     <InlineData("Test02.pdf", "MMT-1885", "Basal 1", 2.0F, 0.425F)>
     <InlineData("Test03.pdf", "MMT-1812", "Basal 2", 2.0F, 0.025F)>
@@ -690,6 +692,28 @@ Public Class PdfSettingsValueTests
                      actual:=activePattern.BasalRates(index:=0).Time)
         Assert.Equal(expected:=expectedFirstRate,
                      actual:=activePattern.BasalRates(index:=0).UnitsPerHr)
+    End Sub
+
+    <Theory>
+    <InlineData("Test01.pdf", "MMT-1884", 100.0F)>
+    <InlineData("Test02.pdf", "MMT-1885", 6.1F)>
+    <InlineData("Test04.pdf", "MMT-1884", 120.0F)>
+    <InlineData("Test06.pdf", "MMT-1886", 120.0F)>
+    <InlineData("Test07.pdf", "MMT-1886", 100.0F)>
+    <InlineData("Test08.pdf", "MMT-1884", 120.0F)>
+    <InlineData("Test09.pdf", "MMT-1884", 100.0F)>
+    <InlineData("Test10.pdf", "MMT-1886", 120.0F)>
+    Public Sub LegacyFixtureSmartGuardSettingsMatchReports(fileName As String,
+                                                           modelNumber As String,
+                                                           target As Single)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber)
+
+        Assert.Equal(expected:="On",
+                     actual:=record.SmartGuard.SmartGuard)
+        Assert.Equal(expected:="On",
+                     actual:=record.SmartGuard.AutoCorrection)
+        Assert.Equal(expected:=target,
+                     actual:=record.SmartGuard.Target)
     End Sub
 
     <Fact>

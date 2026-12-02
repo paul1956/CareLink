@@ -8,6 +8,19 @@ Imports Xunit
 <Collection("Sequential")>
 Public Class ParserSmokeTests
 
+    <Theory>
+    <InlineData("Normal (U/Hr) 12:00 AM - 12:00 AM 0.8")>
+    <InlineData("Normal (active) (U/Hr) 25:00 AM - 12:00 AM 0.8")>
+    <InlineData("Normal (active) (U/Hr) --")>
+    <InlineData("Normal (active) (U/Hr) --  Backup (U/Hr) 12:00 AM - 12:00 AM 0.8")>
+    <InlineData("")>
+    Public Sub ParseFlexRejectsMissingValidActiveBasal(pattern As String)
+        Dim pageText As String = $"Example User  Header{vbLf}Basal pattern settings{vbLf}{pattern}{vbLf}"
+        Dim record As New PdfSettingsRecord()
+        Assert.Throws(Of IO.InvalidDataException)(testCode:=Sub() ParseFlex(record, pageText))
+        Assert.False(condition:=record.IsValid)
+    End Sub
+
     <Fact>
     Public Sub ParseFlex_SmokeTest()
         ' Minimal synthetic page text that includes the main sections the parser expects.

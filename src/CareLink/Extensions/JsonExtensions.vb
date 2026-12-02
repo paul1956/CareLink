@@ -26,6 +26,7 @@ Public Module JsonExtensions
     '''  (not as quoted strings) to support round-trip serialization.
     ''' </summary>
     Public ReadOnly Property SerializerOptions As New JsonSerializerOptions With {
+        .NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
         .WriteIndented = True}
 
     ''' <summary>
