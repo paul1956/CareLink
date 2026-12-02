@@ -2,28 +2,22 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.IO
 Imports System.Runtime.CompilerServices
 
 Public Module MealStartEndRecordExtensions
 
     <Extension>
     Public Sub InitializeFromRow(this As MealStartEndRecord, row As StringTable.Row, key As String)
-        If row Is Nothing Then Return
-        ' replicates original constructor behaviour minimally
-        Try
-            If row.Columns.Count > 0 Then
-                Dim raw As String = row.Columns(index:=0).Replace(oldValue:=key, newValue:=String.Empty).Trim()
-                If raw.Contains("-"c) Then
-                    Dim parts() As String = raw.Split("-"c)
-                    this.Start = parts(0).Trim()
-                    this.End = If(parts.Length > 1, parts(1).Trim(), String.Empty)
-                Else
-                    this.Start = raw
-                    this.End = String.Empty
-                End If
-            End If
-        Catch
-        End Try
+        ArgumentNullException.ThrowIfNull(argument:=row)
+        If row.Columns.Count < 2 OrElse Not row.Columns(index:=0).StartsWith(value:=key, ComparisonType) Then
+            Throw New InvalidDataException(message:=$"The missed-meal reminder row for {key} is invalid.")
+        End If
+        this.Start = row.Columns(index:=0).Substring(startIndex:=key.Length).Trim()
+        this.End = row.Columns(index:=1).Trim()
+        If String.IsNullOrWhiteSpace(value:=this.Start) OrElse String.IsNullOrWhiteSpace(value:=this.End) Then
+            Throw New InvalidDataException(message:=$"The missed-meal reminder row for {key} has missing times.")
+        End If
     End Sub
 
 End Module

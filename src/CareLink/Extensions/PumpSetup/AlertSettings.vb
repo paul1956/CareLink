@@ -8,6 +8,30 @@ Public Module AlertSettings
 
     <Extension>
     Friend Sub AlertSettings1HighAlert(rtb As RichTextBox, pdf As PdfSettingsRecord)
+        If Not pdf.IsFlex Then
+            If pdf.HighAlerts.HighAlert.Count = 0 Then
+                rtb.AppendKeyValue(leftPanel:=False, title:="High Alerts:", value:="No alert rows")
+                If pdf.HighAlerts.SnoozeOn IsNot Nothing Then
+                    rtb.AppendKeyValue(leftPanel:=False,
+                                       title:="Snooze:",
+                                       value:=$"{pdf.HighAlerts.SnoozeOn} {pdf.HighAlerts.SnoozeTime}")
+                End If
+            End If
+            For Each alert As HighAlertRecord In pdf.HighAlerts.HighAlert
+                rtb.AppendKeyValue(leftPanel:=False, title:="Start:", value:=alert.Start)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="High Limit:",
+                                   value:=$"{alert.HighLimit} {alert.ValueUnits}")
+                rtb.AppendKeyValue(leftPanel:=False, title:="Alert Before High:", value:=alert.AlertBeforeHigh)
+                rtb.AppendKeyValue(leftPanel:=False, title:="Time Before High:", value:=alert.TimeBeforeHigh)
+                rtb.AppendKeyValue(leftPanel:=False, title:="Alert on High:", value:=alert.AlertOnHigh)
+                rtb.AppendKeyValue(leftPanel:=False, title:="Rise Alert:", value:=alert.RiseAlert)
+                rtb.AppendKeyValue(leftPanel:=False, title:="Rise Alert Limit:", value:=$"{alert.RaiseLimit}")
+                rtb.AppendKeyValue(leftPanel:=False, title:="Snooze:", value:=$"{alert.SnoozeOn} {alert.SnoozeTime}")
+                rtb.AppendNewLine()
+            Next
+            Return
+        End If
         With rtb
             Dim h1 As HighAlertRecord =
                 pdf.HighAlerts.HighAlert(index:=0)
@@ -25,12 +49,6 @@ Public Module AlertSettings
                             title:=$"Alert Before High:",
                             value:=$"{h1.AlertBeforeHigh}",
                             secondValue:=$"{h2.AlertBeforeHigh}")
-            If Not pdf.IsFlex Then
-                .AppendKeyValue(leftPanel:=False,
-                                title:=$"Time Before High:",
-                                value:=$"{h1.TimeBeforeHigh}",
-                                secondValue:=$"{h2.TimeBeforeHigh}")
-            End If
             .AppendKeyValue(leftPanel:=False,
                             title:=$"Alert on High:",
                             value:=$"{h1.AlertOnHigh}",
@@ -45,6 +63,25 @@ Public Module AlertSettings
 
     <Extension>
     Friend Sub AlertSettings2LowAlert(rtb As RichTextBox, pdf As PdfSettingsRecord)
+        If Not pdf.IsFlex Then
+            If pdf.LowAlerts.LowAlert.Count = 0 Then
+                rtb.AppendKeyValue(leftPanel:=False, title:="Low Alerts:", value:="No alert rows")
+            End If
+            For Each alert As LowAlertRecord In pdf.LowAlerts.LowAlert
+                rtb.AppendKeyValue(leftPanel:=False, title:="Start:", value:=alert.Start)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Low Limit:",
+                                   value:=$"{alert.LowLimit} {alert.ValueUnits}")
+                rtb.AppendKeyValue(leftPanel:=False, title:="Suspend:", value:=alert.Suspend)
+                rtb.AppendKeyValue(leftPanel:=False, title:="Alert on Low:", value:=alert.AlertOnLow)
+                rtb.AppendKeyValue(leftPanel:=False, title:="Alert Before Low:", value:=alert.AlertBeforeLow)
+                rtb.AppendKeyValue(leftPanel:=False, title:="Resume Basal Alert:", value:=alert.ResumeBasalAlert)
+                rtb.AppendNewLine()
+            Next
+            rtb.AppendKeyValue(leftPanel:=False, title:="Carb Units:", value:=pdf.Bolus.BolusWizard.Units.CarbUnits)
+            rtb.AppendKeyValue(leftPanel:=False, title:="BG Units:", value:=pdf.Bolus.BolusWizard.Units.BgUnits)
+            Return
+        End If
         With rtb
             Dim l1 As LowAlertRecord =
                 pdf.LowAlerts.LowAlert(index:=0)
@@ -205,7 +242,7 @@ Public Module AlertSettings
                 text = $"Menu>{Gear}>Alert Settings>Reminders > Sensor Info"
                 .AppendTextWithSymbol(text, symbol)
 
-                Dim sensorRecord As SensorRecord = pdf.Reminders.LowSensorLife
+                Dim sensorRecord As SensorRecord = pdf.Sensor
                 .AppendKeyValue(leftPanel:=False,
                                 title:="Sensor On:",
                                 value:=sensorRecord.SensorOn)

@@ -13,4 +13,14 @@ Public Class HighAlertsRecord
 
     Public Property HighAlert As New List(Of HighAlertRecord)
 
+    ''' <summary>
+    '''  Gets or sets the legacy report's overall high-alert state.
+    ''' </summary>
+    Public Property SnoozeOn As String
+
+    ''' <summary>
+    '''  Gets or sets the legacy report's high-alert snooze duration.
+    ''' </summary>
+    Public Property SnoozeTime As String
+
 End Class

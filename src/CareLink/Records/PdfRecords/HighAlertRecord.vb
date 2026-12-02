@@ -5,41 +5,7 @@
 Public Class HighAlertRecord
 
     Public Sub New(row As StringTable.Row, valueUnits As String)
-        Dim s1() As String = row.Columns(index:=0).Split(separator:=" ", Options)
-        Select Case s1.Length
-            Case 0
-                Exit Sub
-            Case 1
-                If s1(0).Length = 0 Then
-                    Exit Sub
-                End If
-                Stop
-                Exit Sub
-            Case 2
-            Case Else
-                Stop
-        End Select
-
-        Me.ValueUnits = valueUnits
-        Me.Start = s1(0)
-
-        Me.HighLimit = s1(1)
-        If Not String.IsNullOrWhiteSpace(value:=row.Columns(index:=1)) Then
-            Me.AlertBeforeHigh = "True"
-            Me.TimeBeforeHigh &= " *Verify!"
-        End If
-        Me.AlertOnHigh =
-            If(String.IsNullOrWhiteSpace(value:=row.Columns(index:=2)),
-               "False",
-               "True")
-        If String.IsNullOrWhiteSpace(value:=row.Columns(index:=3)) Then
-            Me.RiseAlert = "False"
-        Else
-            Me.RiseAlert = "True"
-            Me.RaiseLimit = row.Columns(index:=3)
-        End If
-
-        Me.IsValid = True
+        Me.InitializeFromRow(row, valueUnits)
     End Sub
 
     Public Sub New()

@@ -2,7 +2,9 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.IO
 Imports System.Runtime.CompilerServices
+Imports System.Text.RegularExpressions
 
 Public Module HighAlertsRecordExtensions
 
@@ -10,39 +12,48 @@ Public Module HighAlertsRecordExtensions
     Public Sub InitializeFromStringTable(this As HighAlertsRecord,
                                          sTable As StringTable,
                                          listOfAllTextLines As List(Of String))
-        If sTable Is Nothing Then Return
-        Try
-            this.HighAlert(index:=0).SnoozeTime = OneHourSpan.ToString
-            PdfSettingsRecord.GetSnoozeInfo(listOfAllTextLines,
-                                            target:="High Alerts",
-                                            this.HighAlert(index:=0).SnoozeOn,
-                                            this.HighAlert(index:=0).SnoozeTime)
-            Dim valueUnits As String = EmptyString
-            For Each e As IndexClass(Of StringTable.Row) In sTable.Rows.WithIndex
-                Dim row As StringTable.Row = e.Value
-                If e.IsFirst Then
-                    Dim oldValue As String = "Start High Time ("
-                    valueUnits = row.Columns(index:=0).Replace(oldValue, newValue:=EmptyString).Trim(trimChar:=")"c)
-                    Continue For
-                End If
+        ArgumentNullException.ThrowIfNull(argument:=sTable)
+        ArgumentNullException.ThrowIfNull(argument:=listOfAllTextLines)
+        If Not sTable.IsValid OrElse sTable.Rows(index:=0).Columns.Count = 0 Then
+            Throw New InvalidDataException(message:="The high-alert table has no header.")
+        End If
 
-                Dim value As String = sTable.Rows(index:=e.Index + 1).Columns(index:=0)
-                Dim item As New HighAlertRecord()
-                item.InitializeFromRow(row, valueUnits)
-                item.End = If(e.IsLast OrElse String.IsNullOrWhiteSpace(value),
-                              Midnight.ToString,
-                              sTable.Rows(index:=e.Index + 1) _
-                                                 .Columns(index:=0) _
-                                                 .Split(separator:=" ", Options)(0)).ToString
-                If item.IsValid Then
-                    this.HighAlert.Add(item)
-                Else
-                    Exit For
-                End If
+        Dim snoozeLine As String = listOfAllTextLines.FindLine(value:="High Alerts")
+        Dim snooze As Match = Regex.Match(input:=snoozeLine,
+                                          pattern:="High Alerts\s+(On|Off)\s+\(Snooze\s+(\d{1,2}:\d{2})\)",
+                                          options:=RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+        If Not snooze.Success Then
+            Throw New InvalidDataException(message:="The high-alert state and snooze time were not found.")
+        End If
 
-            Next
-        Catch
-        End Try
+        Dim snoozeOn As String = If(snooze.Groups(groupnum:=1).Value.Equals(value:="On", ComparisonType),
+                                    "On",
+                                    "Off")
+        Dim snoozeTime As String = snooze.Groups(groupnum:=2).Value
+        Dim valueUnits As String = sTable.Rows(index:=0).Columns(index:=0).
+            Replace(oldValue:="Start High Time (", newValue:=EmptyString).Trim(trimChar:=")"c)
+        this.SnoozeOn = snoozeOn
+        this.SnoozeTime = snoozeTime
+        this.HighAlert.Clear()
+        For index As Integer = 1 To sTable.Rows.Count - 1
+            Dim row As StringTable.Row = sTable.Rows(index)
+            If row.Columns.Count = 0 Then
+                Throw New InvalidDataException(message:="A high-alert row has no columns.")
+            End If
+            If String.IsNullOrWhiteSpace(value:=row.Columns(index:=0)) Then Exit For
+
+            Dim item As New HighAlertRecord(row, valueUnits) With {
+                .SnoozeOn = snoozeOn,
+                .SnoozeTime = snoozeTime}
+            Dim nextStart As String = String.Empty
+            If index + 1 < sTable.Rows.Count AndAlso sTable.Rows(index + 1).Columns.Count > 0 Then
+                nextStart = sTable.Rows(index:=index + 1).Columns(index:=0)
+            End If
+            item.End = If(String.IsNullOrWhiteSpace(value:=nextStart),
+                          Midnight.ToString(),
+                          nextStart.Split(separator:=" "c, Options)(0))
+            this.HighAlert.Add(item)
+        Next
     End Sub
 
 End Module

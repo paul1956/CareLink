@@ -19,7 +19,7 @@ Public Module RemindersRecordExtensions
             Dim timeLeft As String =
                 sTable.GetSingleLineValue(Of String)(key:="Set Change ")
             Dim onOff As String = "On"
-            If timeLeft Is Nothing Then
+            If timeLeft Is Nothing OrElse timeLeft.Equals(value:="Off", ComparisonType) Then
                 onOff = "Off"
                 timeLeft = ""
             End If

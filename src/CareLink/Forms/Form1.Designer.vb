@@ -1399,7 +1399,7 @@ Partial Class Form1
         ' 
         ' MenuView
         ' 
-        MenuView.DropDownItems.AddRange(New ToolStripItem() {MenuViewRawJsonData, MenuViewShowLogger, MenuViewPumpSetup, MenuViewShowChartLegends})
+        MenuView.DropDownItems.AddRange(New ToolStripItem() {MenuViewRawJsonData, MenuViewPumpSetup, MenuViewShowLogger, MenuViewShowChartLegends})
         MenuView.Name = "MenuView"
         MenuView.Size = New Size(44, 20)
         MenuView.Text = "View"

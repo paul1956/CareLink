@@ -1,0 +1,137 @@
+﻿' Licensed to the .NET Foundation under one or more agreements.
+' The .NET Foundation licenses this file to you under the MIT license.
+' See the LICENSE file in the project root for more information.
+
+Imports System.IO
+Imports CareLink
+Imports Xunit
+
+Public Class HighAlertsRecordTests
+
+    Private Shared Function CreateTable(ParamArray rows As String()()) As StringTable
+        Dim table As New StringTable()
+        For Each row As String() In rows
+            table.Add(r:=New StringTable.Row(columns:=row.ToList()))
+        Next
+        Return table
+    End Function
+
+    <Fact>
+    Public Sub DisabledAlertsDoNotProducePlaceholderRows()
+#Disable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim table As StringTable = CreateTable(
+            {"Start High Time (mg/dL)",
+                  "Alert On High",
+                  "Alert Before High",
+                  "Rise Alert Limit"},
+                 {"", "", "", ""})
+#Enable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim alerts As New HighAlertsRecord()
+
+        alerts.InitializeFromStringTable(table, listOfAllTextLines:=New List(Of String) From {
+            "High Alerts Off (Snooze 1:00)"})
+
+        Assert.Empty(collection:=alerts.HighAlert)
+        Assert.Equal(expected:="Off",
+                     actual:=alerts.SnoozeOn)
+        Assert.Equal(expected:="1:00",
+                     actual:=alerts.SnoozeTime)
+    End Sub
+
+    <Fact>
+    Public Sub DisabledAlertsWithConfiguredRowsRetainOffState()
+#Disable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim sTable As StringTable = CreateTable(
+            {"Start High Time (mg/dL)",
+                  "Alert On High",
+                  "Alert Before High",
+                  "Rise Alert Limit"},
+                 {"0:00 165", "x", "", ""})
+#Enable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim alerts As New HighAlertsRecord()
+
+        alerts.InitializeFromStringTable(sTable, listOfAllTextLines:=New List(Of String) From
+                                         {"High Alerts Off (Snooze 1:00)"})
+
+        Dim alert As HighAlertRecord = Assert.Single(collection:=alerts.HighAlert)
+        Assert.Equal(expected:="Off",
+                     actual:=alert.SnoozeOn)
+        Assert.Equal(expected:="1:00",
+                     actual:=alert.SnoozeTime)
+    End Sub
+
+    <Fact>
+    Public Sub MalformedRowRaisesAnError()
+#Disable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim sTable As StringTable = CreateTable(
+            {"Start High Time (mg/dL)",
+                  "Alert On High",
+                  "Alert Before High",
+                  "Rise Alert Limit"},
+                 {"0:00 165", "x"})
+#Enable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim alerts As New HighAlertsRecord()
+
+        Dim testCode As Action =
+            Sub()
+                alerts.InitializeFromStringTable(sTable,
+                                                 listOfAllTextLines:=New List(Of String) From
+                                                    {"High Alerts On (Snooze 1:00)"})
+            End Sub
+        Assert.Throws(Of InvalidDataException)(testCode)
+    End Sub
+
+    <Fact>
+    Public Sub MissingSnoozeInformationRaisesAnError()
+#Disable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim sTable As StringTable = CreateTable(
+            {"Start High Time (mg/dL)",
+                  "Alert On High",
+                  "Alert Before High",
+                  "Rise Alert Limit"})
+#Enable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim alerts As New HighAlertsRecord()
+
+        Dim testCode As Action =
+            Sub()
+                alerts.InitializeFromStringTable(sTable,
+                                                 listOfAllTextLines:=New List(Of String) From {"High Alerts"})
+            End Sub
+
+        Assert.Throws(Of InvalidDataException)(testCode)
+    End Sub
+
+    <Fact>
+    Public Sub SingleLastRowPreservesColumnsAndEndsAtMidnight()
+#Disable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim table As StringTable = CreateTable(
+            {"Start High Time (mg/dL)",
+                  "Alert On High",
+                  "Alert Before High",
+                  "Rise Alert Limit"},
+                 {"0:00 165", "x", "", ""})
+#Enable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim alerts As New HighAlertsRecord()
+
+        alerts.InitializeFromStringTable(table, listOfAllTextLines:=New List(Of String) From {
+            "High Alerts On (Snooze 1:00)"})
+
+        Dim alert As HighAlertRecord = Assert.Single(collection:=alerts.HighAlert)
+        Assert.True(condition:=alert.IsValid)
+        Assert.Equal(expected:="True",
+                     actual:=alert.AlertOnHigh)
+        Assert.Equal(expected:="False",
+                     actual:=alert.AlertBeforeHigh)
+        Assert.Equal(expected:="False",
+                     actual:=alert.RiseAlert)
+        Assert.Equal(expected:="On",
+                     actual:=alert.SnoozeOn)
+        Assert.Equal(expected:="1:00",
+                     actual:=alert.SnoozeTime)
+        Assert.Equal(expected:="mg/dL",
+                     actual:=alert.ValueUnits)
+        Assert.Equal(expected:=New TimeOnly(hour:=0, minute:=0),
+                     actual:=TimeOnly.Parse(alert.End))
+    End Sub
+
+End Class

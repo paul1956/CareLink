@@ -298,7 +298,7 @@ Public Class PdfSectionParser
             Dim split3 As String = split(3).TrimEnd(suffix:=" U")
             bolusIncrement = If(split3.Contains(value:="--"),
                                 Single.NaN,
-                                split3.ParseSingle().RoundToStep())
+                                split3.ParseSingle())
         End If
 
         Dim dualSquareRecord As New DualSquareRecord With {.Dual = "Off", .Square = "Off"}

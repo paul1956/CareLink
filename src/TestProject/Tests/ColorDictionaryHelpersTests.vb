@@ -27,7 +27,6 @@ Public Class ColorDictionaryHelpersTests
     End Sub
 
     Public Sub Dispose() Implements IDisposable.Dispose
-        ' CA1816 requires calling GC.SuppressFinalize in Dispose
         GC.SuppressFinalize(obj:=Me)
 
         ' Restore in-memory dictionary

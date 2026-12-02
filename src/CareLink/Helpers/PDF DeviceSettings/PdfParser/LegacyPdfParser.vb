@@ -103,8 +103,8 @@ Public Module LegacyPdfParser
 
         Dim presetTempKeyIndex As Integer = 0
         For Each kvp As KeyValuePair(Of String, PdfTable) In tables
+            Dim itemKey As String = kvp.Key
             Try
-                Dim itemKey As String = kvp.Key
                 Dim sTable As StringTable
                 Dim table As PdfTable = kvp.Value
                 Dim tableHeader As String
@@ -347,6 +347,10 @@ Public Module LegacyPdfParser
                     Case Else
                         Throw New UnreachableException(message:=itemKey)
                 End Select
+            Catch ex As Exception When itemKey.StartsWith(value:=HighAlertsHeader) OrElse
+                                       itemKey.StartsWith(value:=MissedMealBolusHeader)
+                SetIsValid(record, value:=False)
+                Throw
             Catch ex As Exception
                 Stop
             End Try
