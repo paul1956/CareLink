@@ -8,7 +8,7 @@ Imports Spire.Pdf.Utilities
 Public Module NamedBasalRecordExtensions
 
     <Extension>
-    Public Sub InitializeFromPdfTable(this As NamedBasalRecord, table As PdfTable, isActive As Boolean)
+    Friend Sub InitializeFromPdfTable(this As NamedBasalRecord, table As StringTable, isActive As Boolean)
         ArgumentNullException.ThrowIfNull(argument:=this)
         ArgumentNullException.ThrowIfNull(argument:=table)
         Dim sTable As StringTable = table.PdfTableToStringTable(tableHeader:="24-Hour")
@@ -22,6 +22,14 @@ Public Module NamedBasalRecordExtensions
             If Not item.IsValid Then Exit For
             this.BasalRates.Add(item)
         Next
+    End Sub
+
+    <Extension>
+    Public Sub InitializeFromPdfTable(this As NamedBasalRecord, table As PdfTable, isActive As Boolean)
+        ArgumentNullException.ThrowIfNull(argument:=this)
+        ArgumentNullException.ThrowIfNull(argument:=table)
+        this.InitializeFromPdfTable(table:=table.PdfTableToStringTable(tableHeader:="24-Hour"),
+                                    isActive)
     End Sub
 
 End Module

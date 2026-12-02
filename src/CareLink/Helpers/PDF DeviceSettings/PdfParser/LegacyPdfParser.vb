@@ -64,9 +64,10 @@ Public Module LegacyPdfParser
         Return patterns
     End Function
 
-    Public Sub ParseLegacy(record As PdfSettingsRecord,
-                           tables As Dictionary(Of String, PdfTable),
-                           pageText As String)
+    Friend Sub ParseLegacyTables(record As PdfSettingsRecord,
+                                 tables As Dictionary(Of String, StringTable),
+                                 pageText As String,
+                                 Optional strictErrors As Boolean = False)
         SetIsValid(record, value:=False)
         record.IsFlex = False
         Dim listOfAllTextLines As List(Of String) = pageText.SplitLines(Trim:=True)
@@ -111,11 +112,11 @@ Public Module LegacyPdfParser
         Next
 
         Dim presetTempKeyIndex As Integer = 0
-        For Each kvp As KeyValuePair(Of String, PdfTable) In tables
+        For Each kvp As KeyValuePair(Of String, StringTable) In tables
             Dim itemKey As String = kvp.Key
             Try
                 Dim sTable As StringTable
-                Dim table As PdfTable = kvp.Value
+                Dim table As StringTable = kvp.Value
                 Dim tableHeader As String
                 Select Case True
                     Case String.IsNullOrWhiteSpace(value:=itemKey)
@@ -123,12 +124,7 @@ Public Module LegacyPdfParser
 
                     Case itemKey.StartsWith(value:=MaximumBasalRateHeader)
                         tableHeader = MaximumBasalRateHeader
-                        '  Maximum Basal Rate is not always present, so skip if there are not at least 2 tables
-                        '  (header and value)
-                        If tables.Values.Count < 2 Then
-                            Continue For
-                        End If
-                        sTable = tables.Values(index:=1).PdfTableToStringTable(tableHeader)
+                        sTable = table.PdfTableToStringTable(tableHeader)
 
                         Dim key As String = MaximumBasalRateHeader
                         record.Basal.MaximumBasalRate = sTable.GetSingleLineValue(Of Single)(key, endsWith:="U/Hr")
@@ -361,6 +357,10 @@ Public Module LegacyPdfParser
                 SetIsValid(record, value:=False)
                 Throw
             Catch ex As Exception
+                If strictErrors Then
+                    SetIsValid(record, value:=False)
+                    Throw
+                End If
                 Stop
             End Try
         Next
@@ -370,6 +370,16 @@ Public Module LegacyPdfParser
             SetIsValid(record, value:=False)
             Throw
         End Try
+    End Sub
+
+    Public Sub ParseLegacy(record As PdfSettingsRecord,
+                               tables As Dictionary(Of String, PdfTable),
+                           pageText As String)
+        Dim converted As New Dictionary(Of String, StringTable)(Comparer)
+        For Each entry As KeyValuePair(Of String, PdfTable) In tables
+            converted.Add(key:=entry.Key, value:=entry.Value.ExtractTableText())
+        Next
+        ParseLegacyTables(record, tables:=converted, pageText)
     End Sub
 
 End Module

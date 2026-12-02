@@ -12,16 +12,43 @@ Friend Module PdfPigAlertGridDetector
 
     Private Const EdgeTolerance As Double = 1.5
 
+    Private Function ContainsLabel(words As List(Of Word), label As String) As Boolean
+        Dim parts As String() = label.Split(separator:=" "c, Options)
+        For Each first As Word In words.Where(predicate:=Function(word As Word) word.Text = parts(0))
+            Dim line As List(Of Word) = words.Where(
+                predicate:=Function(word As Word)
+                               Return Math.Abs(value:=word.BoundingBox.Bottom - first.BoundingBox.Bottom) <= 3.5 AndAlso
+                                      word.BoundingBox.Left >= first.BoundingBox.Left
+                           End Function).OrderBy(keySelector:=Function(word As Word) word.BoundingBox.Left).ToList()
+            If line.Count < parts.Length Then Continue For
+            Dim matches As Boolean = True
+            For index As Integer = 0 To parts.Length - 1
+                If line(index).Text <> parts(index) OrElse
+                   (index > 0 AndAlso line(index).BoundingBox.Left - line(index - 1).BoundingBox.Right > 15) Then
+                    matches = False
+                    Exit For
+                End If
+            Next
+            If matches Then Return True
+        Next
+        Return False
+    End Function
+
     Private Function DetectKnownGrid(filePath As String,
-                                         pageNumber As Integer,
-                                         firstLabel As String,
-                                         secondLabel As String,
-                                         expectedColumns As Integer,
-                                         Optional expectedRows As Integer = 8,
-                                         Optional expectedTables As Integer = 1,
-                                         Optional tableIndex As Integer = 0,
-                                         Optional secondLabelColumn As Integer = 1,
-                                         Optional headerIsData As Boolean = False) As StringTable
+                                     pageNumber As Integer,
+                                     firstLabel As String,
+                                     secondLabel As String,
+                                     expectedColumns As Integer,
+                                     Optional expectedRows As Integer = 8,
+                                     Optional expectedTables As Integer = 1,
+                                     Optional tableIndex As Integer = 0,
+                                     Optional secondLabelColumn As Integer = 1,
+                                     Optional headerIsData As Boolean = False,
+                                     Optional exactFirstCell As String = Nothing,
+                                     Optional alternateLabel As String = Nothing,
+                                     Optional includeHeader As Boolean = False,
+                                     Optional mergeLastHeaderCells As Boolean = False,
+                                     Optional allowAbsent As Boolean = False) As StringTable
         ArgumentException.ThrowIfNullOrWhiteSpace(argument:=filePath)
         ArgumentOutOfRangeException.ThrowIfNegative(value:=pageNumber)
         Dim columnEdges As Double()
@@ -45,6 +72,7 @@ Friend Module PdfPigAlertGridDetector
             Next
             Dim words As List(Of Word) = page.GetWords().ToList()
             Dim matches As New List(Of List(Of PdfRectangle))()
+            Dim matchingFirstCell As Boolean = False
             For Each word As Word In words.Where(predicate:=Function(item As Word) item.Text = firstLabel)
                 Dim x As Double = (word.BoundingBox.Left + word.BoundingBox.Right) / 2
                 Dim y As Double = (word.BoundingBox.Top + word.BoundingBox.Bottom) / 2
@@ -64,13 +92,26 @@ Friend Module PdfPigAlertGridDetector
                     rectangles.Where(predicate).OrderBy(keySelector).ToList()
                 If candidates.Count = 0 Then Continue For
                 Dim header As List(Of PdfRectangle) = FindRow(rectangles, first:=candidates(index:=0))
+                If exactFirstCell IsNot Nothing Then
+                    Dim first As PdfRectangle = header(index:=0)
+                    Dim firstWords As IEnumerable(Of String) = words.Where(
+                        predicate:=Function(item As Word)
+                                       Dim cx As Double = (item.BoundingBox.Left + item.BoundingBox.Right) / 2
+                                       Dim cy As Double = (item.BoundingBox.Top + item.BoundingBox.Bottom) / 2
+                                       Return cx > first.Left AndAlso cx < first.Right AndAlso
+                                              cy > first.Bottom AndAlso cy < first.Top
+                                   End Function).OrderBy(keySelector:=Function(item As Word) item.BoundingBox.Left).
+                                   Select(selector:=Function(item As Word) item.Text)
+                    If String.Join(separator:=" ", values:=firstWords) <> exactFirstCell Then Continue For
+                    matchingFirstCell = True
+                End If
                 If header.Count <= secondLabelColumn Then Continue For
                 Dim label As PdfRectangle = header(index:=secondLabelColumn)
                 Dim predicate1 As Func(Of Word, Boolean) =
                     Function(item As Word)
                         Dim centerX As Double = (item.BoundingBox.Left + item.BoundingBox.Right) / 2
                         Dim centerY As Double = (item.BoundingBox.Top + item.BoundingBox.Bottom) / 2
-                        Return item.Text = secondLabel AndAlso
+                        Return (item.Text = secondLabel OrElse item.Text = alternateLabel) AndAlso
                                centerX > label.Left AndAlso
                                centerX < label.Right AndAlso
                                centerY > label.Bottom AndAlso
@@ -81,24 +122,33 @@ Friend Module PdfPigAlertGridDetector
                     matches.Add(item:=header)
                 End If
             Next
+            If allowAbsent AndAlso matches.Count = 0 AndAlso Not matchingFirstCell Then
+                If ContainsLabel(words, label:=exactFirstCell) Then
+                    Throw New InvalidDataException(message:=$"Unrecognized geometry for {exactFirstCell}.")
+                End If
+                Return Nothing
+            End If
             If matches.Count <> expectedTables Then
                 Throw New InvalidDataException(
                     message:=$"Expected {expectedTables} {firstLabel} {secondLabel} tables, found {matches.Count}.")
             End If
-            Dim ordered As List(Of List(Of PdfRectangle)) = matches.
-                OrderBy(keySelector:=Function(match As List(Of PdfRectangle)) match(index:=0).Left).ToList()
-
-            Dim predicate2 As Func(Of List(Of PdfRectangle), Boolean) =
-                Function(match As List(Of PdfRectangle))
-                    Return Math.Abs(value:=match(index:=0).Top - ordered(index:=0)(index:=0).Top) > EdgeTolerance
-                End Function
-
-            If ordered.Any(predicate:=predicate2) Then
-                Throw New InvalidDataException(message:="Table headers are not on the same row.")
-            End If
+            Dim remaining As List(Of List(Of PdfRectangle)) = matches.
+                OrderByDescending(keySelector:=Function(match As List(Of PdfRectangle)) match(index:=0).Top).ToList()
+            Dim ordered As New List(Of List(Of PdfRectangle))()
+            While remaining.Count > 0
+                Dim top As Double = remaining(index:=0)(index:=0).Top
+                Dim group As List(Of List(Of PdfRectangle)) = remaining.Where(
+                    predicate:=Function(match As List(Of PdfRectangle)) top - match(index:=0).Top <= EdgeTolerance).
+                    OrderBy(keySelector:=Function(match As List(Of PdfRectangle)) match(index:=0).Left).ToList()
+                ordered.AddRange(collection:=group)
+                For Each match As List(Of PdfRectangle) In group
+                    remaining.Remove(item:=match)
+                Next
+            End While
             Dim cells As List(Of PdfRectangle) = ordered(index:=tableIndex)
             If cells.Count <> expectedColumns Then
-                Throw New InvalidDataException(message:=$"Unexpected column count for {firstLabel} {secondLabel}.")
+                Throw New InvalidDataException(
+                    message:=$"Expected {expectedColumns} columns for {firstLabel} {secondLabel}, found {cells.Count}.")
             End If
             Dim edges As New List(Of Double) From {cells(index:=0).Left - EdgeTolerance}
             For index As Integer = 0 To cells.Count - 2
@@ -113,7 +163,7 @@ Friend Module PdfPigAlertGridDetector
                 rows.Add(item:=cells(index:=0))
                 spans.Add(item:=MapHorizontalSpans(header:=cells, row:=cells))
             End If
-            Do While Not headerIsData
+            Do While Not headerIsData OrElse rows.Count < expectedRows
                 Dim keySelector1 As Func(Of PdfRectangle, Double) =
                     Function(rect As PdfRectangle)
                         Return rect.Top
@@ -139,6 +189,17 @@ Friend Module PdfPigAlertGridDetector
             Loop
             If rows.Count <> expectedRows Then
                 Throw New InvalidDataException(message:=$"Expected {expectedRows} data rows, found {rows.Count}.")
+            End If
+            If includeHeader AndAlso Not headerIsData Then
+                rows.Insert(index:=0, item:=cells(index:=0))
+                Dim headerSpans As Integer() = MapHorizontalSpans(header:=cells, row:=cells)
+                headerSpans(0) = 2
+                headerSpans(1) = 0
+                If mergeLastHeaderCells Then
+                    headerSpans(headerSpans.Length - 2) = 2
+                    headerSpans(headerSpans.Length - 1) = 0
+                End If
+                spans.Insert(index:=0, item:=headerSpans)
             End If
             Dim rowBoundaries As New List(Of Double) From {rows(index:=0).Top + (EdgeTolerance / 2)}
             For index As Integer = 0 To rows.Count - 2
@@ -176,6 +237,7 @@ Friend Module PdfPigAlertGridDetector
     ''' <param name="filePath">The PDF file to read.</param>
     ''' <param name="pageNumber">The zero-based page number.</param>
     ''' <param name="alertKind">The expected header label, either <c>High</c> or <c>Low</c>.</param>
+    ''' <param name="includeHeader">Whether to include the combined logical header cells.</param>
     ''' <returns>Physical data cells, including empty cells.</returns>
     ''' <remarks>
     '''  <para>
@@ -183,55 +245,88 @@ Friend Module PdfPigAlertGridDetector
     '''   It supports horizontal data-cell spans but not vertical spans or arbitrary table layouts.
     '''  </para>
     ''' </remarks>
-    Friend Function DetectAlertGrid(filePath As String, pageNumber As Integer, alertKind As String) As StringTable
+    Friend Function DetectAlertGrid(filePath As String, pageNumber As Integer, alertKind As String,
+                                    Optional includeHeader As Boolean = False) As StringTable
         If alertKind <> "High" AndAlso alertKind <> "Low" Then
             Throw New ArgumentException(message:="Expected High or Low.", paramName:=NameOf(alertKind))
         End If
-        Dim expectedColumns As Integer = If(alertKind = "High", 5, 6)
-        Return DetectKnownGrid(filePath, pageNumber, firstLabel:="Start", secondLabel:=alertKind, expectedColumns)
+        Dim expectedColumns As Integer = If(alertKind = "High",
+                                            5,
+                                            6)
+        Return DetectKnownGrid(filePath,
+                               pageNumber,
+                               firstLabel:="Start",
+                               secondLabel:=alertKind,
+                               expectedColumns,
+                               includeHeader:=includeHeader)
     End Function
 
     ''' <summary>
-    '''  Finds a legacy basal-rate grid by its left-to-right position among the three fixture grids.
+    '''  Finds a legacy basal-rate grid by its position on the page.
     ''' </summary>
     ''' <param name="filePath">The PDF file to read.</param>
     ''' <param name="pageNumber">The zero-based page number.</param>
-    ''' <param name="index">The zero-based position of the basal grid.</param>
+    ''' <param name="index">The zero-based position of the basal grid in reading order.</param>
+    ''' <param name="includeHeader">Whether to include the combined logical header cells.</param>
     ''' <returns>Physical data cells, including empty cells.</returns>
-    Friend Function DetectBasalScheduleGrid(filePath As String, pageNumber As Integer, index As Integer) As StringTable
+    Friend Function DetectBasalScheduleGrid(filePath As String, pageNumber As Integer, index As Integer,
+                                            Optional includeHeader As Boolean = False) As StringTable
+        ArgumentOutOfRangeException.ThrowIfNegative(value:=pageNumber)
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(value:=pageNumber, other:=1)
         ArgumentOutOfRangeException.ThrowIfNegative(value:=index)
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(value:=index, other:=3)
-        Return DetectKnownGrid(filePath, pageNumber, firstLabel:="Time", secondLabel:="U/Hr",
-                               expectedColumns:=3, expectedRows:=30, expectedTables:=3, tableIndex:=index)
+        Dim count As Integer = If(pageNumber = 0,
+                                  3,
+                                  5)
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(value:=index, other:=count)
+        Return DetectKnownGrid(filePath,
+                               pageNumber,
+                               firstLabel:="Time",
+                               secondLabel:="U/Hr",
+                               expectedColumns:=If(pageNumber = 0,
+                                                   3,
+                                                   2),
+                               expectedRows:=30,
+                               expectedTables:=count,
+                               tableIndex:=index,
+                               includeHeader:=includeHeader)
     End Function
 
     ''' <summary>
-    '''  Finds a 24-hour basal total by its left-to-right position among the three fixture totals.
+    '''  Finds a 24-hour basal total by its position on the page.
     ''' </summary>
     ''' <param name="filePath">The PDF file to read.</param>
     ''' <param name="pageNumber">The zero-based page number.</param>
-    ''' <param name="index">The zero-based position of the total.</param>
+    ''' <param name="index">The zero-based position of the total in reading order.</param>
     ''' <returns>One logical row in the format expected by the legacy parser.</returns>
     Friend Function DetectBasalTotal(filePath As String, pageNumber As Integer, index As Integer) As StringTable
+        ArgumentOutOfRangeException.ThrowIfNegative(value:=pageNumber)
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(value:=pageNumber, other:=1)
         ArgumentOutOfRangeException.ThrowIfNegative(value:=index)
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(value:=index, other:=3)
-        Dim physical As StringTable = DetectKnownGrid(filePath,
-                                                      pageNumber,
-                                                      firstLabel:="24-Hour",
-                                                      secondLabel:="Total",
-                                                      expectedColumns:=3,
-                                                      expectedRows:=1,
-                                                      expectedTables:=3,
-                                                      tableIndex:=index,
-                                                      secondLabelColumn:=0,
-                                                      headerIsData:=True)
+        Dim count As Integer = If(pageNumber = 0,
+                                  3,
+                                  5)
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(value:=index, other:=count)
+        Dim physical As StringTable =
+            DetectKnownGrid(filePath,
+                            pageNumber,
+                            firstLabel:="24-Hour",
+                            secondLabel:="Total",
+                            expectedColumns:=If(pageNumber = 0,
+                                                3,
+                                                2),
+                            expectedRows:=1,
+                            expectedTables:=count,
+                            tableIndex:=index,
+                            secondLabelColumn:=0,
+                            headerIsData:=True)
         Dim cells As List(Of String) = physical.Rows(index:=0).Columns
         If cells(index:=0) <> "24-Hour Total" OrElse String.IsNullOrWhiteSpace(value:=cells(index:=1)) Then
             Throw New InvalidDataException(message:="Unexpected basal total contents.")
         End If
+        Dim columns As New List(Of String) From {$"24-Hour {cells(index:=1)} Total"}
+        If pageNumber = 0 Then columns.Add(item:=cells(index:=2))
         Dim result As New StringTable()
-        result.Add(r:=New StringTable.Row(columns:=New List(Of String) From {
-            $"24-Hour {cells(index:=1)} Total", cells(index:=2)}))
+        result.Add(r:=New StringTable.Row(columns))
         Return result
     End Function
 
@@ -241,13 +336,214 @@ Friend Module PdfPigAlertGridDetector
     ''' <param name="filePath">The PDF file to read.</param>
     ''' <param name="pageNumber">The zero-based page number.</param>
     ''' <param name="kind">The expected second header label.</param>
+    ''' <param name="includeHeader">Whether to include the combined logical header cells.</param>
     ''' <returns>Physical data cells, including empty cells.</returns>
-    Friend Function DetectBolusScheduleGrid(filePath As String, pageNumber As Integer, kind As String) As StringTable
+    Friend Function DetectBolusScheduleGrid(filePath As String, pageNumber As Integer, kind As String,
+                                            Optional includeHeader As Boolean = False) As StringTable
         If kind <> "Ratio" AndAlso kind <> "Sensitivity" AndAlso kind <> "Low" Then
             Throw New ArgumentException(message:="Expected Ratio, Sensitivity, or Low.", paramName:=NameOf(kind))
         End If
-        Dim expectedColumns As Integer = If(kind = "Low", 4, 3)
-        Return DetectKnownGrid(filePath, pageNumber, firstLabel:="Time", secondLabel:=kind, expectedColumns)
+        Dim expectedColumns As Integer = If(kind = "Low",
+                                            4,
+                                            3)
+        Return DetectKnownGrid(filePath,
+                               pageNumber,
+                               firstLabel:="Time",
+                               secondLabel:=kind,
+                               expectedColumns,
+                               includeHeader:=includeHeader)
+    End Function
+
+    ''' <summary>
+    '''  Reconstructs the legacy maximum basal rate table.
+    ''' </summary>
+    ''' <param name="filePath">The PDF file to read.</param>
+    ''' <param name="pageNumber">The zero-based page number.</param>
+    ''' <returns>A logical row in the legacy parser's table format.</returns>
+    Friend Function DetectMaximumBasal(filePath As String, pageNumber As Integer) As StringTable
+        Dim physical As StringTable =
+            DetectKnownGrid(filePath,
+                            pageNumber,
+                            firstLabel:="Maximum",
+                            secondLabel:="Basal",
+                            expectedColumns:=5,
+                            expectedRows:=1,
+                            secondLabelColumn:=0,
+                            headerIsData:=True,
+                            exactFirstCell:="Maximum Basal Rate")
+        Dim row As List(Of String) = physical.Rows(index:=0).Columns
+        If String.IsNullOrWhiteSpace(value:=row(index:=1)) OrElse
+           Not String.IsNullOrWhiteSpace(value:=row(index:=2)) OrElse
+           Not String.IsNullOrWhiteSpace(value:=row(index:=3)) Then
+            Throw New InvalidDataException(message:="Unexpected maximum basal rate row.")
+        End If
+        Dim result As New StringTable()
+        result.Add(r:=New StringTable.Row(columns:=New List(Of String) From {
+            $"{row(index:=0)} {row(index:=1)}".Trim(), String.Empty, row(index:=4)}))
+        Return result
+    End Function
+
+    ''' <summary>
+    '''  Finds a preset bolus grid or one of the two preset temporary basal grids.
+    ''' </summary>
+    ''' <param name="filePath">The PDF file to read.</param>
+    ''' <param name="pageNumber">The zero-based page number.</param>
+    ''' <param name="kind">The second header label, <c>Normal</c> or <c>Rate</c>.</param>
+    ''' <param name="index">The zero-based left-to-right index.</param>
+    ''' <param name="includeHeader">Whether to include the combined logical header cells.</param>
+    ''' <returns>Physical data cells, including empty cells.</returns>
+    Friend Function DetectPresetGrid(filePath As String, pageNumber As Integer, kind As String,
+                                     index As Integer, Optional includeHeader As Boolean = False) As StringTable
+        If kind <> "Normal" AndAlso kind <> "Rate" Then
+            Throw New ArgumentException(message:="Expected Normal or Rate.", paramName:=NameOf(kind))
+        End If
+        Dim count As Integer = If(kind = "Normal",
+                                  1,
+                                  2)
+        ArgumentOutOfRangeException.ThrowIfNegative(value:=index)
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(value:=index, other:=count)
+        Return DetectKnownGrid(filePath,
+                               pageNumber,
+                               firstLabel:="Name",
+                               secondLabel:=kind,
+                               expectedColumns:=If(kind = "Normal",
+                                                   5,
+                                                   4),
+                               expectedRows:=If(kind = "Normal",
+                                                8,
+                                                4),
+                               expectedTables:=count,
+                               tableIndex:=index,
+                               includeHeader:=includeHeader,
+                               mergeLastHeaderCells:=(kind = "Normal"))
+    End Function
+
+    ''' <summary>
+    '''  Finds a legacy missed-meal or personal-reminder grid.
+    ''' </summary>
+    ''' <param name="filePath">The PDF file to read.</param>
+    ''' <param name="pageNumber">The zero-based page number.</param>
+    ''' <param name="kind">The second header label, <c>Start</c> or <c>Time</c>.</param>
+    ''' <param name="includeHeader">Whether to include the combined logical header cells.</param>
+    ''' <returns>Physical data cells, including empty cells.</returns>
+    Friend Function DetectReminderGrid(filePath As String, pageNumber As Integer, kind As String,
+                                       Optional includeHeader As Boolean = False) As StringTable
+        If kind <> "Start" AndAlso kind <> "Time" Then
+            Throw New ArgumentException(message:="Expected Start or Time.", paramName:=NameOf(kind))
+        End If
+        Dim expectedColumns As Integer = If(kind = "Start",
+                                            3,
+                                            2)
+        Return DetectKnownGrid(filePath,
+                               pageNumber,
+                               firstLabel:="Name",
+                               secondLabel:=kind,
+                               expectedColumns,
+                               includeHeader:=includeHeader)
+    End Function
+
+    ''' <summary>
+    '''  Reconstructs a recognized sensor, SmartGuard, or calibration settings block.
+    ''' </summary>
+    ''' <param name="filePath">The PDF file to read.</param>
+    ''' <param name="pageNumber">The zero-based page number.</param>
+    ''' <param name="kind">The expected settings block header.</param>
+    ''' <param name="allowAbsent">Whether an absent optional block returns <see langword="Nothing"/>.</param>
+    ''' <returns>Logical key/value rows, or <see langword="Nothing"/> when an optional block is absent.</returns>
+    Friend Function DetectSensorBlock(filePath As String, pageNumber As Integer, kind As String,
+                                      Optional allowAbsent As Boolean = False) As StringTable
+        Dim firstLabel As String
+        Dim secondLabel As String
+        Dim secondColumn As Integer
+        Dim alternate As String = Nothing
+        Dim rowCount As Integer
+        Select Case kind
+            Case "Sensor", "SmartGuard"
+                firstLabel = kind
+                secondLabel = "On"
+                alternate = "Off"
+                secondColumn = 1
+                rowCount = If(kind = "Sensor",
+                              1,
+                              3)
+            Case "Calibration Reminder"
+                firstLabel = "Calibration"
+                secondLabel = "Reminder"
+                secondColumn = 0
+                rowCount = 2
+            Case "Auto Calibration"
+                firstLabel = "Auto"
+                secondLabel = "Calibration"
+                secondColumn = 0
+                rowCount = 3
+            Case Else
+                Throw New ArgumentException(message:="Unsupported sensor settings block.", paramName:=NameOf(kind))
+        End Select
+        Dim physical As StringTable =
+            DetectKnownGrid(filePath,
+                            pageNumber,
+                            firstLabel,
+                            secondLabel,
+                            expectedColumns:=2,
+                            expectedRows:=rowCount,
+                            secondLabelColumn:=secondColumn,
+                            headerIsData:=True,
+                            exactFirstCell:=kind,
+                            alternateLabel:=alternate,
+                            allowAbsent:=allowAbsent)
+        If physical Is Nothing Then Return Nothing
+        Return MergeTimeAndValue(physical)
+    End Function
+
+    ''' <summary>
+    '''  Reconstructs a recognized two-column legacy settings block.
+    ''' </summary>
+    ''' <param name="filePath">The PDF file to read.</param>
+    ''' <param name="pageNumber">The zero-based page number.</param>
+    ''' <param name="kind">The expected settings block header.</param>
+    ''' <returns>Logical key/value rows.</returns>
+    Friend Function DetectSettingsBlock(filePath As String, pageNumber As Integer, kind As String) As StringTable
+        Dim firstLabel As String
+        Dim secondLabel As String
+        Dim rowCount As Integer
+        Select Case kind
+            Case "Bolus Wizard"
+                firstLabel = "Bolus"
+                secondLabel = "Wizard"
+                rowCount = 4
+            Case "Easy Bolus"
+                firstLabel = "Easy"
+                secondLabel = "Bolus"
+                rowCount = 4
+            Case "Low Reservoir"
+                firstLabel = "Low"
+                secondLabel = "Reservoir"
+                rowCount = 4
+            Case "Block Mode"
+                firstLabel = "Block"
+                secondLabel = "Mode"
+                rowCount = 7
+            Case Else
+                Throw New ArgumentException(message:="Unsupported settings block.", paramName:=NameOf(kind))
+        End Select
+        Dim physical As StringTable =
+            DetectKnownGrid(filePath,
+                            pageNumber,
+                            firstLabel,
+                            secondLabel,
+                            expectedColumns:=2,
+                            expectedRows:=rowCount,
+                            secondLabelColumn:=0,
+                            headerIsData:=True)
+        If kind = "Bolus Wizard" Then
+            Dim row As StringTable.Row = physical.Rows(index:=2)
+            If row.Columns(index:=0) <> "Active Insulin Time (h:mm)" Then
+                Throw New InvalidDataException(message:="Unexpected active insulin time label.")
+            End If
+            row.Columns(index:=0) = "Active Insulin Time"
+            row.Columns(index:=1) = $"{row.Columns(index:=1)} (h:mm)".Trim()
+        End If
+        Return MergeTimeAndValue(physical)
     End Function
 
     Friend Function MapHorizontalSpans(header As IReadOnlyList(Of PdfRectangle),
@@ -279,6 +575,27 @@ Friend Module PdfPigAlertGridDetector
             Throw New InvalidDataException(message:="The table row does not cover the header grid.")
         End If
         Return widths
+    End Function
+
+    ''' <summary>
+    '''  Projects physical preset-bolus cells into three legacy logical columns.
+    ''' </summary>
+    ''' <param name="physical">The physical preset-bolus grid.</param>
+    ''' <returns>Data rows in the legacy parser's table format.</returns>
+    Friend Function MergePresetBolusCells(physical As StringTable) As StringTable
+        ArgumentNullException.ThrowIfNull(argument:=physical)
+        Dim result As New StringTable()
+        For Each row As StringTable.Row In physical.Rows
+            If row.Columns.Count <> 5 Then
+                Throw New InvalidDataException(message:="Unexpected preset bolus column count.")
+            End If
+            Dim columns As New List(Of String) From {
+                $"{row.Columns(index:=0)} {row.Columns(index:=1)}".Trim(),
+                row.Columns(index:=2),
+                $"{row.Columns(index:=3)} {row.Columns(index:=4)}".Trim()}
+            result.Add(r:=New StringTable.Row(columns))
+        Next
+        Return result
     End Function
 
     ''' <summary>

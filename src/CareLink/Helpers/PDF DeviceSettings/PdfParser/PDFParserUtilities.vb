@@ -15,56 +15,6 @@ Imports Spire.Pdf.Utilities
 Public Module PDFParserUtilities
 
     ''' <summary>
-    '''  Finds the first line in the provided list that contains the given search word
-    '''  using the supplied string-comparison. Returns Nothing if not found.
-    ''' </summary>
-    <Extension>
-    Public Function FindLineContaining(allTextLines As List(Of String), searchWord As String) As String
-        If allTextLines Is Nothing OrElse String.IsNullOrEmpty(value:=searchWord) Then
-            Return Nothing
-        End If
-        For Each line As String In allTextLines
-            If line Is Nothing Then
-                Continue For
-            End If
-            If line.Contains(value:=searchWord, ComparisonType) Then
-                Return line
-            End If
-        Next
-        Return Nothing
-    End Function
-
-    ''' <summary>
-    ''' Finds the index of the first line in the provided list that contains the given search word
-    ''' using the supplied string-comparison. Returns -1 if not found.
-    ''' </summary>
-    <Extension>
-    Public Function FindLineIndexContaining(allLines As List(Of String), searchWord As String) As Integer
-        If allLines Is Nothing OrElse String.IsNullOrEmpty(value:=searchWord) Then
-            Return -1
-        End If
-        For index As Integer = 0 To allLines.Count - 1
-            Dim line As String = allLines(index)
-            If line Is Nothing Then Continue For
-            If line.Contains(value:=searchWord, ComparisonType) Then
-                Return index
-            End If
-        Next
-        Return -1
-    End Function
-
-    ''' <summary>
-    '''  Extracts an <see langword="Integer"/> index from itemKey in the form
-    '''  of "24 Hour Total({index})"
-    ''' </summary>
-    ''' <param name="itemKey"></param>
-    ''' <returns>index</returns>
-    Public Function ExtractIndex(itemKey As String) As Integer
-        Dim startIndex As Integer = itemKey.IndexOf(value:="("c) + 1
-        Return CInt(itemKey.Substring(startIndex).Replace(oldValue:=")", newValue:=String.Empty))
-    End Function
-
-    ''' <summary>
     '''  Extracts the text content from a <see cref="PdfTable"/> and
     '''  returns it as a <see cref="StringTable"/>.
     ''' </summary>
@@ -73,7 +23,7 @@ Public Module PDFParserUtilities
     '''  A <see cref="StringTable"/> containing the extracted text.
     ''' </returns>
     <Extension>
-    Private Function ExtractTableText(table As PdfTable) As StringTable
+    Friend Function ExtractTableText(table As PdfTable) As StringTable
         'Get row number and column number of a certain table
 
         Dim builder As New StringTable
@@ -89,6 +39,27 @@ Public Module PDFParserUtilities
             builder.Rows.Add(item:=New StringTable.Row(columns))
         Next
         Return builder
+    End Function
+
+    <Extension>
+    Friend Function PdfTableToStringTable(table As StringTable, tableHeader As String) As StringTable
+        ArgumentNullException.ThrowIfNull(argument:=table)
+        If Not table.IsValid OrElse table.Rows(index:=0).Columns.Count = 0 OrElse
+           Not table.Rows(index:=0).Columns(index:=0).StartsWith(value:=tableHeader) Then
+            Throw New InvalidDataException(message:=$"Expected table header: {tableHeader}.")
+        End If
+        Return table
+    End Function
+
+    ''' <summary>
+    '''  Extracts an <see langword="Integer"/> index from itemKey in the form
+    '''  of "24 Hour Total({index})"
+    ''' </summary>
+    ''' <param name="itemKey"></param>
+    ''' <returns>index</returns>
+    Public Function ExtractIndex(itemKey As String) As Integer
+        Dim startIndex As Integer = itemKey.IndexOf(value:="("c) + 1
+        Return CInt(itemKey.Substring(startIndex).Replace(oldValue:=")", newValue:=String.Empty))
     End Function
 
     ''' <summary>
@@ -125,6 +96,45 @@ Public Module PDFParserUtilities
             text &= textExtractor.ExtractText(options:=pdfOptions)
         Next
         Return text
+    End Function
+
+    ''' <summary>
+    '''  Finds the first line in the provided list that contains the given search word
+    '''  using the supplied string-comparison. Returns Nothing if not found.
+    ''' </summary>
+    <Extension>
+    Public Function FindLineContaining(allTextLines As List(Of String), searchWord As String) As String
+        If allTextLines Is Nothing OrElse String.IsNullOrEmpty(value:=searchWord) Then
+            Return Nothing
+        End If
+        For Each line As String In allTextLines
+            If line Is Nothing Then
+                Continue For
+            End If
+            If line.Contains(value:=searchWord, ComparisonType) Then
+                Return line
+            End If
+        Next
+        Return Nothing
+    End Function
+
+    ''' <summary>
+    ''' Finds the index of the first line in the provided list that contains the given search word
+    ''' using the supplied string-comparison. Returns -1 if not found.
+    ''' </summary>
+    <Extension>
+    Public Function FindLineIndexContaining(allLines As List(Of String), searchWord As String) As Integer
+        If allLines Is Nothing OrElse String.IsNullOrEmpty(value:=searchWord) Then
+            Return -1
+        End If
+        For index As Integer = 0 To allLines.Count - 1
+            Dim line As String = allLines(index)
+            If line Is Nothing Then Continue For
+            If line.Contains(value:=searchWord, ComparisonType) Then
+                Return index
+            End If
+        Next
+        Return -1
     End Function
 
     ''' <summary>

@@ -9,7 +9,7 @@ Imports UglyToad.PdfPig.Content
 
 Friend Module PdfPigLayoutExtractor
 
-    Private Const BaselineTolerance As Double = 3.0
+    Private Const BaselineTolerance As Double = 3.5
     Private Const ColumnGap As Double = 9.0
     Private Const ParagraphGap As Double = 26.0
 
