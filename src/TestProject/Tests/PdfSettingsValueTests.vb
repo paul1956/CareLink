@@ -2,6 +2,7 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.IO
 Imports CareLink
 Imports Xunit
 
@@ -9,10 +10,10 @@ Imports Xunit
 Public Class PdfSettingsValueTests
 
     Private Shared Function LoadFixture(fileName As String, modelNumber As String) As PdfSettingsRecord
-        Dim path As String = IO.Path.Combine(GetTestDataPath(), fileName)
-        RequirePdfFixture(filePath:=path)
+        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        RequirePdfFixture(filePath)
         Using patient As New TestPatientScope(modelNumber)
-            Dim record As New PdfSettingsRecord(pdfFilePath:=path)
+            Dim record As New PdfSettingsRecord(pdfFilePath:=filePath)
             Assert.True(condition:=record.IsValid,
                         userMessage:=$"Failed to parse PDF fixture {fileName}.")
             Return record

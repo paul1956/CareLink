@@ -2,6 +2,7 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.IO
 Imports CareLink
 Imports Xunit
 
@@ -17,7 +18,11 @@ Public Class ParserSmokeTests
     Public Sub ParseFlexRejectsMissingValidActiveBasal(pattern As String)
         Dim pageText As String = $"Example User  Header{vbLf}Basal pattern settings{vbLf}{pattern}{vbLf}"
         Dim record As New PdfSettingsRecord()
-        Assert.Throws(Of IO.InvalidDataException)(testCode:=Sub() ParseFlex(record, pageText))
+        Dim testCode As Action =
+            Sub()
+                ParseFlex(record, pageText)
+            End Sub
+        Assert.Throws(Of InvalidDataException)(testCode)
         Assert.False(condition:=record.IsValid)
     End Sub
 

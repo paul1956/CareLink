@@ -18,4 +18,5 @@ Friend NotInheritable Class TestPatientScope
     Public Sub Dispose() Implements IDisposable.Dispose
         PatientData = _previousPatient
     End Sub
+
 End Class
