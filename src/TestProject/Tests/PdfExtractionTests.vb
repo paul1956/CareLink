@@ -19,15 +19,16 @@ Public Class PdfExtractionTests
                 Dim font As PdfDocumentBuilder.AddedFont = builder.AddStandard14Font(type:=Standard14Font.Helvetica)
                 Dim firstPage As PdfPageBuilder = builder.AddPage(width:=600, height:=800)
                 firstPage.AddText(text:="First page", fontSize:=12, position:=New PdfPoint(x:=40, y:=700), font)
-                firstPage.AddText(text:="Label  Value", fontSize:=12, position:=New PdfPoint(x:=40, y:=680), font)
+                firstPage.AddText(text:="Label", fontSize:=12, position:=New PdfPoint(x:=40, y:=680), font)
+                firstPage.AddText(text:="Value", fontSize:=12, position:=New PdfPoint(x:=220, y:=680), font)
                 Dim secondPage As PdfPageBuilder = builder.AddPage(width:=600, height:=800)
                 secondPage.AddText(text:="Second page", fontSize:=12, position:=New PdfPoint(x:=40, y:=700), font)
                 File.WriteAllBytes(path:=filePath, bytes:=builder.Build())
             End Using
 
-            Dim first As String = ExtractTextFromPage(filename:=filePath, startPageNumber:=0, endPageNumber:=0)
-            Dim second As String = ExtractTextFromPage(filename:=filePath, startPageNumber:=1, endPageNumber:=1)
-            Dim both As String = ExtractTextFromPage(filename:=filePath, startPageNumber:=0, endPageNumber:=1)
+            Dim first As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=0)
+            Dim second As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=1, endPageNumber:=1)
+            Dim both As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=1)
             Assert.Contains(expectedSubstring:="First page",
                             actualString:=first)
             Assert.Contains(expectedSubstring:="Label  Value",
@@ -40,7 +41,7 @@ Public Class PdfExtractionTests
                             actualString:=second)
             Assert.DoesNotContain(expectedSubstring:="First page",
                                   actualString:=second)
-            Assert.Equal(expected:=first & second,
+            Assert.Equal(expected:=$"{first}{second}",
                          actual:=both)
         Finally
             If File.Exists(path:=filePath) Then File.Delete(path:=filePath)

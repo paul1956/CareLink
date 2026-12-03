@@ -82,9 +82,10 @@ Friend Module DeliverySettings
                 End If
 
                 Dim startTime As TimeOnly = item.Time
-                Dim endTime As TimeOnly = If(e.IsLast,
-                                             Eleven59,
-                                             pdf.Bolus.BloodGlucoseTarget(index:=e.Index + 1).Time)
+                Dim endTime As TimeOnly =
+                    If(e.IsLast,
+                       Eleven59,
+                       pdf.Bolus.BloodGlucoseTarget(index:=e.Index + 1).Time)
 
                 Dim value As String = $"{item.Low}-{item.High} {pdf.Bolus.BolusWizard.Units.BgUnits}"
                 .AppendTimeValueRow(startTime,

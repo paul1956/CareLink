@@ -3,7 +3,6 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.Runtime.CompilerServices
-Imports Spire.Pdf.Utilities
 
 Public Module NamedBasalRecordExtensions
 
@@ -22,14 +21,6 @@ Public Module NamedBasalRecordExtensions
             If Not item.IsValid Then Exit For
             this.BasalRates.Add(item)
         Next
-    End Sub
-
-    <Extension>
-    Public Sub InitializeFromPdfTable(this As NamedBasalRecord, table As PdfTable, isActive As Boolean)
-        ArgumentNullException.ThrowIfNull(argument:=this)
-        ArgumentNullException.ThrowIfNull(argument:=table)
-        this.InitializeFromPdfTable(table:=table.PdfTableToStringTable(tableHeader:="24-Hour"),
-                                    isActive)
     End Sub
 
 End Module

@@ -50,11 +50,13 @@ Public Class PumpSetup
         Application.DoEvents()
 
         Dim currentPdf As New PdfSettingsRecord(Me.PdfFilePath)
-        If currentPdf Is Nothing OrElse Not currentPdf.IsValid() Then
-            MessageBox.Show(text:="The selected PDF file is not a valid Settings file.",
+        If Not currentPdf.IsValid Then
+            MessageBox.Show(text:=currentPdf.ParseError,
                             caption:="Invalid PDF File",
                             buttons:=MessageBoxButtons.OK,
                             icon:=MessageBoxIcon.Error)
+            Me.Cursor = Cursors.Default
+            Return
         Else
             Using dialog As New PumpSetupInstructionsDialog
                 dialog.Pdf = currentPdf

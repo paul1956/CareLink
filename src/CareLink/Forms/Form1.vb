@@ -4041,17 +4041,20 @@ Public Class Form1
                                   overwrite:=True)
                         Exit Sub
                     Else
-                        MsgBox(heading:=$"Device Setting PDF file Is invalid",
-                               prompt:=GetUserPdfPath(),
+                        MsgBox(heading:="Device Settings PDF file is invalid",
+                               prompt:=pdfSettingsRecord.ParseError,
                                buttonStyle:=MsgBoxStyle.OkOnly,
                                title:="Invalid Settings PDF File")
                     End If
                 Finally
                     Me.CursorFinished(pumpMessages:=True)
                 End Try
-            Catch ex As Exception
-                ' Ignore errors here
-                Stop
+            Catch ex As IOException
+                MessageBox.Show(owner:=Me, text:=$"Could not import the PDF file: {ex.Message}",
+                                caption:="PDF Import Error", buttons:=MessageBoxButtons.OK, icon:=MessageBoxIcon.Error)
+            Catch ex As UnauthorizedAccessException
+                MessageBox.Show(owner:=Me, text:=$"Could not import the PDF file: {ex.Message}",
+                                caption:="PDF Import Error", buttons:=MessageBoxButtons.OK, icon:=MessageBoxIcon.Error)
             End Try
         End Using
     End Sub
@@ -4174,21 +4177,22 @@ Public Class Form1
             If CurrentPdf Is Nothing Then
                 CurrentPdf = New PdfSettingsRecord(pdfFilePath:=GetUserPdfPath())
             End If
-            SetServerUpdateTimer(Start:=False)
-            Using dialog As New PumpSetupInstructionsDialog
-                dialog.Pdf = CurrentPdf
-                dialog.ShowDialog(owner:=Me)
-            End Using
-
-            ' If the PDF file is not valid after setup, show a message box to the user.
-            If CurrentPdf.IsValid Then
-                SetServerUpdateTimer(Start:=True, interval:=RefreshRate1Min)
-            Else
-                MsgBox(heading:=$"Device Setting PDF file Is invalid",
-                       prompt:=GetUserPdfPath(),
+            If Not CurrentPdf.IsValid Then
+                MsgBox(heading:="Device Settings PDF file is invalid",
+                       prompt:=CurrentPdf.ParseError,
                        buttonStyle:=MsgBoxStyle.OkOnly,
                        title:="Invalid Settings PDF File")
+                Return
             End If
+            SetServerUpdateTimer(Start:=False)
+            Try
+                Using dialog As New PumpSetupInstructionsDialog
+                    dialog.Pdf = CurrentPdf
+                    dialog.ShowDialog(owner:=Me)
+                End Using
+            Finally
+                SetServerUpdateTimer(Start:=True, interval:=RefreshRate1Min)
+            End Try
         Else
             MsgBox(heading:=$"Device Setting PDF file Is missing!",
                    prompt:=GetUserPdfPath(),

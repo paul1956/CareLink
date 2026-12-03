@@ -7,12 +7,12 @@ Imports System.IO
 Friend Module PdfPigLegacyTableExtractor
 
     ''' <summary>
-    '''  Reconstructs known legacy fixture tables without using FreeSpire.
+    '''  Reconstructs known legacy fixture tables using PdfPig.
     ''' </summary>
     ''' <param name="filePath">The PDF file to read.</param>
     ''' <returns>Tables ordered for the legacy settings parser.</returns>
     ''' <remarks>
-    '''  <para>This experimental extractor supports the reviewed fixture layouts, not arbitrary reports.</para>
+    '''  <para>This extractor supports the reviewed fixture layouts, not arbitrary reports.</para>
     ''' </remarks>
     Friend Function ExtractPdfPigLegacyTables(filePath As String) As Dictionary(Of String, StringTable)
         Dim tables As New Dictionary(Of String, StringTable)(Comparer) From {

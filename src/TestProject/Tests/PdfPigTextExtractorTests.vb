@@ -31,36 +31,28 @@ Public Class PdfPigTextExtractorTests
         Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
         RequirePdfFixture(filePath)
 
-        Dim pigText As String = ExtractPdfPigContentOrderText(path:=filePath,
-                                                              startPageNumber:=0,
-                                                              endPageNumber:=1)
-        Dim spireText As String = ExtractTextFromPage(filename:=filePath,
-                                                      startPageNumber:=0,
-                                                      endPageNumber:=1)
-        Dim pigDevice As PdfDeviceInfo = GetDeviceFamilyAndModel(pageText:=pigText)
-        Dim spireDevice As PdfDeviceInfo = GetDeviceFamilyAndModel(pageText:=spireText)
-
+        Dim pigText As String =
+            ExtractPdfPigContentOrderText(path:=filePath,
+                                          startPageNumber:=0,
+                                          endPageNumber:=1)
         Assert.Contains(expectedSubstring:=reportName,
                         actualString:=pigText)
-        Assert.Contains(expectedSubstring:=reportName,
-                        actualString:=spireText)
         Assert.Contains(expectedSubstring:="Device Settings (1 of 2)",
                         actualString:=pigText)
         Assert.Contains(expectedSubstring:="Device Settings (2 of 2)",
                         actualString:=pigText)
+        Dim pigDevice As PdfDeviceInfo = GetDeviceFamilyAndModel(pageText:=pigText)
         Assert.Equal(expected:=family,
                      actual:=pigDevice.Family)
         Assert.Equal(expected:=model,
-                     actual:=pigDevice.Model)
-        Assert.Equal(expected:=spireDevice.Family,
-                     actual:=pigDevice.Family)
-        Assert.Equal(expected:=spireDevice.Model,
                      actual:=pigDevice.Model)
     End Sub
 
     <Fact>
     Public Sub InvalidPathsAndRangesFailExplicitly()
-        Dim missing As String = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf")
+        Dim missing As String = Path.Combine(Path.GetTempPath(),
+                                             $"{Guid.NewGuid():N}.pdf")
+
         Assert.Throws(Of ArgumentException)(
             testCode:=Sub() ExtractPdfPigContentOrderText(path:=" ",
                                                           startPageNumber:=0,

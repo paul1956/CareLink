@@ -4,7 +4,6 @@
 
 Imports System.IO
 Imports CareLink
-Imports Spire.Pdf.Utilities
 Imports UglyToad.PdfPig.Core
 Imports UglyToad.PdfPig.Fonts.Standard14Fonts
 Imports UglyToad.PdfPig.Writer
@@ -23,10 +22,10 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test08.pdf")>
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
-    Public Sub AutomaticallyDetectedAlertGridsMatchFreeSpire(fileName As String)
+    Public Sub AutomaticallyDetectedAlertGridsMatchBaseline(fileName As String)
         Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
         RequirePdfFixture(filePath)
-        Dim tables As Dictionary(Of String, PdfTable) = GetTableList(fileName:=filePath)
+        Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"High", "Low"}
             Dim physical As StringTable = DetectAlertGrid(filePath, pageNumber:=1, alertKind:=kind)
             Dim merged As StringTable = MergeTimeAndValue(physical)
@@ -60,10 +59,10 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test08.pdf")>
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
-    Public Sub AutomaticallyDetectedBasalScheduleGridsMatchFreeSpire(fileName As String)
+    Public Sub AutomaticallyDetectedBasalScheduleGridsMatchBaseline(fileName As String)
         Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
         RequirePdfFixture(filePath)
-        Dim tables As Dictionary(Of String, PdfTable) = GetTableList(fileName:=filePath)
+        Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For tableIndex As Integer = 0 To 7
             Dim pageNumber As Integer = If(tableIndex < 3,
                                            0,
@@ -149,10 +148,10 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test08.pdf")>
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
-    Public Sub AutomaticallyDetectedBolusScheduleGridsMatchFreeSpire(fileName As String)
+    Public Sub AutomaticallyDetectedBolusScheduleGridsMatchBaseline(fileName As String)
         Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
         RequirePdfFixture(filePath)
-        Dim tables As Dictionary(Of String, PdfTable) = GetTableList(fileName:=filePath)
+        Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"Ratio", "Sensitivity", "Low"}
             Dim physical As StringTable = DetectBolusScheduleGrid(filePath, pageNumber:=0, kind)
             Dim merged As StringTable = MergeTimeAndValue(physical)
@@ -184,10 +183,10 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test08.pdf")>
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
-    Public Sub AutomaticallyDetectedPresetGridsMatchFreeSpire(fileName As String)
+    Public Sub AutomaticallyDetectedPresetGridsMatchBaseline(fileName As String)
         Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
         RequirePdfFixture(filePath)
-        Dim tables As Dictionary(Of String, PdfTable) = GetTableList(fileName:=filePath)
+        Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"Normal", "Rate"}
             Dim count As Integer = If(kind = "Normal", 1, 2)
             For tableIndex As Integer = 0 To count - 1
@@ -231,10 +230,10 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test08.pdf")>
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
-    Public Sub AutomaticallyDetectedReminderGridsMatchFreeSpire(fileName As String)
+    Public Sub AutomaticallyDetectedReminderGridsMatchBaseline(fileName As String)
         Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
         RequirePdfFixture(filePath)
-        Dim tables As Dictionary(Of String, PdfTable) = GetTableList(fileName:=filePath)
+        Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"Start", "Time"}
             Dim physical As StringTable = DetectReminderGrid(filePath, pageNumber:=1, kind)
             Dim merged As StringTable = MergeTimeAndValue(physical)
@@ -267,10 +266,10 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test08.pdf")>
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
-    Public Sub DetectedSettingsBlocksMatchFreeSpire(fileName As String)
+    Public Sub DetectedSettingsBlocksMatchBaseline(fileName As String)
         Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
         RequirePdfFixture(filePath)
-        Dim tables As Dictionary(Of String, PdfTable) = GetTableList(fileName:=filePath)
+        Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"Bolus Wizard", "Easy Bolus", "Low Reservoir", "Block Mode"}
             Dim pageNumber As Integer = If(kind = "Bolus Wizard" OrElse kind = "Easy Bolus", 0, 1)
             Dim actual As StringTable = DetectSettingsBlock(filePath, pageNumber, kind)
@@ -380,13 +379,19 @@ Public Class PdfPigGridExtractorTests
                                                                                 columnEdges:={0.0, 100.0},
                                                                                 rowEdges:={320.0, 360.0})
                                                           End Sub)
-            Assert.Throws(Of ArgumentException)(testCode:=Sub()
-                                                              ExtractPdfPigGrid(filePath,
-                                                                                pageNumber:=0,
-                                                                                columnEdges:={0.0, 100.0, 200.0},
-                                                                                rowEdges:={360.0, 320.0},
-                                                                                spanWidths:=New List(Of Integer()) From {New Integer() {2, 1}})
-                                                          End Sub)
+            Dim testCode As Action =
+                Sub()
+                    Dim spanWidths As New List(Of Integer()) From {
+                        New Integer() {2, 1}}
+
+                    ExtractPdfPigGrid(filePath,
+                                      pageNumber:=0,
+                                      columnEdges:={0.0, 100.0, 200.0},
+                                      rowEdges:={360.0, 320.0},
+                                      spanWidths)
+                End Sub
+
+            Assert.Throws(Of ArgumentException)(testCode)
 #Enable Warning CA1861 ' Avoid constant arrays as arguments
             Assert.Throws(Of InvalidDataException)(testCode:=Sub()
                                                                  DetectAlertGrid(filePath,
@@ -451,7 +456,7 @@ Public Class PdfPigGridExtractorTests
     End Sub
 
     <Fact>
-    Public Sub KnownLegacyHighAlertGridMatchesFreeSpireCells()
+    Public Sub KnownLegacyHighAlertGridMatchesBaselineCells()
         Dim filePath As String = Path.Combine(GetTestDataPath(), "Test09.pdf")
         RequirePdfFixture(filePath)
         Dim rowEdges As Double() = {435.6, 427.0, 418.3, 409.7, 401.0, 392.4, 383.8, 375.1, 367.2}
@@ -462,7 +467,7 @@ Public Class PdfPigGridExtractorTests
                               columnEdges:={25.2, 57.3, 99.3, 132.1, 164.1, 219.6},
                               rowEdges)
 #Enable Warning CA1861 ' Avoid constant arrays as arguments
-        Dim tables As Dictionary(Of String, PdfTable) = GetTableList(fileName:=filePath)
+        Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName:="Test09.pdf")
         Dim spire As StringTable = tables(key:="Start High").PdfTableToStringTable(tableHeader:="Start High")
         Dim reconstructed As New StringTable()
         reconstructed.Add(r:=New StringTable.Row(columns:=New List(Of String) From {

@@ -22,9 +22,9 @@
     <Copyright>Copyright (c) .NET Foundation and Contributors</Copyright>
     <RepositoryUrl>https://github.com/paul1956/CareLink</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <Version>6.1.7.0</Version>
-    <AssemblyVersion>6.1.7.0</AssemblyVersion>
-    <FileVersion>6.1.7.0</FileVersion>
+    <Version>6.2.0.0</Version>
+    <AssemblyVersion>6.2.0.0</AssemblyVersion>
+    <FileVersion>6.2.0.0</FileVersion>
     <PackageIcon>IconImage.png</PackageIcon>
     <PackageIconUrl />
     <PackageProjectUrl>https://github.com/paul1956/CareLink</PackageProjectUrl>
@@ -469,7 +469,6 @@
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="DataGridViewDisableButtonColumnEx" Version="1.0.8" />
-    <PackageReference Include="FreeSpire.PDF" Version="12.4.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageReference Include="Octokit" Version="14.0.0" />
     <PackageReference Include="PdfPig" Version="0.1.16" />

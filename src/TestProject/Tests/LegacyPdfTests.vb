@@ -5,7 +5,6 @@
 Imports System.IO
 Imports CareLink
 Imports FluentAssertions
-Imports Spire.Pdf.Utilities
 Imports Xunit
 
 <Collection("Sequential")>
@@ -25,11 +24,10 @@ Public Class LegacyPdfTests
         File.Exists(path:=pdfFilePath).Should().BeTrue(because:=$"The file {pdfFilePath} should exist in TestData.")
 
         Dim record As New PdfSettingsRecord()
-        Dim pageText As String = ExtractTextFromPage(filename:=pdfFilePath, startPageNumber:=0, endPageNumber:=1)
-        Dim tables As Dictionary(Of String, PdfTable) =
-            GetTableList(fileName:=pdfFilePath)
+        Dim pageText As String = ExtractPdfPigLayoutText(filePath:=pdfFilePath, startPageNumber:=0, endPageNumber:=1)
+        Dim tables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(filePath:=pdfFilePath)
         Using patient As New TestPatientScope(modelNumber:="MMT-1884")
-            ParseLegacy(record, tables, pageText)
+            ParseLegacyTables(record, tables, pageText, strictErrors:=True)
         End Using
 
         ' Basic assertions to ensure parser produced a usable record
@@ -55,14 +53,17 @@ Public Class LegacyPdfTests
     Public Sub LegacyParserRejectsMissingActiveBasal()
         Dim filePath As String = Path.Combine(GetTestDataPath(), "Test03.pdf")
         RequirePdfFixture(filePath)
-        Dim pageText As String = ExtractTextFromPage(filename:=filePath,
-                                                     startPageNumber:=0,
-                                                     endPageNumber:=1).
-            Replace(oldValue:="(active)", newValue:=String.Empty, ComparisonType)
-        Dim tables As Dictionary(Of String, PdfTable) = GetTableList(fileName:=filePath)
+        Dim pageText As String =
+                ExtractPdfPigLayoutText(filePath,
+                                        startPageNumber:=0,
+                                        endPageNumber:=1).Replace(oldValue:="(active)",
+                                                                  newValue:=String.Empty,
+                                                                  ComparisonType)
+        Dim tables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(filePath)
         Dim record As New PdfSettingsRecord()
         Using patient As New TestPatientScope(modelNumber:="MMT-1812")
-            Assert.Throws(Of InvalidDataException)(testCode:=Sub() ParseLegacy(record, tables, pageText))
+            Assert.Throws(Of InvalidDataException)(
+                testCode:=Sub() ParseLegacyTables(record, tables, pageText, strictErrors:=True))
         End Using
         Assert.False(condition:=record.IsValid)
     End Sub

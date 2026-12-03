@@ -22,8 +22,8 @@ Friend Module PdfPigLayoutExtractor
     ''' <returns>Visual lines in top-to-bottom order for each page.</returns>
     ''' <remarks>
     '''  <para>
-    '''   This experimental layout is not a table extractor and must not be used for production parsing
-    '''   until settings parity has been verified for the relevant report format.
+    '''   This extractor reconstructs visual lines, not table cells. Legacy tables are reconstructed
+    '''   separately using their clipping geometry.
     '''  </para>
     ''' </remarks>
     Friend Function ExtractPdfPigLayoutText(filePath As String,

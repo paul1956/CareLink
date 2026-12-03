@@ -38,6 +38,8 @@
     <None Include="TestData\sso.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="TestData\PdfBaselines\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestData\PdfTableBaselines\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

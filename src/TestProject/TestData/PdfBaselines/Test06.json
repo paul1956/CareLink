@@ -1,0 +1,468 @@
+{
+  "Basal": {
+    "MaximumBasalRate": 8,
+    "NamedBasal": {
+      "Basal 1": {
+        "Active": true,
+        "BasalRates": [
+          {
+            "Time": "00:00:00",
+            "UnitsPerHr": 0.575,
+            "IsValid": true
+          },
+          {
+            "Time": "01:00:00",
+            "UnitsPerHr": 0.575,
+            "IsValid": true
+          },
+          {
+            "Time": "02:00:00",
+            "UnitsPerHr": 0.6,
+            "IsValid": true
+          },
+          {
+            "Time": "03:00:00",
+            "UnitsPerHr": 0.625,
+            "IsValid": true
+          },
+          {
+            "Time": "04:00:00",
+            "UnitsPerHr": 0.675,
+            "IsValid": true
+          },
+          {
+            "Time": "05:00:00",
+            "UnitsPerHr": 0.675,
+            "IsValid": true
+          },
+          {
+            "Time": "06:00:00",
+            "UnitsPerHr": 0.675,
+            "IsValid": true
+          },
+          {
+            "Time": "07:00:00",
+            "UnitsPerHr": 0.6,
+            "IsValid": true
+          },
+          {
+            "Time": "08:00:00",
+            "UnitsPerHr": 0.525,
+            "IsValid": true
+          },
+          {
+            "Time": "09:00:00",
+            "UnitsPerHr": 0.45,
+            "IsValid": true
+          },
+          {
+            "Time": "10:00:00",
+            "UnitsPerHr": 0.425,
+            "IsValid": true
+          },
+          {
+            "Time": "11:00:00",
+            "UnitsPerHr": 0.375,
+            "IsValid": true
+          },
+          {
+            "Time": "12:00:00",
+            "UnitsPerHr": 0.4,
+            "IsValid": true
+          },
+          {
+            "Time": "13:00:00",
+            "UnitsPerHr": 0.4,
+            "IsValid": true
+          },
+          {
+            "Time": "14:00:00",
+            "UnitsPerHr": 0.45,
+            "IsValid": true
+          },
+          {
+            "Time": "15:00:00",
+            "UnitsPerHr": 0.525,
+            "IsValid": true
+          },
+          {
+            "Time": "16:00:00",
+            "UnitsPerHr": 0.6,
+            "IsValid": true
+          },
+          {
+            "Time": "17:00:00",
+            "UnitsPerHr": 0.65,
+            "IsValid": true
+          },
+          {
+            "Time": "18:00:00",
+            "UnitsPerHr": 0.625,
+            "IsValid": true
+          },
+          {
+            "Time": "19:00:00",
+            "UnitsPerHr": 0.625,
+            "IsValid": true
+          },
+          {
+            "Time": "20:00:00",
+            "UnitsPerHr": 0.625,
+            "IsValid": true
+          },
+          {
+            "Time": "21:00:00",
+            "UnitsPerHr": 0.6,
+            "IsValid": true
+          },
+          {
+            "Time": "22:00:00",
+            "UnitsPerHr": 0.6,
+            "IsValid": true
+          },
+          {
+            "Time": "23:00:00",
+            "UnitsPerHr": 0.575,
+            "IsValid": true
+          }
+        ],
+        "Total24Hour": "13,450 U",
+        "IsValid": true
+      },
+      "Basal 2": {
+        "Active": false,
+        "BasalRates": [],
+        "Total24Hour": "--",
+        "IsValid": false
+      },
+      "Basal 3": {
+        "Active": false,
+        "BasalRates": [],
+        "Total24Hour": "--",
+        "IsValid": false
+      },
+      "Basal 4": {
+        "Active": false,
+        "BasalRates": [],
+        "Total24Hour": "--",
+        "IsValid": false
+      },
+      "Basal 5": {
+        "Active": false,
+        "BasalRates": [],
+        "Total24Hour": "--",
+        "IsValid": false
+      },
+      "Workday": {
+        "Active": false,
+        "BasalRates": [],
+        "Total24Hour": "--",
+        "IsValid": false
+      },
+      "Day Off": {
+        "Active": false,
+        "BasalRates": [],
+        "Total24Hour": "--",
+        "IsValid": false
+      },
+      "Sick Day": {
+        "Active": false,
+        "BasalRates": [],
+        "Total24Hour": "--",
+        "IsValid": false
+      }
+    }
+  },
+  "Bolus": {
+    "BloodGlucoseTarget": [
+      {
+        "Time": "00:00:00",
+        "High": 180,
+        "IsValid": true,
+        "Low": 70
+      }
+    ],
+    "BolusWizard": {
+      "ActiveInsulinTime": 2,
+      "BolusWizard": "On",
+      "MaximumBolus": 25,
+      "Units": {
+        "BgUnits": "mg/dL",
+        "CarbUnits": "g"
+      }
+    },
+    "DeviceCarbohydrateRatios": [
+      {
+        "Time": "00:00:00",
+        "IsValid": true,
+        "Ratio": 5
+      }
+    ],
+    "EasyBolus": {
+      "BolusIncrement": 0.025,
+      "BolusSpeed": "Standard",
+      "DualSquare": {
+        "Dual": "On",
+        "Square": "On"
+      },
+      "EasyBolus": "Off"
+    },
+    "InsulinSensitivity": [
+      {
+        "Time": "00:00:00",
+        "IsValid": true,
+        "Sensitivity": 120
+      }
+    ]
+  },
+  "DeviceFamily": "MiniMed 780G",
+  "DeviceModel": "MMT-1886",
+  "HighAlerts": {
+    "HighAlert": [],
+    "SnoozeOn": "Off",
+    "SnoozeTime": "1:00"
+  },
+  "IsFlex": false,
+  "IsValid": true,
+  "LowAlerts": {
+    "LowAlert": [
+      {
+        "Name": "",
+        "LowLimit": "70",
+        "FallAlert": null,
+        "AlertOnLow": "False",
+        "AlertBeforeLow": "True",
+        "MaxVolumeAtNight": null,
+        "SnoozeDuration": null,
+        "SuspendLimit": null,
+        "SuspendBeforeLow": null,
+        "AlertForSuspendBeforeLow": "False",
+        "SuspendOnLow": null,
+        "IsValid": true,
+        "End": "12:00 AM",
+        "ResumeBasalAlert": "False",
+        "Start": "0:00",
+        "Suspend": "Off",
+        "ValueUnits": "mg/dL"
+      }
+    ],
+    "SnoozeOn": "On",
+    "SnoozeTime": "00:00:00"
+  },
+  "Notes": {
+    "Note": null
+  },
+  "PresetBolus": {
+    "Bolus 1": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Breakfast": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Dinner": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Lunch": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Snack": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Bolus 2": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Bolus 3": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Bolus 4": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    }
+  },
+  "PresetTemp": {
+    "High Activity": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Moderate Activity": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Low Activity": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Sick": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Temp 1": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Temp 2": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Temp 3": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Temp 4": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    }
+  },
+  "Reminders": {
+    "Amount": "5 U",
+    "BolusBgCheck": "Off",
+    "LowPumpBattery": null,
+    "LowReservoirWarning": "Insulin Units",
+    "LowSensorLife": null,
+    "MissedMealBolus": {
+      "Meal 1": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 2": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 3": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 4": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 5": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 6": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 7": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 8": {
+        "End": "Off",
+        "Start": "Off"
+      }
+    },
+    "PersonalReminders": {
+      "Reminder 1": {
+        "Time": "Off"
+      },
+      "Reminder 2": {
+        "Time": "Off"
+      },
+      "Reminder 3": {
+        "Time": "Off"
+      },
+      "Reminder 4": {
+        "Time": "Off"
+      },
+      "Reminder 5": {
+        "Time": "Off"
+      },
+      "Reminder 6": {
+        "Time": "Off"
+      },
+      "BG Check": {
+        "Time": "Off"
+      },
+      "Medication": {
+        "Time": "Off"
+      }
+    },
+    "SetChange": {
+      "OnOff": "Off",
+      "TimeLeft": ""
+    }
+  },
+  "Sensor": {
+    "AutoCalibration": "Off",
+    "CalibrationReminder": "Off",
+    "CalibrationReminderTime": "Off",
+    "SensorOn": "On",
+    "SensorEnding": {
+      "LessThan24Hours": "Off",
+      "LessThan12": "12",
+      "LessThan12State": "Off",
+      "LessThan2": "2",
+      "LessThan2State": "Off"
+    }
+  },
+  "SmartGuard": {
+    "AutoCorrection": "On",
+    "SmartGuard": "On",
+    "Target": 120
+  },
+  "UserName": "Jygsn Qrennujf",
+  "Utilities": {
+    "AlarmVolume": "3",
+    "AudioOptions": "Audio",
+    "AutoSuspend": {
+      "Alarm": "Off",
+      "Time": "00:00:00"
+    },
+    "BackLightTimeout": "00:00:30",
+    "BlockMode": "Off",
+    "Brightness": "Auto",
+    "LostCommunication": "N/A",
+    "PumpSounds": "N/A",
+    "PumpVibrations": "N/A",
+    "TimeFormat": "24 Hr"
+  }
+}

@@ -415,7 +415,7 @@ Friend Module PdfPigAlertGridDetector
                                expectedTables:=count,
                                tableIndex:=index,
                                includeHeader:=includeHeader,
-                               mergeLastHeaderCells:=(kind = "Normal"))
+                               mergeLastHeaderCells:=kind = "Normal")
     End Function
 
     ''' <summary>

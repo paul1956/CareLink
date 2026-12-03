@@ -3,8 +3,8 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.IO
+Imports System.Text.Json
 Imports CareLink
-Imports Spire.Pdf.Utilities
 Imports Xunit
 
 <Collection("Sequential")>
@@ -24,11 +24,7 @@ Public Class PdfPigLegacyIntegrationTests
     Public Sub PdfPigLegacyTablesPreserveParsedRecords(fileName As String)
         Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
         RequirePdfFixture(filePath)
-        Dim original As Dictionary(Of String, PdfTable) = GetTableList(fileName:=filePath)
-        Dim expectedTables As New Dictionary(Of String, StringTable)(Comparer)
-        For Each entry As KeyValuePair(Of String, PdfTable) In original
-            expectedTables.Add(key:=entry.Key, value:=entry.Value.ExtractTableText())
-        Next
+        Dim expectedTables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         Dim pigTables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(filePath)
         Dim expectedKeys As IEnumerable(Of String) = expectedTables.Keys.Where(
             predicate:=Function(key As String) key <> "Basal").OrderBy(keySelector:=Function(key As String) key)
@@ -46,24 +42,30 @@ Public Class PdfPigLegacyIntegrationTests
                              actual:=entry.Value.Rows(index).Columns)
             Next
         Next
-        Dim pageText As String = ExtractTextFromPage(filename:=filePath, startPageNumber:=0, endPageNumber:=1)
-        Dim spireDevice As PdfDeviceInfo = GetDeviceFamilyAndModel(pageText)
-        Dim expected As New PdfSettingsRecord With {
-            .DeviceFamily = spireDevice.Family,
-            .DeviceModel = spireDevice.Model}
         Dim pigText As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=1)
         Dim pigDevice As PdfDeviceInfo = GetDeviceFamilyAndModel(pageText:=pigText)
         Dim actual As New PdfSettingsRecord With {
             .DeviceFamily = pigDevice.Family,
             .DeviceModel = pigDevice.Model}
         Using patient As New TestPatientScope(modelNumber:="MMT-1884")
-            ParseLegacyTables(expected, expectedTables, pageText)
-            ParseLegacyTables(actual, tables:=pigTables, pageText:=pigText, strictErrors:=True)
+            ParseLegacyTables(record:=actual,
+                              tables:=pigTables,
+                              pageText:=pigText,
+                              strictErrors:=True)
         End Using
-        Assert.True(condition:=expected.IsValid)
         Assert.True(condition:=actual.IsValid)
-        Assert.Equal(expected:=expected.ToJson(),
-                     actual:=actual.ToJson())
+        Dim baselinePath As String = Path.Combine(GetTestDataPath(),
+                                                  "PdfBaselines",
+                                                  $"{Path.GetFileNameWithoutExtension(path:=fileName)}.json")
+        Using expected As JsonDocument = JsonDocument.Parse(json:=File.ReadAllText(path:=baselinePath)),
+              result As JsonDocument = JsonDocument.Parse(json:=actual.ToJson())
+
+            Dim differences As New List(Of String)()
+            PdfPigLayoutTests.CompareElements(expected:=expected.RootElement, actual:=result.RootElement,
+                                              path:="$", differences)
+            Assert.True(condition:=differences.Count = 0,
+                        userMessage:=$"{fileName}: {String.Join(separator:=vbLf, values:=differences)}")
+        End Using
     End Sub
 
     <Fact>
@@ -76,7 +78,10 @@ Public Class PdfPigLegacyIntegrationTests
         Dim record As New PdfSettingsRecord()
         Using patient As New TestPatientScope(modelNumber:="MMT-1884")
             Assert.Throws(Of InvalidDataException)(
-                testCode:=Sub() ParseLegacyTables(record, tables, pageText, strictErrors:=True))
+                testCode:=Sub() ParseLegacyTables(record,
+                                                  tables,
+                                                  pageText,
+                                                  strictErrors:=True))
         End Using
         Assert.False(condition:=record.IsValid)
     End Sub

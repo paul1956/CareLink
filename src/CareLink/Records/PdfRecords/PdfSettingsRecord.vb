@@ -2,7 +2,18 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.IO
+Imports System.Text.Json.Serialization
+Imports UglyToad.PdfPig.Core
+Imports UglyToad.PdfPig.Exceptions
+Imports UglyToad.PdfPig.Fonts
+
 Public Class PdfSettingsRecord
+
+    ''' <summary>
+    ''' Whether parsing succeeded. Mutable within this class only.
+    ''' </summary>
+    Private ReadOnly _isValid As Boolean = False
 
     ''' <summary>
     ''' Initializes an empty PdfSettingsRecord without parsing a file.
@@ -14,28 +25,35 @@ Public Class PdfSettingsRecord
     End Sub
 
     ''' <summary>
-    ''' Whether parsing succeeded. Mutable within this class only.
-    ''' </summary>
-    Private ReadOnly _isValid As Boolean = False
-
-    ''' <summary>
     '''  Initializes a new instance of the <see cref="PdfSettingsRecord"/> class
     '''  by extracting data from the specified PDF file.
     ''' </summary>
     ''' <param name="pdfFilePath">
     '''  The full path to the PDF file containing device settings.
     ''' </param>
-    ''' <param name="notTesting">
-    '''  If set to <see langword="True"/>, WinForms support is required so the cursor
-    '''  will change to a wait cursor during processing.
-    ''' </param>
     Public Sub New(pdfFilePath As String)
-        ' Delegate parsing to the PdfSettingsParserRoot so this class remains a data holder.
         Try
             Parse(record:=Me, pdfFilePath)
-        Catch
-            ' If parsing fails, mark record invalid but keep object usable.
+        Catch ex As Exception When TypeOf ex Is IOException OrElse
+                                   TypeOf ex Is InvalidDataException OrElse
+                                   TypeOf ex Is UnauthorizedAccessException OrElse
+                                   TypeOf ex Is ArgumentException OrElse
+                                   TypeOf ex Is InvalidOperationException OrElse
+                                   TypeOf ex Is FormatException OrElse
+                                   TypeOf ex Is OverflowException OrElse
+                                   TypeOf ex Is IndexOutOfRangeException OrElse
+                                   TypeOf ex Is KeyNotFoundException OrElse
+                                   TypeOf ex Is NotSupportedException OrElse
+                                   TypeOf ex Is NullReferenceException OrElse
+                                   TypeOf ex Is PdfDocumentFormatException OrElse
+                                   TypeOf ex Is PdfDocumentStackDepthException OrElse
+                                   TypeOf ex Is PdfDocumentEncryptedException OrElse
+                                   TypeOf ex Is InvalidFontFormatException OrElse
+                                   TypeOf ex Is CorruptCompressedDataException
             _isValid = False
+            Me.ParseError = "The PDF could not be read as a supported CareLink device settings report."
+            LogMessage(message:=$"Device settings PDF rejected ({ex.GetType().Name}).",
+                       level:=LogLevel.WarningLevel)
         End Try
     End Sub
 
@@ -66,6 +84,12 @@ Public Class PdfSettingsRecord
     Public Property LowAlerts As New LowAlertsRecord
 
     Public Property Notes As New NotesRecord
+
+    ''' <summary>
+    '''  Gets a user-safe explanation when the settings PDF could not be read.
+    ''' </summary>
+    <JsonIgnore>
+    Public ReadOnly Property ParseError As String
 
     Public Property PresetBolus As New Dictionary(Of String, PresetBolusRecord)(Comparer) From {
                 {"Bolus 1", New PresetBolusRecord},

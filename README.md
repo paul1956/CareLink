@@ -76,10 +76,30 @@ Only the listed, reviewed fixtures are exempt from the Git ignore rule for PDFs.
 reports private, and never replace a tracked fixture with a confidential report. Synthetic parser
 and extraction tests supplement the fixture tests but do not alone establish reader parity.
 
+The application reads Legacy and Flex settings with PdfPig. The reviewed fixtures have permanent
+FreeSpire-derived JSON baselines in `src\TestProject\TestData\PdfBaselines`; tests compare complete
+serialized records, including user name, device information, and basal patterns, allowing leading
+and trailing whitespace differences in strings. Legacy table cells are also compared against saved
+FreeSpire-derived references in `src\TestProject\TestData\PdfTableBaselines`. Neither the application
+nor the tests require FreeSpire. Never replace these baselines with real personal data.
+
+Legacy tables are reconstructed from clipping geometry; unsupported layouts are rejected. Flex
+settings use visual text lines and require the expected report sections. Unreadable PDFs, unrelated
+reports, and reports missing required sections are rejected and reported rather than used as pump
+settings. The fixture baselines cover the reviewed reports, not arbitrary future layouts; changes to
+the Flex generator may require updated extraction and additional reviewed fixtures.
+
+Legacy reports retain all eight fixed basal names; Flex reports retain the names present in the report.
+Both formats require at least one active basal pattern with valid rates for the report to be valid.
+
 ## Updated
-11/30/2026
+12/01/2026
 
 ## What's New
+New in 6.2.0.0
+- Replace FreeSpire PDF library with PdfPig for parsing and extracting text from CareLink™ PDF reports.
+-   This change improves performance, reduces dependencies, and enhances compatibility with various PDF formats.
+
 New in 6.1.7.0
 - When CareLink encounters an unknown numeric fault ID, it asks for a message and saves it
 

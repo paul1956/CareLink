@@ -4,7 +4,6 @@
 
 Imports System.IO
 Imports System.Text.RegularExpressions
-Imports Spire.Pdf.Utilities
 
 Public Module LegacyPdfParser
     Private Const AutoCalibrationHeader As String = "Auto Calibration"
@@ -370,16 +369,6 @@ Public Module LegacyPdfParser
             SetIsValid(record, value:=False)
             Throw
         End Try
-    End Sub
-
-    Public Sub ParseLegacy(record As PdfSettingsRecord,
-                               tables As Dictionary(Of String, PdfTable),
-                           pageText As String)
-        Dim converted As New Dictionary(Of String, StringTable)(Comparer)
-        For Each entry As KeyValuePair(Of String, PdfTable) In tables
-            converted.Add(key:=entry.Key, value:=entry.Value.ExtractTableText())
-        Next
-        ParseLegacyTables(record, tables:=converted, pageText)
     End Sub
 
 End Module

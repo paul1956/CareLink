@@ -62,6 +62,17 @@ Friend Module LoginHelpers
     End Sub
 
     ''' <summary>
+    '''  Determines whether the network is unavailable.
+    ''' </summary>
+    ''' <returns>
+    '''  <see langword="True"/> if the network is unavailable;
+    '''  otherwise, <see langword="False"/>.
+    ''' </returns>
+    Friend Function NetworkUnavailable() As Boolean
+        Return Not My.Computer.Network.IsAvailable
+    End Function
+
+    ''' <summary>
     '''  Handles optional login and updates user data based on the specified file load option.
     ''' </summary>
     ''' <param name="owner">The main application form.</param>
@@ -255,17 +266,6 @@ Friend Module LoginHelpers
     End Function
 
     ''' <summary>
-    '''  Determines whether the network is unavailable.
-    ''' </summary>
-    ''' <returns>
-    '''  <see langword="True"/> if the network is unavailable;
-    '''  otherwise, <see langword="False"/>.
-    ''' </returns>
-    Friend Function NetworkUnavailable() As Boolean
-        Return Not My.Computer.Network.IsAvailable
-    End Function
-
-    ''' <summary>
     '''  Sets the last update time and time zone information on the main form's status bar.
     ''' </summary>
     ''' <param name="form1">The main application form.</param>
@@ -416,6 +416,7 @@ Friend Module LoginHelpers
                     SystemVariables.CurrentUser.CarbRatios = carbRatios
                 Else
                     Dim newPdfFile As Boolean = False
+                    Dim pdfLoaded As Boolean = False
                     If File.Exists(path:=userSettingsFileFullPath) Then
                         Dim element As JsonElement = ReadJsonElementFromFile(path:=userSettingsFileFullPath)
                         If Not element.IsEmpty Then
@@ -462,6 +463,7 @@ Friend Module LoginHelpers
                             ' the user.
                             CursorStarted(owner:=My.Forms.Form1, pumpMessages:=True)
                             CurrentPdf = New PdfSettingsRecord(pdfFilePath)
+                            pdfLoaded = True
                         End If
                     Else
                         CurrentUser = New CurrentUserRecord(userName:=GetUserName(), useAdvancedAitDecay)
@@ -471,6 +473,7 @@ Friend Module LoginHelpers
                     CursorStarted(owner:=My.Forms.Form1, pumpMessages:=True)
                     If (Form1.Client IsNot Nothing AndAlso Not My.Settings.CareLinkPartner) OrElse newPdfFile Then
                         CurrentPdf = New PdfSettingsRecord(pdfFilePath)
+                        pdfLoaded = True
 
                         If CurrentPdf.IsValid Then
                             If CurrentUser.PumpAit <> CurrentPdf.Bolus.BolusWizard.ActiveInsulinTime Then
@@ -489,6 +492,12 @@ Friend Module LoginHelpers
                             End If
                             carbRatios = deviceCarbRatios.ToCarbRatioList
                         End If
+                    End If
+                    If pdfLoaded AndAlso Not CurrentPdf.IsValid Then
+                        MsgBox(heading:="Device Settings PDF file is invalid",
+                               prompt:=CurrentPdf.ParseError,
+                               buttonStyle:=MsgBoxStyle.OkOnly,
+                               title:="Invalid Settings PDF File")
                     End If
                 End If
             End If

@@ -4,7 +4,6 @@
 
 Imports System.IO
 Imports System.Reflection
-Imports Spire.Pdf.Utilities
 
 Public Module PdfSettingsParserRoot
 
@@ -17,30 +16,28 @@ Public Module PdfSettingsParserRoot
             Throw New FileNotFoundException(message:="PDF file not found", fileName:=pdfFilePath)
         End If
 
-        ' Try Flex detection first
-        Dim pageText As String = String.Empty
-        Try
-            pageText = ExtractTextFromPage(filename:=pdfFilePath,
-                                           startPageNumber:=0,
-                                           endPageNumber:=1)
-        Catch
-        End Try
-
-        Dim tables As Dictionary(Of String, PdfTable) =
-            GetTableList(fileName:=pdfFilePath)
-        If String.IsNullOrEmpty(value:=pageText) Then
-            Return
+        Dim pageText As String = ExtractPdfPigLayoutText(pdfFilePath, startPageNumber:=0, endPageNumber:=1)
+        If Not pageText.Contains(value:="Device Settings", ComparisonType) Then
+            Throw New InvalidDataException(message:="The PDF is not a supported device settings report.")
         End If
 
-        Dim deviceFamilyAndModel As PdfDeviceInfo =
-            GetDeviceFamilyAndModel(pageText)
+        Dim deviceFamilyAndModel As PdfDeviceInfo = GetDeviceFamilyAndModel(pageText)
+        If String.IsNullOrWhiteSpace(value:=deviceFamilyAndModel.Family) OrElse
+           String.IsNullOrWhiteSpace(value:=deviceFamilyAndModel.Model) Then
+            Throw New InvalidDataException(message:="The report's device information is missing.")
+        End If
         record.DeviceModel = deviceFamilyAndModel.Model
         record.DeviceFamily = deviceFamilyAndModel.Family
 
         If pageText.Contains(value:="MiniMed Flex", ComparisonType) Then
+            ValidateFlexSections(pageText)
             ParseFlex(record, pageText)
         Else
-            ParseLegacy(record, tables, pageText)
+            Dim tables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(pdfFilePath)
+            ParseLegacyTables(record, tables, pageText, strictErrors:=True)
+        End If
+        If Not record.IsValid OrElse String.IsNullOrWhiteSpace(value:=record.UserName) Then
+            Throw New InvalidDataException(message:="The settings report is incomplete or invalid.")
         End If
     End Sub
 
@@ -48,6 +45,25 @@ Public Module PdfSettingsParserRoot
         Const bindingAttr As BindingFlags = BindingFlags.NonPublic Or BindingFlags.Instance
         Dim f As FieldInfo = record.GetType().GetField(name:="_isValid", bindingAttr)
         If f IsNot Nothing Then f.SetValue(obj:=record, value)
+    End Sub
+
+    Friend Sub ValidateFlexSections(pageText As String)
+        Dim requiredSections As String() =
+            {"Basal pattern settings",
+             "Active insulin time",
+             "Max bolus",
+             "Carb ratio (g/U)",
+             "Insulin sensitivity",
+             "Blood Glucose Target Range",
+             "Glucose settings - lows",
+             "Glucose settings - highs",
+             "Alert volume and mute"}
+
+        For Each required As String In requiredSections
+            If Not pageText.Contains(value:=required, ComparisonType) Then
+                Throw New InvalidDataException(message:=$"The Flex report is missing {required}.")
+            End If
+        Next
     End Sub
 
 End Module

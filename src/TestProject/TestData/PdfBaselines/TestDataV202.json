@@ -1,0 +1,395 @@
+{
+  "Basal": {
+    "MaximumBasalRate": 2,
+    "NamedBasal": {
+      "normal": {
+        "Active": true,
+        "BasalRates": [
+          {
+            "Time": "00:00:00",
+            "UnitsPerHr": 0.8,
+            "IsValid": true
+          }
+        ],
+        "Total24Hour": "19.2",
+        "IsValid": true
+      },
+      "Sick": {
+        "Active": false,
+        "BasalRates": [
+          {
+            "Time": "00:00:00",
+            "UnitsPerHr": 1.4,
+            "IsValid": true
+          },
+          {
+            "Time": "08:00:00",
+            "UnitsPerHr": 1.6,
+            "IsValid": true
+          }
+        ],
+        "Total24Hour": "36.8",
+        "IsValid": true
+      }
+    }
+  },
+  "Bolus": {
+    "BloodGlucoseTarget": [
+      {
+        "Time": "00:00:00",
+        "High": 110,
+        "IsValid": true,
+        "Low": 90
+      }
+    ],
+    "BolusWizard": {
+      "ActiveInsulinTime": 2,
+      "BolusWizard": "On",
+      "MaximumBolus": 25,
+      "Units": {
+        "BgUnits": "mg/dL",
+        "CarbUnits": "grams"
+      }
+    },
+    "DeviceCarbohydrateRatios": [
+      {
+        "Time": "00:00:00",
+        "IsValid": true,
+        "Ratio": 5
+      }
+    ],
+    "EasyBolus": {
+      "BolusIncrement": 0.01,
+      "BolusSpeed": "10 U/Minute",
+      "DualSquare": {
+        "Dual": "Off",
+        "Square": "Off"
+      },
+      "EasyBolus": "Off"
+    },
+    "InsulinSensitivity": [
+      {
+        "Time": "00:00:00",
+        "IsValid": true,
+        "Sensitivity": 25
+      }
+    ]
+  },
+  "DeviceFamily": "MiniMed Flex 2",
+  "DeviceModel": "MMT-8162",
+  "HighAlerts": {
+    "HighAlert": [
+      {
+        "End": null,
+        "AlertBeforeHigh": "OFF",
+        "AlertOnHigh": "OFF",
+        "HighLimit": "300 mg/dL",
+        "IsValid": true,
+        "Name": "Day",
+        "MaxVolumeAtNight": "N/A",
+        "RaiseLimit": null,
+        "RiseAlert": "OFF",
+        "SnoozeTime": "2:00 hours",
+        "SnoozeOn": "Off",
+        "Start": "12:00 AM",
+        "TimeBeforeHigh": "",
+        "ValueUnits": null
+      },
+      {
+        "End": null,
+        "AlertBeforeHigh": "N/A",
+        "AlertOnHigh": "N/A",
+        "HighLimit": "N/A",
+        "IsValid": true,
+        "Name": "Night",
+        "MaxVolumeAtNight": "N/A",
+        "RaiseLimit": null,
+        "RiseAlert": "N/A",
+        "SnoozeTime": "N/A",
+        "SnoozeOn": "Off",
+        "Start": "N/A",
+        "TimeBeforeHigh": "",
+        "ValueUnits": null
+      }
+    ],
+    "SnoozeOn": null,
+    "SnoozeTime": null
+  },
+  "IsFlex": true,
+  "IsValid": true,
+  "LowAlerts": {
+    "LowAlert": [
+      {
+        "Name": "Day",
+        "LowLimit": "70 mg/dL",
+        "FallAlert": "OFF",
+        "AlertOnLow": "OFF",
+        "AlertBeforeLow": "OFF",
+        "MaxVolumeAtNight": "N/A",
+        "SnoozeDuration": "20 minutes",
+        "SuspendLimit": "55 mg/dL",
+        "SuspendBeforeLow": "ON",
+        "AlertForSuspendBeforeLow": "OFF",
+        "SuspendOnLow": "OFF",
+        "IsValid": true,
+        "End": null,
+        "ResumeBasalAlert": null,
+        "Start": "12:00 AM",
+        "Suspend": null,
+        "ValueUnits": null
+      },
+      {
+        "Name": "Night",
+        "LowLimit": "N/A",
+        "FallAlert": "N/A",
+        "AlertOnLow": "N/A",
+        "AlertBeforeLow": "N/A",
+        "MaxVolumeAtNight": "N/A",
+        "SnoozeDuration": "N/A",
+        "SuspendLimit": "N/A",
+        "SuspendBeforeLow": "N/A",
+        "AlertForSuspendBeforeLow": "N/A",
+        "SuspendOnLow": "N/A",
+        "IsValid": true,
+        "End": null,
+        "ResumeBasalAlert": null,
+        "Start": " N/A",
+        "Suspend": null,
+        "ValueUnits": null
+      }
+    ],
+    "SnoozeOn": "Off",
+    "SnoozeTime": "00:00:00"
+  },
+  "Notes": {
+    "Note": null
+  },
+  "PresetBolus": {
+    "Bolus 1": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Breakfast": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Dinner": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Lunch": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Snack": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Bolus 2": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Bolus 3": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    },
+    "Bolus 4": {
+      "Bolus": null,
+      "BolusTypeNormal": false,
+      "Duration": null,
+      "IsValid": false,
+      "Square": null
+    }
+  },
+  "PresetTemp": {
+    "High Activity": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Moderate Activity": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Low Activity": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Sick": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Temp 1": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Temp 2": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Temp 3": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    },
+    "Temp 4": {
+      "Duration": "00:00:00",
+      "DurationUnits": null,
+      "IsValid": false,
+      "PresetAmount": null
+    }
+  },
+  "Reminders": {
+    "Amount": "15 U",
+    "BolusBgCheck": null,
+    "LowPumpBattery": {
+      "OnOff": "ON",
+      "TimeLeft": " \u003C10 hr"
+    },
+    "LowReservoirWarning": "Insulin Units",
+    "LowSensorLife": {
+      "AutoCalibration": "Off",
+      "CalibrationReminder": "Off",
+      "CalibrationReminderTime": "Off",
+      "SensorOn": "On",
+      "SensorEnding": {
+        "LessThan24Hours": "OFF",
+        "LessThan12": "12",
+        "LessThan12State": "ON",
+        "LessThan2": "2",
+        "LessThan2State": "Off"
+      }
+    },
+    "MissedMealBolus": {
+      "Meal 1": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 2": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 3": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 4": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 5": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 6": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 7": {
+        "End": "Off",
+        "Start": "Off"
+      },
+      "Meal 8": {
+        "End": "Off",
+        "Start": "Off"
+      }
+    },
+    "PersonalReminders": {
+      "Reminder 1": {
+        "Time": "Off"
+      },
+      "Reminder 2": {
+        "Time": "Off"
+      },
+      "Reminder 3": {
+        "Time": "Off"
+      },
+      "Reminder 4": {
+        "Time": "Off"
+      },
+      "Reminder 5": {
+        "Time": "Off"
+      },
+      "Reminder 6": {
+        "Time": "Off"
+      },
+      "BG Check": {
+        "Time": "Off"
+      },
+      "Medication": {
+        "Time": "Off"
+      }
+    },
+    "SetChange": {
+      "OnOff": "ON",
+      "TimeLeft": "3 days"
+    }
+  },
+  "Sensor": {
+    "AutoCalibration": "Off",
+    "CalibrationReminder": "Off",
+    "CalibrationReminderTime": "Off",
+    "SensorOn": "Off",
+    "SensorEnding": {
+      "LessThan24Hours": "Off",
+      "LessThan12": "12",
+      "LessThan12State": "Off",
+      "LessThan2": "2",
+      "LessThan2State": "Off"
+    }
+  },
+  "SmartGuard": {
+    "AutoCorrection": "ON",
+    "SmartGuard": "ON",
+    "Target": 90
+  },
+  "UserName": "UJZ060, 093849372",
+  "Utilities": {
+    "AlarmVolume": "Unknown",
+    "AudioOptions": "Unknown",
+    "AutoSuspend": {
+      "Alarm": "Unknown",
+      "Time": "00:00:00"
+    },
+    "BackLightTimeout": "00:00:00",
+    "BlockMode": "Off",
+    "Brightness": "Unknown",
+    "LostCommunication": "ON",
+    "PumpSounds": "OFF",
+    "PumpVibrations": "ON",
+    "TimeFormat": "12 hr"
+  }
+}
