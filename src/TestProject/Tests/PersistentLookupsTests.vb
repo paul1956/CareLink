@@ -107,7 +107,11 @@ Public Class PersistentLookupsTests
         Directory.CreateDirectory(path:=_folder)
         File.WriteAllText(path:=Path.Combine(_folder, "FlexErrors.json"),
                           contents:="{""1.05"":""a"",""1.050"":""b""}")
-        Assert.Throws(Of InvalidDataException)(testCode:=Function() Me.CreateLookups())
+        Dim testCode As Func(Of Object) =
+            Function()
+                Return Me.CreateLookups()
+            End Function
+        Assert.Throws(Of InvalidDataException)(testCode)
     End Sub
 
     <Fact>

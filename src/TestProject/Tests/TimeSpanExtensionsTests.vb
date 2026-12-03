@@ -10,8 +10,16 @@ Public Class TimeSpanExtensionsTests
 
     <Fact>
     Public Sub DurationText_RejectsNegativeValues()
-        Assert.Throws(Of ArgumentOutOfRangeException)(testCode:=Sub() ToDaysHours(hours:=-1))
-        Assert.Throws(Of ArgumentOutOfRangeException)(testCode:=Sub() ToHrMinText(minutes:=-1L))
+        Dim testCode As Action =
+            Sub()
+                ToDaysHours(hours:=-1)
+            End Sub
+        Assert.Throws(Of ArgumentOutOfRangeException)(testCode)
+        testCode =
+            Sub()
+                ToHrMinText(minutes:=-1L)
+            End Sub
+        Assert.Throws(Of ArgumentOutOfRangeException)(testCode)
     End Sub
 
     <Theory>

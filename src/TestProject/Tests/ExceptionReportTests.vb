@@ -91,10 +91,16 @@ Public Class ExceptionReportTests
                                         actualString:=report.TrimEnd())
                         Dim closingBrace As Integer = report.LastIndexOf(value:="}"c)
                         File.WriteAllText(path, contents:=report.Remove(startIndex:=closingBrace, count:=1))
-                        Dim truncatedJson As String = dialog.ReportFile(exTextBox:=exceptionBox,
-                                                                        traceTextBox:=traceBox,
-                                                                        reportNameWithPath:=path)
-                        Assert.ThrowsAny(Of JsonException)(testCode:=Sub() JsonDocument.Parse(json:=truncatedJson))
+                        Dim truncatedJson As String =
+                            dialog.ReportFile(exTextBox:=exceptionBox,
+                                              traceTextBox:=traceBox,
+                                              reportNameWithPath:=path)
+
+                        Dim testCode As Action =
+                            Sub()
+                                JsonDocument.Parse(json:=truncatedJson)
+                            End Sub
+                        Assert.ThrowsAny(Of JsonException)(testCode)
                     End Using
                 Catch ex As Exception
                     failure = ex

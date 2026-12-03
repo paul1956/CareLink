@@ -144,8 +144,12 @@ Public Class MathExtensionsTests
         Assert.True(condition:=Single.IsNaN(f:=ParseAsSingle(obj:=missing)))
         Assert.True(condition:=Single.IsNaN(f:=ParseAsSingle(obj:=blank)))
         ParseAsSingle(obj:=numericString).Should().Be(expected:=12.5F)
-        Assert.Throws(Of ArgumentOutOfRangeException)(
-            testCode:=Sub() ParseAsSingle(obj:=unsupported))
+
+        Dim testCode As Action =
+            Sub()
+                ParseAsSingle(obj:=unsupported)
+            End Sub
+        Assert.Throws(Of ArgumentOutOfRangeException)(testCode)
     End Sub
 
     <Fact>
@@ -159,9 +163,11 @@ Public Class MathExtensionsTests
         Assert.True(condition:=Single.IsNaN(f:=ParseSingle(s:=whitespace)))
         ParseSingle(s:=decimalComma).Should().Be(expected:=1.25F)
         Assert.True(condition:=Single.IsNaN(f:=ParseSingle(s:=invalid)))
-        Assert.Throws(Of ArgumentException)(testCode:=Sub()
-                                                          ParseSingle(s:=ambiguous)
-                                                      End Sub)
+        Dim testCode As Action =
+            Sub()
+                ParseSingle(s:=ambiguous)
+            End Sub
+        Assert.Throws(Of ArgumentException)(testCode)
     End Sub
 
     <Fact>

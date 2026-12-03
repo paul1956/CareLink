@@ -74,30 +74,29 @@ Public Class HighAlertsRecordTests
 
         Dim testCode As Action =
             Sub()
-                alerts.InitializeFromStringTable(sTable,
-                                                 listOfAllTextLines:=New List(Of String) From
-                                                    {"High Alerts On (Snooze 1:00)"})
+                Dim listOfAllTextLines As New List(Of String) From
+                    {"High Alerts On (Snooze 1:00)"}
+                alerts.InitializeFromStringTable(sTable, listOfAllTextLines)
             End Sub
         Assert.Throws(Of InvalidDataException)(testCode)
     End Sub
 
     <Fact>
     Public Sub MissingSnoozeInformationRaisesAnError()
-#Disable Warning CA1861 ' Avoid constant arrays as arguments
-        Dim sTable As StringTable = CreateTable(
+        Dim rows As String() =
             {"Start High Time (mg/dL)",
-                  "Alert On High",
-                  "Alert Before High",
-                  "Rise Alert Limit"})
-#Enable Warning CA1861 ' Avoid constant arrays as arguments
+             "Alert On High",
+             "Alert Before High",
+             "Rise Alert Limit"}
+        Dim sTable As StringTable = CreateTable(rows)
         Dim alerts As New HighAlertsRecord()
 
         Dim testCode As Action =
             Sub()
-                alerts.InitializeFromStringTable(sTable,
-                                                 listOfAllTextLines:=New List(Of String) From {"High Alerts"})
+                Dim listOfAllTextLines As New List(Of String) From
+                    {"High Alerts"}
+                alerts.InitializeFromStringTable(sTable, listOfAllTextLines)
             End Sub
-
         Assert.Throws(Of InvalidDataException)(testCode)
     End Sub
 

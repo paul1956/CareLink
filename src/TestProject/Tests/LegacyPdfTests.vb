@@ -59,11 +59,19 @@ Public Class LegacyPdfTests
                                         endPageNumber:=1).Replace(oldValue:="(active)",
                                                                   newValue:=String.Empty,
                                                                   ComparisonType)
-        Dim tables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(filePath)
+        Dim tables As Dictionary(Of String, StringTable) =
+            ExtractPdfPigLegacyTables(filePath)
+
         Dim record As New PdfSettingsRecord()
         Using patient As New TestPatientScope(modelNumber:="MMT-1812")
-            Assert.Throws(Of InvalidDataException)(
-                testCode:=Sub() ParseLegacyTables(record, tables, pageText, strictErrors:=True))
+            Dim testCode As Action =
+                Sub()
+                    ParseLegacyTables(record,
+                                      tables,
+                                      pageText,
+                                      strictErrors:=True)
+                End Sub
+            Assert.Throws(Of InvalidDataException)(testCode)
         End Using
         Assert.False(condition:=record.IsValid)
     End Sub

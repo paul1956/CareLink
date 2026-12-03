@@ -131,10 +131,20 @@ Public Class PdfPigGridExtractorTests
             Assert.Equal(expected:=expectedRecord.BasalRates.Select(selector:=selector3),
                          actual:=actualRecord.BasalRates.Select(selector:=selector3))
         Next
-        Assert.Throws(Of ArgumentOutOfRangeException)(
-            testCode:=Sub() DetectBasalScheduleGrid(filePath, pageNumber:=0, index:=3))
-        Assert.Throws(Of ArgumentOutOfRangeException)(
-            testCode:=Sub() DetectBasalTotal(filePath, pageNumber:=0, index:=-1))
+        Dim testCode As Action
+        testCode = Sub()
+                       DetectBasalScheduleGrid(filePath,
+                                               pageNumber:=0,
+                                               index:=3)
+                   End Sub
+        Assert.Throws(Of ArgumentOutOfRangeException)(testCode)
+
+        testCode = Sub()
+                       DetectBasalTotal(filePath,
+                                        pageNumber:=0,
+                                        index:=-1)
+                   End Sub
+        Assert.Throws(Of ArgumentOutOfRangeException)(testCode)
     End Sub
 
     <Theory>
@@ -367,22 +377,28 @@ Public Class PdfPigGridExtractorTests
                          actual:=merged.Rows(index:=0).Columns)
             Assert.Equal(expected:={"lower", "", ""},
                          actual:=merged.Rows(index:=1).Columns)
-            Assert.Throws(Of ArgumentException)(testCode:=Sub()
-                                                              ExtractPdfPigGrid(filePath,
-                                                                                pageNumber:=0,
-                                                                                columnEdges:={0.0, 0.0},
-                                                                                rowEdges:={360.0, 320.0})
-                                                          End Sub)
-            Assert.Throws(Of ArgumentException)(testCode:=Sub()
-                                                              ExtractPdfPigGrid(filePath,
-                                                                                pageNumber:=0,
-                                                                                columnEdges:={0.0, 100.0},
-                                                                                rowEdges:={320.0, 360.0})
-                                                          End Sub)
             Dim testCode As Action =
                 Sub()
-                    Dim spanWidths As New List(Of Integer()) From {
-                        New Integer() {2, 1}}
+                    ExtractPdfPigGrid(filePath,
+                                      pageNumber:=0,
+                                      columnEdges:={0.0, 0.0},
+                                      rowEdges:={360.0, 320.0})
+                End Sub
+
+            Assert.Throws(Of ArgumentException)(testCode)
+            testCode =
+                Sub()
+                    ExtractPdfPigGrid(filePath,
+                                      pageNumber:=0,
+                                      columnEdges:={0.0, 100.0},
+                                      rowEdges:={320.0, 360.0})
+                End Sub
+
+            Assert.Throws(Of ArgumentException)(testCode)
+            testCode =
+                Sub()
+                    Dim spanWidths As New List(Of Integer()) From
+                        {New Integer() {2, 1}}
 
                     ExtractPdfPigGrid(filePath,
                                       pageNumber:=0,
@@ -390,39 +406,55 @@ Public Class PdfPigGridExtractorTests
                                       rowEdges:={360.0, 320.0},
                                       spanWidths)
                 End Sub
-
             Assert.Throws(Of ArgumentException)(testCode)
 #Enable Warning CA1861 ' Avoid constant arrays as arguments
-            Assert.Throws(Of InvalidDataException)(testCode:=Sub()
-                                                                 DetectAlertGrid(filePath,
-                                                                                 pageNumber:=0,
-                                                                                 alertKind:="High")
-                                                             End Sub)
-            Assert.Throws(Of InvalidDataException)(testCode:=Sub()
-                                                                 DetectBasalScheduleGrid(filePath,
-                                                                                         pageNumber:=0,
-                                                                                         index:=0)
-                                                             End Sub)
-            Assert.Throws(Of InvalidDataException)(testCode:=Sub()
-                                                                 DetectBasalTotal(filePath,
-                                                                                 pageNumber:=0,
-                                                                                 index:=0)
-                                                             End Sub)
-            Assert.Throws(Of ArgumentException)(testCode:=Sub()
-                                                              DetectBolusScheduleGrid(filePath,
-                                                                                      pageNumber:=0,
-                                                                                      kind:="Unknown")
-                                                          End Sub)
+
+            testCode =
+                Sub()
+                    DetectAlertGrid(filePath,
+                                    pageNumber:=0,
+                                    alertKind:="High")
+                End Sub
+            Assert.Throws(Of InvalidDataException)(testCode)
+
+            testCode =
+                Sub()
+                    DetectBasalScheduleGrid(filePath,
+                                            pageNumber:=0,
+                                            index:=0)
+                End Sub
+
+            Assert.Throws(Of InvalidDataException)(testCode)
+
+            testCode =
+                Sub()
+                    DetectBasalTotal(filePath,
+                                     pageNumber:=0,
+                                     index:=0)
+                End Sub
+
+            Assert.Throws(Of InvalidDataException)(testCode)
+            testCode =
+                Sub()
+                    DetectBolusScheduleGrid(filePath,
+                                            pageNumber:=0,
+                                            kind:="Unknown")
+                End Sub
+
+            Assert.Throws(Of ArgumentException)(testCode)
             Assert.Null([object]:=DetectSensorBlock(filePath,
                                                     pageNumber:=0,
                                                     kind:="Auto Calibration",
                                                     allowAbsent:=True))
-            Assert.Throws(Of InvalidDataException)(testCode:=Sub()
-                                                                 DetectSensorBlock(filePath,
-                                                                                   pageNumber:=0,
-                                                                                   kind:="SmartGuard",
-                                                                                   allowAbsent:=True)
-                                                             End Sub)
+
+            testCode =
+                Sub()
+                    DetectSensorBlock(filePath,
+                                      pageNumber:=0,
+                                      kind:="SmartGuard",
+                                      allowAbsent:=True)
+                End Sub
+            Assert.Throws(Of InvalidDataException)(testCode)
         Finally
             If File.Exists(path:=filePath) Then File.Delete(path:=filePath)
         End Try

@@ -37,7 +37,11 @@ Public Class PdfInvalidInputTests
         ValidateFlexSections(pageText:=text)
         Dim incomplete As String = text.Replace(oldValue:=section, newValue:="Missing section",
                                                  comparisonType:=ComparisonType)
-        Assert.Throws(Of InvalidDataException)(testCode:=Sub() ValidateFlexSections(pageText:=incomplete))
+        Dim testCode As Action =
+            Sub()
+                ValidateFlexSections(pageText:=incomplete)
+            End Sub
+        Assert.Throws(Of InvalidDataException)(testCode)
     End Sub
 
     <Fact>
@@ -72,12 +76,16 @@ Public Class PdfInvalidInputTests
                                position:=New PdfPoint(x:=40, y:=700), font)
                 File.WriteAllBytes(path:=filePath, bytes:=builder.Build())
             End Using
-            Dim text As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=1)
+            Dim text As String = ExtractPdfPigLayoutText(filePath,
+                                                         startPageNumber:=0,
+                                                         endPageNumber:=1)
             Assert.False(condition:=String.IsNullOrWhiteSpace(value:=GetDeviceFamilyAndModel(pageText:=text).Model))
             Using patient As New TestPatientScope(modelNumber:="MMT-1884")
-                Assert.Throws(Of InvalidDataException)(testCode:=Sub()
-                                                                     Parse(record:=New PdfSettingsRecord(), pdfFilePath:=filePath)
-                                                                 End Sub)
+                Dim testCode As Action =
+                    Sub()
+                        Parse(record:=New PdfSettingsRecord(), pdfFilePath:=filePath)
+                    End Sub
+                Assert.Throws(Of InvalidDataException)(testCode)
             End Using
             AssertRejected(filePath)
         Finally

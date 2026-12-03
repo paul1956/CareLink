@@ -49,7 +49,11 @@ Public Class DateTimeExtensionsTests
 
     <Fact>
     Public Sub FromUnixTime_InvalidValue_ThrowsFormatException()
-        Assert.Throws(Of FormatException)(testCode:=Sub() FromUnixTime(value:="not-a-number"))
+        Dim testCode As Action =
+            Sub()
+                FromUnixTime(value:="not-a-number")
+            End Sub
+        Assert.Throws(Of FormatException)(testCode)
     End Sub
 
     <Theory>
@@ -285,8 +289,12 @@ Public Class DateTimeExtensionsTests
 
     <Fact>
     Public Sub TryParseDateStr_InvalidValue_ThrowsFormatException()
-        Dim exception As FormatException = Assert.Throws(Of FormatException)(
-            testCode:=Sub() TryParseDateStr(s:="not-a-date"))
+        Dim testCode As Action =
+            Sub()
+                TryParseDateStr(s:="not-a-date")
+            End Sub
+        Dim exception As FormatException =
+            Assert.Throws(Of FormatException)(testCode)
 
         Assert.Contains(expectedSubstring:="not-a-date",
                         actualString:=exception.Message)
