@@ -244,13 +244,13 @@ Public Class PumpSetupInstructionsDialog
             .AppendTextWithSymbol(text:=$"Menu>{"🔊"}>Sound & Vibration", symbol)
 
             If Me.Pdf.IsFlex Then
-                .AppendKeyValue(leftPanel:=False,
+                .AppendKeyValue(leftPanel:=True,
                                 title:="Lost Communication:",
                                 value:=$"{Me.Pdf.Utilities.LostCommunication}")
-                .AppendKeyValue(leftPanel:=False,
+                .AppendKeyValue(leftPanel:=True,
                                 title:="Pump Sound:",
                                 value:=Me.Pdf.Utilities.PumpSounds)
-                .AppendKeyValue(leftPanel:=False,
+                .AppendKeyValue(leftPanel:=True,
                                 title:="Vibration:",
                                 value:=Me.Pdf.Utilities.PumpVibrations)
             Else

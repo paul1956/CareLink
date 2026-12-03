@@ -3943,7 +3943,7 @@ Public Class Form1
                 Try
                     Dim fileNameWithPath As String = openFileDialog1.FileName
                     SetServerUpdateTimer(Start:=False)
-                    If File.Exists(fileNameWithPath) Then
+                    If File.Exists(path:=fileNameWithPath) Then
                         ExceptionHandlerDialog.ReportNameWithPath = fileNameWithPath
                         If ExceptionHandlerDialog.ShowDialog(owner:=Me) = DialogResult.OK Then
                             ExceptionHandlerDialog.ReportNameWithPath = EmptyString
@@ -4009,7 +4009,7 @@ Public Class Form1
     Private Sub MenuStartManuallyImportDeviceSettings_Click(sender As Object, e As EventArgs) _
         Handles MenuStartManuallyImportDeviceSettings.Click
 
-        Dim folder As String = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+        Dim folder As String = Environment.GetFolderPath(folder:=Environment.SpecialFolder.UserProfile)
         Dim initialDirectory As String = $"{folder}\Downloads\"
         Using openFileDialog1 As New System.Windows.Forms.OpenFileDialog With {
             .AddExtension = True,

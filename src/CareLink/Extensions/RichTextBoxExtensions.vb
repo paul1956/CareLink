@@ -15,9 +15,9 @@ Public Module RichTextBoxExtensions
 
     Public ReadOnly Property FixedWidthFont As New Font(familyName:="Consolas", emSize:=14, style:=FontStyle.Regular)
 
-    Public ReadOnly Property HeadingBoldFont As New Font(familyName:="Segoe UI", emSize:=16, style:=FontStyle.Bold)
+    Public ReadOnly Property HeadingBoldFont As New Font(familyName:="Segoe UI", emSize:=14, style:=FontStyle.Bold)
 
-    Public ReadOnly Property HeadingFont As New Font(familyName:="Segoe UI", emSize:=16, style:=FontStyle.Regular)
+    Public ReadOnly Property HeadingFont As New Font(familyName:="Segoe UI", emSize:=14, style:=FontStyle.Regular)
 
     ''' <summary>
     '''  Returns a string representation of the given text, centered within
