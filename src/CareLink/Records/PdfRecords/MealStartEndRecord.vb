@@ -18,7 +18,7 @@ Public Class MealStartEndRecord
     ''' </remarks>
     ''' <exception cref="ArgumentNullException">Thrown if the row is null.</exception>
     Public Sub New(r As StringTable.Row, key As String)
-        Me.InitializeFromRow(row:=r, key:=key)
+        Me.InitializeFromRow(row:=r, key)
     End Sub
 
     Public Property [End] As String = "Off"

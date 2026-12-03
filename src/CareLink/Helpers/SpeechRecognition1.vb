@@ -364,7 +364,7 @@ Friend Module SpeechSupport
 
             Form1.MenuOptionsSpeechRecognitionEnabled.Checked = True
         Catch ex As Exception
-            LogMessage(message:=ex.Message)
+            LogMessage(ex.Message)
             Stop
         End Try
 

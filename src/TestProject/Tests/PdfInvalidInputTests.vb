@@ -35,8 +35,9 @@ Public Class PdfInvalidInputTests
         RequirePdfFixture(filePath)
         Dim text As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=1)
         ValidateFlexSections(pageText:=text)
-        Dim incomplete As String = text.Replace(oldValue:=section, newValue:="Missing section",
-                                                 comparisonType:=ComparisonType)
+        Dim incomplete As String = text.Replace(oldValue:=section,
+                                                newValue:="Missing section",
+                                                ComparisonType)
         Dim testCode As Action =
             Sub()
                 ValidateFlexSections(pageText:=incomplete)

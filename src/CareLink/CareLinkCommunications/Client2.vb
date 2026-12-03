@@ -183,11 +183,10 @@ Friend Class Client2
             Dim retryDelayMs As Integer = 0
             Dim needRetry As Boolean
             Try
-                Using request As New HttpRequestMessage(method:=HttpMethod.Post,
-                                                        requestUri:=requestUri) With {
-                                                        .Content = New StringContent(content:=contentJson,
-                                                                                     encoding:=Encoding.UTF8,
-                                                                                     mediaType:="application/json")}
+                Using request As New HttpRequestMessage(method:=HttpMethod.Post, requestUri) With {
+                    .Content = New StringContent(content:=contentJson,
+                                                 encoding:=Encoding.UTF8,
+                                                 mediaType:="application/json")}
                     For Each header As KeyValuePair(Of String, String) In headers
                         request.Headers.TryAddWithoutValidation(name:=header.Key,
                                                                 header.Value)
@@ -274,7 +273,7 @@ Friend Class Client2
         End If
 
         Dim requestUri As String = $"{baseUrl}/links/patients"
-        Using request As New HttpRequestMessage(method:=HttpMethod.Get, requestUri:=requestUri)
+        Using request As New HttpRequestMessage(method:=HttpMethod.Get, requestUri)
 
             For Each header As KeyValuePair(Of String, String) In BuildHeaders(token_data)
                 request.Headers.TryAddWithoutValidation(name:=header.Key, header.Value)
@@ -351,7 +350,7 @@ Friend Class Client2
         End If
         headers(key:="Accept-Language") = "en-US"
 
-        Using request As New HttpRequestMessage(method:=HttpMethod.Get, requestUri:=requestUri)
+        Using request As New HttpRequestMessage(method:=HttpMethod.Get, requestUri)
             Dim item As New MediaTypeWithQualityHeaderValue(mediaType:="application/json")
             request.Headers.Accept.Add(item)
             For Each header As KeyValuePair(Of String, String) In headers.Sort
@@ -1058,7 +1057,7 @@ Friend Class Client2
                         WriteTokenFile(Me.TokenDataElement)
                         ' retry
                         data = Await Me.GetDataAsync(username:=GetUserName(),
-                                                     role:=role,
+                                                     role,
                                                      patientId:=EmptyString,
                                                      retryTransientErrors:=True)
                     End If

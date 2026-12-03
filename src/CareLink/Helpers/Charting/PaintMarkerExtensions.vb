@@ -142,7 +142,7 @@ Friend Module PaintMarkerExtensions
             Dim y2 As Single =
                 CSng(e.ChartGraphics.GetPositionFromAxis(ChartAreaName,
                                                          axis:=AxisName.Y2,
-                                                         axisValue:=axisValue))
+                                                         axisValue))
             chartRelativePosition.Height =
                 y2 - chartRelativePosition.Y
 

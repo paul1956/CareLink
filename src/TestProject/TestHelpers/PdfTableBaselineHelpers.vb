@@ -26,7 +26,7 @@ Friend Module PdfTableBaselineHelpers
             For Each row As List(Of String) In entry.Value
                 table.Add(r:=New StringTable.Row(columns:=row))
             Next
-            result.Add(key:=entry.Key, value:=table)
+            result.Add(entry.Key, value:=table)
         Next
         Return result
     End Function

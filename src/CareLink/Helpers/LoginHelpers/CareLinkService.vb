@@ -102,7 +102,7 @@ Public Class CareLinkService
                     pem.Contains(value:="-----END CERTIFICATE-----")) Then
                     Const message As String =
                         "One or more server certificates appear incomplete or truncated."
-                    Throw New Exception(message:=message)
+                    Throw New Exception(message)
                 End If
             Next
         End If

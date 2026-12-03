@@ -48,7 +48,7 @@ Public Class NotificationGridTests
                         owner.DeviceDpi.Should().Be(expected:=96, because:="the application currently supports 96 DPI")
 
                         Const because As String = "the test uses the supported fixed client size"
-                        owner.ClientSize.Should().Be(expected:=size, because:=because)
+                        owner.ClientSize.Should().Be(expected:=size, because)
                         owner.TabControlPage1.Visible = True
                         If visibleBeforeLoading Then
                             owner.TabControlPage1.SelectedTab = owner.TabPage11NotificationsCleared

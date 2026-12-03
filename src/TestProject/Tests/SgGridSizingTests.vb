@@ -169,7 +169,7 @@ Public Class SgGridSizingTests
                                              actual:=column.HeaderCell.InheritedStyle.WrapMode)
                                 Dim size As Size =
                                     TextRenderer.MeasureText(text:=column.HeaderText,
-                                                             font:=column.HeaderCell.InheritedStyle.Font)
+                                                             column.HeaderCell.InheritedStyle.Font)
                                 Dim requiredWidth As Integer = size.Width +
                                                                column.HeaderCell.InheritedStyle.Padding.Horizontal +
                                                                CInt(Math.Ceiling(a:=16.0 * dgv.DeviceDpi / 96.0))
@@ -358,8 +358,8 @@ Public Class SgGridSizingTests
                                          actual:=stateStyle.Alignment)
                             Assert.Equal(expected:="NO_ERROR_MESSAGE",
                                          actual:=dgv.Rows(index:=0).Cells(state.Index).FormattedValue)
-                            Assert.True(condition:=state.Width >= TextRenderer.MeasureText(
-                                text:="NO_ERROR_MESSAGE", font:=stateStyle.Font).Width)
+                            Assert.True(condition:=state.Width >= TextRenderer.MeasureText(text:="NO_ERROR_MESSAGE",
+                                                                                           stateStyle.Font).Width)
                             dgv.Rows(index:=0).DefaultCellStyle.WrapMode = DataGridViewTriState.NotSet
                             Assert.Equal(expected:=Fill,
                                          actual:=message.AutoSizeMode)

@@ -40,8 +40,7 @@ Public Class PdfPigGridExtractorTests
                                            value:=cell.Split(separator:=" "c, Options))
                     End Function
                 Dim expected As IEnumerable(Of String) =
-                    spire.Rows(index:=index + 1).Columns.Select(
-                    selector:=selector)
+                    spire.Rows(index:=index + 1).Columns.Select(selector)
                 Assert.Equal(expected,
                              actual:=merged.Rows(index).Columns)
             Next
@@ -86,9 +85,8 @@ Public Class PdfPigGridExtractorTests
                     Return String.Join(separator:=" ",
                                        value:=cell.Split(separator:=" "c, Options))
                 End Function
-            Assert.Equal(expected:=spireTotal.Rows(index:=0).Columns.Select(
-                selector:=selector),
-                actual:=total.Rows(index:=0).Columns)
+            Assert.Equal(expected:=spireTotal.Rows(index:=0).Columns.Select(selector),
+                         actual:=total.Rows(index:=0).Columns)
             Assert.Equal(expected:=spire.Rows.Count - 1,
                          actual:=merged.Rows.Count)
             For rowIndex As Integer = 0 To merged.Rows.Count - 1
@@ -175,7 +173,7 @@ Public Class PdfPigGridExtractorTests
                                            value:=cell.Split(separator:=" "c, Options))
                     End Function
                 Dim expected As IEnumerable(Of String) =
-                    spire.Rows(index:=index + 1).Columns.Select(selector:=selector)
+                    spire.Rows(index:=index + 1).Columns.Select(selector)
                 Assert.Equal(expected,
                              actual:=merged.Rows(index).Columns)
             Next
@@ -222,8 +220,7 @@ Public Class PdfPigGridExtractorTests
                                       Return String.Join(separator:=" ",
                                                          value:=cell.Split(separator:=" "c, Options))
                                   End Function)
-                    Assert.Equal(expected:=expected,
-                                 actual:=cells)
+                    Assert.Equal(expected, actual:=cells)
                 Next
             Next
         Next
@@ -259,7 +256,7 @@ Public Class PdfPigGridExtractorTests
 
                 Dim expected As IEnumerable(Of String) =
                     spire.Rows(index:=index + 1).Columns.Select(selector)
-                Assert.Equal(expected:=expected,
+                Assert.Equal(expected,
                              actual:=merged.Rows(index).Columns)
             Next
         Next
@@ -552,8 +549,7 @@ Public Class PdfPigGridExtractorTests
                              actual:=alert.RaiseLimit)
             End Sub
 
-        Assert.All(collection:=alerts.HighAlert,
-                   action:=action)
+        Assert.All(collection:=alerts.HighAlert, action)
     End Sub
 
 #Enable Warning CA1861 ' Avoid constant arrays as arguments

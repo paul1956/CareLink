@@ -107,7 +107,7 @@ Public Module LegacyPdfParser
             {"Basal 5", New NamedBasalRecord()}, {"Workday", New NamedBasalRecord()},
             {"Day Off", New NamedBasalRecord()}, {"Sick Day", New NamedBasalRecord()}}
         For Each pattern As KeyValuePair(Of String, Boolean) In basalPatterns
-            record.Basal.NamedBasal(key:=pattern.Key).Active = pattern.Value
+            record.Basal.NamedBasal(pattern.Key).Active = pattern.Value
         Next
 
         Dim presetTempKeyIndex As Integer = 0
@@ -131,7 +131,7 @@ Public Module LegacyPdfParser
                     Case itemKey.StartsWith(value:=NamedBasalHeader)
                         Dim tableNumber As Integer = PDFParserUtilities.ExtractIndex(itemKey)
                         Dim pattern As KeyValuePair(Of String, Boolean) = basalPatterns(index:=tableNumber - 1)
-                        record.Basal.NamedBasal(key:=pattern.Key).InitializeFromPdfTable(table, isActive:=pattern.Value)
+                        record.Basal.NamedBasal(pattern.Key).InitializeFromPdfTable(table, isActive:=pattern.Value)
 
                     Case itemKey.StartsWith(value:="24-Hour") AndAlso itemKey.EndsWith(value:="Total")
                         Continue For
@@ -204,7 +204,7 @@ Public Module LegacyPdfParser
                             Dim key As String = record.PresetBolus.Keys(index:=e.Index - 1)
                             ' Initialize preset bolus record via extension to centralize parsing logic
                             Dim pb As New PresetBolusRecord()
-                            pb.InitializeFromRow(row:=e.Value, key:=key)
+                            pb.InitializeFromRow(row:=e.Value, key)
                             record.PresetBolus(key) = pb
                         Next
 
@@ -226,7 +226,7 @@ Public Module LegacyPdfParser
                             Dim key As String = record.PresetTemp.Keys(index:=presetTempKeyIndex)
                             presetTempKeyIndex += 1
                             Dim pt As New PresetTempRecord()
-                            pt.InitializeFromRow(row:=e.Value, key:=key)
+                            pt.InitializeFromRow(row:=e.Value, key)
                             record.PresetTemp(key) = pt
                         Next
 
@@ -275,7 +275,7 @@ Public Module LegacyPdfParser
                             If e.IsFirst Then Continue For
                             Dim key As String = record.Reminders.MissedMealBolus.Keys(index:=e.Index - 1)
                             Dim ms As New MealStartEndRecord()
-                            ms.InitializeFromRow(row:=e.Value, key:=key)
+                            ms.InitializeFromRow(row:=e.Value, key)
                             record.Reminders.MissedMealBolus(key) = ms
                         Next
 
@@ -283,7 +283,7 @@ Public Module LegacyPdfParser
                         tableHeader = LowAlertsHeader
                         sTable = table.PdfTableToStringTable(tableHeader)
                         Dim la As New LowAlertsRecord()
-                        la.InitializeFromStringTable(sTable, listOfAllTextLines:=listOfAllTextLines)
+                        la.InitializeFromStringTable(sTable, listOfAllTextLines)
                         record.LowAlerts = la
 
                     Case itemKey.StartsWith(value:=SensorHeader)
@@ -300,7 +300,7 @@ Public Module LegacyPdfParser
                             If e.IsFirst Then Continue For
                             Dim key As String = record.Reminders.PersonalReminders.Keys(index:=e.Index - 1)
                             Dim pr As New PersonalRemindersRecord()
-                            pr.InitializeFromRow(row:=e.Value, key:=key)
+                            pr.InitializeFromRow(row:=e.Value, key)
                             record.Reminders.PersonalReminders(key) = pr
                         Next
 

@@ -444,7 +444,8 @@ Friend Module SummaryHelpers
             Const prefix As String = "AdditionalInfo:"
             For Each kvp As KeyValuePair(Of String, String) In jsonDictionary
                 If kvp.Key.StartsWithNoCase(value:=prefix) Then
-                    additionalInfo.Add(key:=kvp.Key.Substring(startIndex:=prefix.Length), value:=kvp.Value)
+                    additionalInfo.Add(key:=kvp.Key.Substring(startIndex:=prefix.Length),
+                                       kvp.Value)
                 End If
             Next
         End If

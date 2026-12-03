@@ -194,15 +194,15 @@ Public Class LoginDialog
                         g.DrawString(s:=itemText,
                                      font:=nameFont,
                                      brush:=foreBrush,
-                                     x:=x,
-                                     y:=y)
+                                     x,
+                                     y)
                         If Not String.IsNullOrEmpty(value:=flagText) Then
                             Dim nameSize As SizeF = g.MeasureString(text:=itemText, font:=nameFont)
-                            Dim nameWidth As Integer = CInt(Math.Ceiling(nameSize.Width))
+                            Dim nameWidth As Integer = CInt(Math.Ceiling(a:=nameSize.Width))
                             Dim flagX As Integer = x + nameWidth + 6
                             Dim img As Image = Nothing
                             If Not String.IsNullOrEmpty(value:=code) Then
-                                img = Me.TryGetFlagImage(code:=code)
+                                img = Me.TryGetFlagImage(code)
                             End If
                             If img IsNot Nothing Then
                                 ' Preserve source aspect ratio when drawing flags (flags may be 2:1 or square)
@@ -279,7 +279,7 @@ Public Class LoginDialog
                     ElseIf Not String.IsNullOrEmpty(value:=flagText) Then
                         Dim img2 As Image = Nothing
                         If Not String.IsNullOrEmpty(value:=code) Then
-                            img2 = Me.TryGetFlagImage(code:=code)
+                            img2 = Me.TryGetFlagImage(code)
                         End If
                         If img2 IsNot Nothing Then
                             ' Preserve source aspect ratio for standalone flag
@@ -668,7 +668,7 @@ Public Class LoginDialog
                        If(serverMapping.EqualsNoCase(b:="EU"),
                           ServerLocation.EU,
                           ServerLocation.CLINICAL))
-                Await Client2.GetLoginData(serverRegion:=serverRegion,
+                Await Client2.GetLoginData(serverRegion,
                                            userName:=s_userName,
                                            password:=s_password,
                                            tokenData:=ReadTokenDataFile())

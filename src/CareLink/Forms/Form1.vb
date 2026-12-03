@@ -2037,8 +2037,9 @@ Public Class Form1
             Handles DgvCareLinkUsers.CellPainting
 
         Dim dgv As DataGridView = DirectCast(sender, DataGridView)
-        dgv.PaintDarkUserGridCell(e, isDarkMode:=Application.IsDarkModeEnabled,
-                                  highContrast:=SystemInformation.HighContrast)
+        dgv.PaintDarkUserGridCell(e,
+                                  isDarkMode:=Application.IsDarkModeEnabled,
+                                  SystemInformation.HighContrast)
     End Sub
 
     ''' <summary>

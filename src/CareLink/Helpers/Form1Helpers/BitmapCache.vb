@@ -492,7 +492,7 @@ Public Module BitmapCache
                 For Each manifestFile As String In manifestFiles
                     Try
                         Dim manifest As IconBundleManifest = Nothing
-                        If IconBundleManifest.TryLoadFromFile(path:=manifestFile, manifest:=manifest) AndAlso
+                        If IconBundleManifest.TryLoadFromFile(path:=manifestFile, manifest) AndAlso
                            manifest IsNot Nothing AndAlso
                            Not String.IsNullOrEmpty(value:=manifest.extractedPath) AndAlso
                            manifest.files IsNot Nothing Then
@@ -539,7 +539,7 @@ Public Module BitmapCache
                     If File.Exists(path:=selectedPath) Then
                         Try
                             Dim buffer As Byte() = File.ReadAllBytes(path:=selectedPath)
-                            Dim bmpLoaded As Bitmap = LoadBitmapFromBytes(buffer:=buffer)
+                            Dim bmpLoaded As Bitmap = LoadBitmapFromBytes(buffer)
                             If bmpLoaded IsNot Nothing Then
                                 ' Normalize to drawable 32bpp and trim transparent borders before caching.
                                 Dim drawable As Bitmap = ToDrawableBitmap(src:=bmpLoaded)
@@ -560,7 +560,7 @@ Public Module BitmapCache
                                 End Try
 
                                 If trimmed IsNot Nothing Then
-                                    s_bitmaps(key:=key) = trimmed
+                                    s_bitmaps(key) = trimmed
                                     loaded = True
                                 End If
                             End If
@@ -574,7 +574,7 @@ Public Module BitmapCache
                            File.Exists(path:=pair.Value) Then
                             Try
                                 Dim buffer As Byte() = File.ReadAllBytes(path:=pair.Value)
-                                Dim bmpLoaded As Bitmap = LoadBitmapFromBytes(buffer:=buffer)
+                                Dim bmpLoaded As Bitmap = LoadBitmapFromBytes(buffer)
                                 If bmpLoaded IsNot Nothing Then
                                     Dim drawable As Bitmap = ToDrawableBitmap(src:=bmpLoaded)
                                     Try
@@ -594,7 +594,7 @@ Public Module BitmapCache
                                     End Try
 
                                     If trimmed IsNot Nothing Then
-                                        s_bitmaps(key:=key) = trimmed
+                                        s_bitmaps(key) = trimmed
                                         loaded = True
                                     End If
                                 End If
@@ -613,7 +613,7 @@ Public Module BitmapCache
                 If File.Exists(path:=fallbackPath) Then
                     Try
                         Dim buffer As Byte() = File.ReadAllBytes(path:=fallbackPath)
-                        Dim bmpLoaded As Bitmap = LoadBitmapFromBytes(buffer:=buffer)
+                        Dim bmpLoaded As Bitmap = LoadBitmapFromBytes(buffer)
                         If bmpLoaded IsNot Nothing Then
                             Dim drawable As Bitmap = ToDrawableBitmap(src:=bmpLoaded)
                             Try
@@ -633,7 +633,7 @@ Public Module BitmapCache
                             End Try
 
                             If trimmed IsNot Nothing Then
-                                s_bitmaps(key:=key) = trimmed
+                                s_bitmaps(key) = trimmed
                             End If
                         End If
                     Catch

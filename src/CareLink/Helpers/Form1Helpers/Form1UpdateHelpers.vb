@@ -360,7 +360,7 @@ Friend Module Form1UpdateHelpers
                                         Stop
                                     Case JsonValueKind.String
                                         Dim item As New SummaryRecord(
-                                            recordNumber:=recordNumber,
+                                            recordNumber,
                                             kvp.Key,
                                             value:=kvp.Value.ToString(),
                                             message:="")
@@ -370,7 +370,7 @@ Friend Module Form1UpdateHelpers
                                          JsonValueKind.True,
                                          JsonValueKind.False
                                         Dim item As New SummaryRecord(
-                                            recordNumber:=recordNumber,
+                                            recordNumber,
                                             kvp.Key,
                                             value:=kvp.Value.ToString(),
                                             message:="")
@@ -417,8 +417,8 @@ Friend Module Form1UpdateHelpers
         End If
 
         listOfSummaryRecords.Add(
-            item:=New SummaryRecord(recordNumber:=recordNumber,
-                                    key:=key,
+            item:=New SummaryRecord(recordNumber,
+                                    key,
                                     value:="",
                                     message:=""))
         Return
@@ -622,7 +622,7 @@ Friend Module Form1UpdateHelpers
                     HandleComplexItems(kvp,
                                        recordNumber,
                                        key:="medicalDeviceInformation",
-                                       listOfSummaryRecords:=ListOfSummaryRecords,
+                                       ListOfSummaryRecords,
                                        isTitle:=False)
                     Dim deviceSerialNumber As String = PatientData.MedicalDeviceInformation.DeviceSerialNumber
                     mainForm.SerialNumberButton.Text = $"{deviceSerialNumber} Details..."
@@ -642,7 +642,7 @@ Friend Module Form1UpdateHelpers
                     HandleComplexItems(kvp,
                                        recordNumber,
                                        key:="cgmInfo",
-                                       listOfSummaryRecords:=ListOfSummaryRecords,
+                                       ListOfSummaryRecords,
                                        isTitle:=False)
 
                 Case ServerDataEnum.calFreeSensor

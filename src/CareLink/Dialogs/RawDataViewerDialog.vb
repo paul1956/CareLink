@@ -263,9 +263,11 @@ Public Class RawDataViewerDialog
 
             For index As Integer = 0 To Math.Min(previousArray.Count, currentArray.Count) - 1
                 If Not previousMatched.Contains(item:=index) AndAlso Not currentMatched.Contains(item:=index) Then
-                    RemoveMatchingArrayValues(previous:=previousArray(index), current:=currentArray(index),
+                    RemoveMatchingArrayValues(previous:=previousArray(index),
+                                              current:=currentArray(index),
                                               path:=$"{path}[{index.ToString(Provider)}]",
-                                              previousValues:=previousValues, currentValues:=currentValues)
+                                              previousValues,
+                                              currentValues)
                 End If
             Next
         End If

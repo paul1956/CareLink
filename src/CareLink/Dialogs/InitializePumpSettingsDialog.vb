@@ -148,7 +148,7 @@ Public Class InitializePumpSettingsDialog
         Next
         Dim delta As Integer = needed - dgv.Width
         If delta > 0 Then
-            Me.ClientSize = New Size(width:=Me.ClientSize.Width + delta, height:=Me.ClientSize.Height)
+            Me.ClientSize = New Size(width:=Me.ClientSize.Width + delta, Me.ClientSize.Height)
             dgv.Width += delta
         End If
     End Sub
@@ -262,7 +262,7 @@ Public Class InitializePumpSettingsDialog
         Dim dgv As DataGridView = DirectCast(sender, DataGridView)
         dgv.PaintDarkUserGridCell(e,
                                   isDarkMode:=Application.IsDarkModeEnabled,
-                                  highContrast:=SystemInformation.HighContrast)
+                                  SystemInformation.HighContrast)
     End Sub
 
     Private Sub InitializeDataGridView_Enter(sender As Object, e As EventArgs) Handles InitializeDataGridView.Enter
@@ -458,8 +458,8 @@ Public Class InitializePumpSettingsDialog
         Me.InitializeDataGridView.ConfigureContentColumnSizing()
         For Each buttonColumn As DataGridViewButtonColumn In {Me.ColumnDeleteRow, Me.ColumnSave}
             Dim textWidth As Integer =
-                TextRenderer.MeasureText(text:=buttonColumn.Text,
-                                         font:=Me.InitializeDataGridView.DefaultCellStyle.Font).Width
+                TextRenderer.MeasureText(buttonColumn.Text,
+                                         Me.InitializeDataGridView.DefaultCellStyle.Font).Width
             buttonColumn.MinimumWidth = textWidth + CInt(Math.Ceiling(a:=24.0 * Me.DeviceDpi / 96.0))
         Next
         Me.FitDialogToGridColumns()
@@ -597,9 +597,9 @@ Public Class InitializePumpSettingsDialog
             e.Graphics.FillRectangle(brush, rect:=e.Bounds)
         End Using
         TextRenderer.DrawText(dc:=e.Graphics,
-                              text:=comboBox.GetItemText(item:=comboBox.Items(index:=e.Index)),
-                              font:=comboBox.Font,
-                              bounds:=e.Bounds,
+                              text:=comboBox.GetItemText(item:=comboBox.Items(e.Index)),
+                              comboBox.Font,
+                              e.Bounds,
                               foreColor:=fore,
                               flags:=TextFormatFlags.Left Or
                                      TextFormatFlags.VerticalCenter Or

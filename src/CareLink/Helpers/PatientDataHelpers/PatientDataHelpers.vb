@@ -18,7 +18,7 @@ Public Module PatientDataHelpers
             Dim jsonObject As JsonObject = DirectCast(node, JsonObject)
             For Each entry As KeyValuePair(Of String, JsonNode) In jsonObject.ToArray()
                 Dim replacement As String = Nothing
-                If s_keyDictionary.TryGetValue(key:=entry.Key, value:=replacement) Then
+                If s_keyDictionary.TryGetValue(entry.Key, value:=replacement) Then
                     jsonObject(propertyName:=entry.Key) = JsonValue.Create(value:=replacement)
                 Else
                     CleanPatientNode(node:=entry.Value)

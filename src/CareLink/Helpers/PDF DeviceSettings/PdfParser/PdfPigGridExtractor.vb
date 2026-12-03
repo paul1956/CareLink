@@ -16,7 +16,7 @@ Friend Module PdfPigGridExtractor
             Function(item As Word)
                 Return item.BoundingBox.Bottom
             End Function
-        For Each word As Word In words.OrderByDescending(keySelector:=keySelector)
+        For Each word As Word In words.OrderByDescending(keySelector)
             If lines.Count = 0 OrElse baseline - word.BoundingBox.Bottom > 3.0 Then
                 lines.Add(item:=New List(Of Word)())
                 baseline = word.BoundingBox.Bottom

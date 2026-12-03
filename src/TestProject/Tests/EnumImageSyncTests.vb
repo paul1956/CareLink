@@ -68,14 +68,16 @@ Public Class EnumImageSyncTests
                 For Each mf As String In strings
                     Try
                         Dim manifest As IconBundleManifest = Nothing
-                        Dim loaded As Boolean = IconBundleManifest.TryLoadFromFile(path:=mf, manifest:=manifest)
+                        Dim loaded As Boolean = IconBundleManifest.TryLoadFromFile(path:=mf, manifest)
                         If Not loaded OrElse manifest Is Nothing Then
                             Continue For
                         End If
 
                         If manifest.files IsNot Nothing Then
                             For Each rel As String In manifest.files
-                                If String.IsNullOrEmpty(rel) Then Continue For
+                                If String.IsNullOrEmpty(value:=rel) Then
+                                    Continue For
+                                End If
                                 Dim nameOnly As String =
                                     Path.GetFileNameWithoutExtension(path:=rel).ToLower()
                                 bundleFiles.Add(item:=nameOnly)

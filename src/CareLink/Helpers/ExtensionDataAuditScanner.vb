@@ -44,7 +44,7 @@ Public NotInheritable Class ExtensionDataAuditScanner
         Dim extensionData As Object = ResolveExtensionData(target)
         If extensionData Is Nothing Then
             line = $"[audit] No [JsonExtensionData] dictionary found on type {target.GetType().FullName}."
-            report.AppendLine(line:=line)
+            report.AppendLine(line)
             Return report
         End If
 
@@ -63,7 +63,9 @@ Public NotInheritable Class ExtensionDataAuditScanner
 
         For Each pair As KeyValuePair(Of String, JsonElement) In entries
             ' Root path is the property name as it appeared in the JSON.
-            FlattenElement(path:=pair.Key, element:=pair.Value, report:=report)
+            FlattenElement(path:=pair.Key,
+                           element:=pair.Value,
+                           report)
         Next
 
         line = $"[audit] Scan complete. {report.Fields.Count} non-null field(s) recorded."
@@ -95,7 +97,9 @@ Public NotInheritable Class ExtensionDataAuditScanner
                 ' a dotted path so the audit log stays flat and traceable.
                 For Each prop As JsonProperty In element.EnumerateObject()
                     Dim childPath As String = $"{path}.{prop.Name}"
-                    FlattenElement(path:=childPath, element:=prop.Value, report:=report)
+                    FlattenElement(path:=childPath,
+                                   element:=prop.Value,
+                                   report)
                 Next
 
             Case JsonValueKind.Array
@@ -103,7 +107,9 @@ Public NotInheritable Class ExtensionDataAuditScanner
                 Dim index As Integer = 0
                 For Each item As JsonElement In element.EnumerateArray()
                     Dim childPath As String = $"{path}[{index}]"
-                    FlattenElement(path:=childPath, element:=item, report:=report)
+                    FlattenElement(path:=childPath,
+                                   element:=item,
+                                   report)
                     index += 1
                 Next
 

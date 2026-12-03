@@ -502,7 +502,7 @@ Friend Module LoginHelpers
                 End If
             End If
             If currentUserUpdateNeeded OrElse forceUI Then
-                Using f As New InitializePumpSettingsDialog(CurrentUserRecord:=CurrentUser, newUser:=newUser)
+                Using f As New InitializePumpSettingsDialog(CurrentUserRecord:=CurrentUser, newUser)
                     Dim result As DialogResult = f.ShowDialog(owner:=My.Forms.Form1)
                     If result = DialogResult.OK Then
                         currentUserUpdateNeeded =

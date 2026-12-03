@@ -26,18 +26,28 @@ Public Class PdfPigLegacyIntegrationTests
         RequirePdfFixture(filePath)
         Dim expectedTables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         Dim pigTables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(filePath)
-        Dim expectedKeys As IEnumerable(Of String) = expectedTables.Keys.Where(
-            predicate:=Function(key As String) key <> "Basal").OrderBy(keySelector:=Function(key As String) key)
+        Dim predicate As Func(Of String, Boolean) =
+            Function(key As String) As Boolean
+                Return key <> "Basal"
+            End Function
+
+        Dim keySelector As Func(Of String, String) =
+                Function(key As String)
+                    Return key
+                End Function
+        Dim expectedKeys As IEnumerable(Of String) =
+            expectedTables.Keys.Where(predicate).OrderBy(keySelector)
         Assert.Equal(expected:=expectedKeys,
-                     actual:=pigTables.Keys.OrderBy(keySelector:=Function(key As String) key))
+                     actual:=pigTables.Keys.OrderBy(keySelector))
+
         For Each entry As KeyValuePair(Of String, StringTable) In pigTables
-            Dim reference As StringTable = expectedTables(key:=entry.Key)
+            Dim reference As StringTable = expectedTables(entry.Key)
             Assert.Equal(expected:=reference.Rows.Count,
                          actual:=entry.Value.Rows.Count)
             For index As Integer = 0 To reference.Rows.Count - 1
                 Dim expectedCells As IEnumerable(Of String) = reference.Rows(index).Columns.Select(
                     selector:=Function(cell As String) String.Join(separator:=" ",
-                                                                    value:=cell.Split(separator:=" "c, Options)))
+                                                                   value:=cell.Split(separator:=" "c, Options)))
                 Assert.Equal(expected:=expectedCells,
                              actual:=entry.Value.Rows(index).Columns)
             Next

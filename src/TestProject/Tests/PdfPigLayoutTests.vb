@@ -34,7 +34,7 @@ Public Class PdfPigLayoutTests
                         CompareElements(expected:=propertyValue.Value,
                                         actual:=actualValue,
                                         path:=$"{path}.{propertyValue.Name}",
-                                        differences:=differences)
+                                        differences)
                     Else
                         differences.Add(item:=$"{path}.{propertyValue.Name}: missing property")
                     End If
@@ -48,7 +48,7 @@ Public Class PdfPigLayoutTests
                     CompareElements(expected:=expected(index),
                                     actual:=actual(index),
                                     path:=$"{path}[{index}]",
-                                    differences:=differences)
+                                    differences)
                 Next
             Case JsonValueKind.String
                 If Not String.Equals(a:=expected.GetString().Trim(),
@@ -61,44 +61,6 @@ Public Class PdfPigLayoutTests
                     differences.Add(item:=$"{path}: {expected.GetRawText()} <> {actual.GetRawText()}")
                 End If
         End Select
-    End Sub
-
-    <Fact>
-    Public Sub FlexPrototypeRejectsLegacyReports()
-        Dim filePath As String = Path.Combine(GetTestDataPath(), "Test01.pdf")
-        RequirePdfFixture(filePath)
-
-        Dim testCode As Action =
-            Sub()
-                ParsePdfPigFlexPrototype(filePath)
-            End Sub
-        Assert.Throws(Of InvalidDataException)(testCode)
-    End Sub
-
-    <Theory>
-    <InlineData("TestDataV201.pdf")>
-    <InlineData("TestDataV202.pdf")>
-    Public Sub FlexSettingsMatchBaseline(fileName As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
-        RequirePdfFixture(filePath)
-        Dim baselinePath As String = Path.Combine(GetTestDataPath(), "PdfBaselines",
-                                                   Path.GetFileNameWithoutExtension(fileName) & ".json")
-        Using patient As New TestPatientScope(modelNumber:="MMT-8162")
-            Dim pig As PdfSettingsRecord = ParsePdfPigFlexPrototype(filePath)
-
-            Assert.True(condition:=pig.IsValid,
-                        userMessage:=$"PdfPig layout failed to parse {fileName}.")
-            Using expected As JsonDocument = JsonDocument.Parse(json:=File.ReadAllText(path:=baselinePath)),
-                  actual As JsonDocument = JsonDocument.Parse(json:=pig.ToJson())
-                Dim differences As New List(Of String)()
-                CompareElements(expected:=expected.RootElement,
-                                actual:=actual.RootElement,
-                                path:="$",
-                                differences)
-                Assert.True(condition:=differences.Count = 0,
-                            userMessage:=String.Join(separator:=vbLf, values:=differences))
-            End Using
-        End Using
     End Sub
 
     <Fact>

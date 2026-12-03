@@ -8,7 +8,7 @@ Public Class PresetTempRecord
     End Sub
 
     Public Sub New(r As StringTable.Row, key As String)
-        Me.InitializeFromRow(row:=r, key:=key)
+        Me.InitializeFromRow(row:=r, key)
     End Sub
 
     Public Property Duration As TimeSpan

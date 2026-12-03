@@ -269,7 +269,9 @@ Friend Module PdfPigAlertGridDetector
     ''' <param name="index">The zero-based position of the basal grid in reading order.</param>
     ''' <param name="includeHeader">Whether to include the combined logical header cells.</param>
     ''' <returns>Physical data cells, including empty cells.</returns>
-    Friend Function DetectBasalScheduleGrid(filePath As String, pageNumber As Integer, index As Integer,
+    Friend Function DetectBasalScheduleGrid(filePath As String,
+                                            pageNumber As Integer,
+                                            index As Integer,
                                             Optional includeHeader As Boolean = False) As StringTable
         ArgumentOutOfRangeException.ThrowIfNegative(value:=pageNumber)
         ArgumentOutOfRangeException.ThrowIfGreaterThan(value:=pageNumber, other:=1)

@@ -32,9 +32,9 @@ Public Class PdfPigTextExtractorTests
         RequirePdfFixture(filePath)
 
         Dim pigText As String =
-            ExtractPdfPigContentOrderText(path:=filePath,
-                                          startPageNumber:=0,
-                                          endPageNumber:=1)
+            ExtractPdfPigLayoutText(filePath,
+                                    startPageNumber:=0,
+                                    endPageNumber:=1)
         Assert.Contains(expectedSubstring:=reportName,
                         actualString:=pigText)
         Assert.Contains(expectedSubstring:="Device Settings (1 of 2)",
@@ -54,21 +54,21 @@ Public Class PdfPigTextExtractorTests
                                              $"{Guid.NewGuid():N}.pdf")
 
         Assert.Throws(Of ArgumentException)(
-            testCode:=Sub() ExtractPdfPigContentOrderText(path:=" ",
-                                                          startPageNumber:=0,
-                                                          endPageNumber:=0))
+            testCode:=Sub() ExtractPdfPigLayoutText(filePath:=" ",
+                                                   startPageNumber:=0,
+                                                   endPageNumber:=0))
         Assert.Throws(Of ArgumentOutOfRangeException)(
-            testCode:=Sub() ExtractPdfPigContentOrderText(path:=missing,
-                                                          startPageNumber:=-1,
-                                                          endPageNumber:=0))
+            testCode:=Sub() ExtractPdfPigLayoutText(filePath:=missing,
+                                                   startPageNumber:=-1,
+                                                   endPageNumber:=0))
         Assert.Throws(Of ArgumentOutOfRangeException)(
-            testCode:=Sub() ExtractPdfPigContentOrderText(path:=missing,
-                                                          startPageNumber:=1,
-                                                          endPageNumber:=0))
+            testCode:=Sub() ExtractPdfPigLayoutText(filePath:=missing,
+                                                   startPageNumber:=1,
+                                                   endPageNumber:=0))
         Assert.Throws(Of FileNotFoundException)(
-            testCode:=Sub() ExtractPdfPigContentOrderText(path:=missing,
-                                                          startPageNumber:=0,
-                                                          endPageNumber:=0))
+            testCode:=Sub() ExtractPdfPigLayoutText(filePath:=missing,
+                                                   startPageNumber:=0,
+                                                   endPageNumber:=0))
     End Sub
 
     <Fact>
@@ -92,15 +92,15 @@ Public Class PdfPigTextExtractorTests
                 File.WriteAllBytes(path, bytes:=builder.Build())
             End Using
 
-            Dim first As String = ExtractPdfPigContentOrderText(path,
-                                                                startPageNumber:=0,
-                                                                endPageNumber:=0)
-            Dim second As String = ExtractPdfPigContentOrderText(path,
-                                                                 startPageNumber:=1,
-                                                                 endPageNumber:=1)
-            Dim both As String = ExtractPdfPigContentOrderText(path,
-                                                               startPageNumber:=0,
-                                                               endPageNumber:=1)
+            Dim first As String = ExtractPdfPigLayoutText(filePath:=path,
+                                                          startPageNumber:=0,
+                                                          endPageNumber:=0)
+            Dim second As String = ExtractPdfPigLayoutText(filePath:=path,
+                                                           startPageNumber:=1,
+                                                           endPageNumber:=1)
+            Dim both As String = ExtractPdfPigLayoutText(filePath:=path,
+                                                         startPageNumber:=0,
+                                                         endPageNumber:=1)
             Assert.Contains(expectedSubstring:="First page",
                             actualString:=first)
             Assert.DoesNotContain(expectedSubstring:="Second page",
@@ -113,9 +113,9 @@ Public Class PdfPigTextExtractorTests
                          actual:=both)
             Dim testCode As Action =
                 Sub()
-                    ExtractPdfPigContentOrderText(path,
-                                                  startPageNumber:=0,
-                                                  endPageNumber:=2)
+                    ExtractPdfPigLayoutText(filePath:=path,
+                                            startPageNumber:=0,
+                                            endPageNumber:=2)
                 End Sub
             Assert.Throws(Of ArgumentOutOfRangeException)(testCode)
         Finally

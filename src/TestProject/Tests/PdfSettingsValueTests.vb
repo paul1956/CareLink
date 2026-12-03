@@ -87,7 +87,7 @@ Public Class PdfSettingsValueTests
                 Return pattern.Active AndAlso pattern.IsValid
             End Function
         Assert.Contains(collection:=record.Basal.NamedBasal.Values,
-                        filter:=filter)
+                        filter)
     End Sub
 
     <Theory>

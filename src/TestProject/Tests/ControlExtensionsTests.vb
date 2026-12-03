@@ -470,7 +470,7 @@ Public Class ControlExtensionsTests
             Dim clip As New Rectangle(x:=40, y:=5, width:=40, height:=30)
             Dim advancedBorderStyle As New DataGridViewAdvancedBorderStyle()
             Dim args As New DataGridViewCellPaintingEventArgs(dataGridView:=dgv,
-                                                              graphics:=graphics,
+                                                              graphics,
                                                               clipBounds:=clip,
                                                               cellBounds:=bounds,
                                                               rowIndex:=0,
@@ -512,7 +512,7 @@ Public Class ControlExtensionsTests
             cell.Enabled = enabled
             Dim bounds As New Rectangle(x:=0, y:=0, width:=100, height:=30)
             Dim args As New DataGridViewCellPaintingEventArgs(dataGridView:=dgv,
-                                                              graphics:=graphics,
+                                                              graphics,
                                                               clipBounds:=bounds,
                                                               cellBounds:=bounds,
                                                               rowIndex:=0,
@@ -555,7 +555,7 @@ Public Class ControlExtensionsTests
                 dgv.Rows(index:=0).Cells(index:=0).InheritedStyle
             Dim advancedBorderStyle As New DataGridViewAdvancedBorderStyle()
             Dim args As New DataGridViewCellPaintingEventArgs(dataGridView:=dgv,
-                                                              graphics:=graphics,
+                                                              graphics,
                                                               clipBounds:=bounds,
                                                               cellBounds:=bounds,
                                                               rowIndex:=0,
@@ -589,7 +589,7 @@ Public Class ControlExtensionsTests
             Dim bounds As New Rectangle(x:=0, y:=0, width:=40, height:=40)
             Dim advancedBorderStyle As New DataGridViewAdvancedBorderStyle()
             Dim args As New DataGridViewCellPaintingEventArgs(dataGridView:=dgv,
-                                                              graphics:=graphics,
+                                                              graphics,
                                                               clipBounds:=bounds,
                                                               cellBounds:=bounds,
                                                               rowIndex:=0,

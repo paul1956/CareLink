@@ -83,7 +83,7 @@ Public Module FileHelpers
     End Function
 
     Friend Function GetTestDataFile(fileName As String, <CallerFilePath> Optional path As String = "") As String
-        Dim dataPath As String = GetTestDataPath(path:=path)
+        Dim dataPath As String = GetTestDataPath(path)
         Return If(String.IsNullOrEmpty(value:=dataPath),
                   String.Empty,
                   IO.Path.Combine(dataPath, fileName))

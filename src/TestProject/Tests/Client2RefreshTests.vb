@@ -83,8 +83,8 @@ Public Class Client2RefreshTests
         ' Act
         Dim result As JsonElement =
             Await client.DoRefreshAsync(client.Config,
-                tokenElement:=originalTokenElement,
-                httpClient:=httpClient)
+                                        tokenElement:=originalTokenElement,
+                                        httpClient)
 
         ' Assert
         Dim resultDict As Dictionary(Of String, JsonElement) = Nothing
