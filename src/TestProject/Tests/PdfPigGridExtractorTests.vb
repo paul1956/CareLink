@@ -34,13 +34,8 @@ Public Class PdfPigGridExtractorTests
             Assert.Equal(expected:=spire.Rows.Count - 1,
                          actual:=merged.Rows.Count)
             For index As Integer = 0 To merged.Rows.Count - 1
-                Dim selector As Func(Of String, String) =
-                    Function(cell As String)
-                        Return String.Join(separator:=" ",
-                                           value:=cell.Split(separator:=" "c, Options))
-                    End Function
                 Dim expected As IEnumerable(Of String) =
-                    spire.Rows(index:=index + 1).Columns.Select(selector)
+                    spire.Rows(index:=index + 1).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
                 Assert.Equal(expected,
                              actual:=merged.Rows(index).Columns)
             Next
@@ -80,24 +75,13 @@ Public Class PdfPigGridExtractorTests
             Dim spireTotal As StringTable = tables(key:=$"24 Hour Total({tableIndex + 1})").
                 PdfTableToStringTable(tableHeader:="24-Hour")
             Assert.Single(collection:=total.Rows)
-            Dim selector As Func(Of String, String) =
-                Function(cell As String)
-                    Return String.Join(separator:=" ",
-                                       value:=cell.Split(separator:=" "c, Options))
-                End Function
-            Assert.Equal(expected:=spireTotal.Rows(index:=0).Columns.Select(selector),
+            Assert.Equal(expected:=spireTotal.Rows(index:=0).Columns.Select(selector:=AddressOf NormalizeBaselineCell),
                          actual:=total.Rows(index:=0).Columns)
             Assert.Equal(expected:=spire.Rows.Count - 1,
                          actual:=merged.Rows.Count)
             For rowIndex As Integer = 0 To merged.Rows.Count - 1
-                Dim selector1 As Func(Of String, String) =
-                    Function(cell As String)
-                        Return String.Join(separator:=" ",
-                                           value:=cell.Split(separator:=" "c, Options))
-                    End Function
                 Dim expected As IEnumerable(Of String) =
-                    spire.Rows(index:=rowIndex + 1).Columns.Select(selector:=selector1)
-
+                    spire.Rows(index:=rowIndex + 1).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
                 Assert.Equal(expected,
                              actual:=merged.Rows(index:=rowIndex).Columns)
             Next
@@ -115,19 +99,19 @@ Public Class PdfPigGridExtractorTests
             Assert.Equal(expected:=expectedRecord.IsValid,
                          actual:=actualRecord.IsValid)
 
-            Dim selector2 As Func(Of BasalRateRecord, TimeOnly) =
+            Dim selector As Func(Of BasalRateRecord, TimeOnly) =
                 Function(rate As BasalRateRecord)
                     Return rate.Time
                 End Function
-            Assert.Equal(expected:=expectedRecord.BasalRates.Select(selector:=selector2),
-                         actual:=actualRecord.BasalRates.Select(selector:=selector2))
+            Assert.Equal(expected:=expectedRecord.BasalRates.Select(selector),
+                         actual:=actualRecord.BasalRates.Select(selector))
 
-            Dim selector3 As Func(Of BasalRateRecord, Double) =
+            Dim selector1 As Func(Of BasalRateRecord, Double) =
                 Function(rate As BasalRateRecord)
                     Return rate.UnitsPerHr
                 End Function
-            Assert.Equal(expected:=expectedRecord.BasalRates.Select(selector:=selector3),
-                         actual:=actualRecord.BasalRates.Select(selector:=selector3))
+            Assert.Equal(expected:=expectedRecord.BasalRates.Select(selector:=selector1),
+                         actual:=actualRecord.BasalRates.Select(selector:=selector1))
         Next
         Dim testCode As Action
         testCode = Sub()
@@ -167,13 +151,8 @@ Public Class PdfPigGridExtractorTests
             Assert.Equal(expected:=spire.Rows.Count - 1,
                          actual:=merged.Rows.Count)
             For index As Integer = 0 To merged.Rows.Count - 1
-                Dim selector As Func(Of String, String) =
-                    Function(cell As String)
-                        Return String.Join(separator:=" ",
-                                           value:=cell.Split(separator:=" "c, Options))
-                    End Function
                 Dim expected As IEnumerable(Of String) =
-                    spire.Rows(index:=index + 1).Columns.Select(selector)
+                    spire.Rows(index:=index + 1).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
                 Assert.Equal(expected,
                              actual:=merged.Rows(index).Columns)
             Next
@@ -215,12 +194,11 @@ Public Class PdfPigGridExtractorTests
                              actual:=merged.Rows.Count)
                 For rowIndex As Integer = 0 To merged.Rows.Count - 1
                     Dim cells As List(Of String) = merged.Rows(index:=rowIndex).Columns
-                    Dim expected As IEnumerable(Of String) = spire.Rows(index:=rowIndex + 1).Columns.Select(
-                        selector:=Function(cell As String)
-                                      Return String.Join(separator:=" ",
-                                                         value:=cell.Split(separator:=" "c, Options))
-                                  End Function)
-                    Assert.Equal(expected, actual:=cells)
+
+                    Dim expected As IEnumerable(Of String) =
+                        spire.Rows(index:=rowIndex + 1).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
+                    Assert.Equal(expected,
+                                 actual:=cells)
                 Next
             Next
         Next
@@ -248,14 +226,8 @@ Public Class PdfPigGridExtractorTests
             Assert.Equal(expected:=spire.Rows.Count - 1,
                          actual:=merged.Rows.Count)
             For index As Integer = 0 To merged.Rows.Count - 1
-                Dim selector As Func(Of String, String) =
-                    Function(cell As String)
-                        Return String.Join(separator:=" ",
-                                           value:=cell.Split(separator:=" "c, Options))
-                    End Function
-
                 Dim expected As IEnumerable(Of String) =
-                    spire.Rows(index:=index + 1).Columns.Select(selector)
+                    spire.Rows(index:=index + 1).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
                 Assert.Equal(expected,
                              actual:=merged.Rows(index).Columns)
             Next
@@ -284,9 +256,8 @@ Public Class PdfPigGridExtractorTests
             Assert.Equal(expected:=expected.Rows.Count,
                          actual:=actual.Rows.Count)
             For index As Integer = 0 To expected.Rows.Count - 1
-                Dim cells As IEnumerable(Of String) = expected.Rows(index).Columns.Select(
-                    selector:=Function(cell As String) String.Join(separator:=" ",
-                                                                    value:=cell.Split(separator:=" "c, Options)))
+                Dim cells As IEnumerable(Of String) =
+                    expected.Rows(index).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
                 Assert.Equal(expected:=cells,
                              actual:=actual.Rows(index).Columns)
             Next
@@ -298,9 +269,8 @@ Public Class PdfPigGridExtractorTests
             Assert.Equal(expected:=expected.Rows.Count,
                          actual:=actual.Rows.Count)
             For index As Integer = 0 To expected.Rows.Count - 1
-                Dim cells As IEnumerable(Of String) = expected.Rows(index).Columns.Select(
-                    selector:=Function(cell As String) String.Join(separator:=" ",
-                                                                    value:=cell.Split(separator:=" "c, Options)))
+                Dim cells As IEnumerable(Of String) =
+                    expected.Rows(index).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
                 Assert.Equal(expected:=cells,
                              actual:=actual.Rows(index).Columns)
             Next
@@ -514,9 +484,8 @@ Public Class PdfPigGridExtractorTests
                     row(index:=2),
                     row(index:=3),
                     row(index:=4)}
-            Dim expected As IEnumerable(Of String) = spire.Rows(index:=index + 1).Columns.Select(
-                selector:=Function(cell As String) String.Join(separator:=" ",
-                                                               value:=cell.Split(separator:=" "c, Options)))
+            Dim expected As IEnumerable(Of String) =
+                spire.Rows(index:=index + 1).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
             Assert.Equal(expected,
                          actual:=merged)
             reconstructed.Add(r:=New StringTable.Row(columns:=merged.ToList()))

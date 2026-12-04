@@ -482,9 +482,7 @@ Public Module JsonExtensions
         End Try
 
         Dim keySelector As Func(Of KeyValuePair(Of String, JsonElement), String) =
-                Function(kvp As KeyValuePair(Of String, JsonElement)) As String
-                    Return kvp.Key
-                End Function
+            AddressOf DictionaryKey(Of String, JsonElement)
 
         Dim elementSelector As Func(Of KeyValuePair(Of String, JsonElement), String) =
                 Function(kvp As KeyValuePair(Of String, JsonElement)) As String

@@ -61,6 +61,29 @@ Friend Module DgvDataTableHelpers
     Friend Delegate Sub attachHandlers(dgv As DataGridView)
 
     Private ReadOnly Property Separator As Char() = New Char() {" "c}
+    Private ReadOnly s_sgSizingStates As New ConditionalWeakTable(Of DataGridView, SgSizingState)()
+
+    Private NotInheritable Class SgSizingState
+        Friend _columns As DataGridViewColumn() = Array.Empty(Of DataGridViewColumn)()
+    End Class
+
+    Private Sub SgSizing_DataBindingComplete(sender As Object, e As DataGridViewBindingCompleteEventArgs)
+        Dim dgv As DataGridView = DirectCast(sender, DataGridView)
+        If dgv.DataSource Is Nothing OrElse dgv.Columns.Count = 0 Then
+            Return
+        End If
+
+        ' A new binding context can recreate columns after the initial sizing pass.
+        Dim state As SgSizingState = s_sgSizingStates.GetOrCreateValue(key:=dgv)
+        If state._columns.SequenceEqual(second:=dgv.Columns.Cast(Of DataGridViewColumn)()) Then
+            Return
+        End If
+
+        state._columns = dgv.Columns.Cast(Of DataGridViewColumn)().ToArray()
+        HideDataGridViewColumnsByName(Of SG)(dgv)
+        dgv.ApplyDisplayNames(Of SG)()
+        dgv.ConfigureSgColumnSizing()
+    End Sub
 
     ''' <summary>
     '''  Measures the SG columns once and lets the last visible column fill the remaining space.
@@ -68,6 +91,8 @@ Friend Module DgvDataTableHelpers
     ''' <param name="dgv">The sensor glucose grid to size.</param>
     <Extension>
     Private Sub ConfigureSgColumnSizing(dgv As DataGridView)
+        Dim state As SgSizingState = s_sgSizingStates.GetOrCreateValue(key:=dgv)
+        state._columns = dgv.Columns.Cast(Of DataGridViewColumn)().ToArray()
         dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None
         Dim lastColumn As DataGridViewColumn = Nothing
         For Each column As DataGridViewColumn In dgv.Columns
@@ -322,8 +347,12 @@ Friend Module DgvDataTableHelpers
 
         realPanel?.SetTableName(rowIndex, isClearedNotifications:=False)
         Dim isSgGrid As Boolean = dgv.Name = NameOf(Form1.DgvSGs)
-        If isSgGrid Then dgv.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None
+        If isSgGrid Then
+            RemoveHandler dgv.DataBindingComplete, AddressOf SgSizing_DataBindingComplete
+            dgv.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None
+        End If
         dgv.InitializeDgv()
+        If isSgGrid Then AddHandler dgv.DataBindingComplete, AddressOf SgSizing_DataBindingComplete
         Try
             ' Notify form that a binding is starting so cursor stays busy until all bindings finish
             BindingStarted(owner:=My.Forms.Form1, dgv)

@@ -111,11 +111,12 @@ Public Class NotificationGridTests
                                 scenario, size, panel.ClientSize)
                             panel.AutoScrollPosition = New Point(x:=0, y:=Integer.MaxValue)
                             Application.DoEvents()
-                            Dim lastGrid As DataGridView =
-                                grids.OrderBy(
-                                    keySelector:=Function(grid As DataGridView)
-                                                     Return panel.GetRow(control:=grid)
-                                                 End Function).Last()
+                            Dim keySelector As Func(Of DataGridView, Integer) =
+                                Function(grid As DataGridView) As Integer
+                                    Return panel.GetRow(control:=grid)
+                                End Function
+
+                            Dim lastGrid As DataGridView = grids.OrderBy(keySelector).Last()
                             Dim gap As Integer = panel.ClientSize.Height - lastGrid.Bottom
                             Dim bottomDetails As String =
                                 $"{scenario}, size={size}, client={panel.ClientSize}, " &
@@ -312,10 +313,13 @@ Public Class NotificationGridTests
 
                             host.ClientSize = New Size(width:=host.ClientSize.Width - 100, height:=600)
                             Application.DoEvents()
+                            Dim keySelector As Func(Of DataGridView, Integer) =
+                                Function(grid As DataGridView) As Integer
+                                    Return panel.GetRow(control:=grid)
+                                End Function
+
                             Dim orderedGrids As DataGridView() =
-                                grids.OrderBy(keySelector:=Function(grid As DataGridView)
-                                                               Return panel.GetRow(control:=grid)
-                                                           End Function).ToArray()
+                                grids.OrderBy(keySelector).ToArray()
                             Assert.True(condition:=orderedGrids(1).Top > orderedGrids(0).Bottom)
                             For Each grid As DataGridView In grids
                                 Dim rowStyle As RowStyle =

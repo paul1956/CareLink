@@ -222,9 +222,7 @@ Public Module DictionaryExtensions
         Next
 
         Dim keySelector As Func(Of KeyValuePair(Of String, T), String) =
-            Function(p As KeyValuePair(Of String, T)) As String
-                Return p.Key
-            End Function
+            AddressOf DictionaryKey(Of String, T)
 
         Dim elementSelector As Func(Of KeyValuePair(Of String, T), T) =
             Function(p As KeyValuePair(Of String, T)) As T

@@ -48,8 +48,12 @@ Public Class PdfTests
     Public Sub NumberedFlexFilesAreIncludedInBothDataSources(fileName As String)
         Dim expected As String = Path.Combine(GetTestDataPath(), fileName)
         RequirePdfFixture(filePath:=expected)
-        PdfFiles.Select(selector:=Function(row As Object()) DirectCast(row(0), String)).Should().Contain(expected)
-        PdfV2Files.Select(selector:=Function(row As Object()) DirectCast(row(0), String)).Should().Contain(expected)
+        Dim selector As Func(Of Object(), String) =
+            Function(row As Object()) As String
+                Return DirectCast(row(0), String)
+            End Function
+        PdfFiles.Select(selector).Should().Contain(expected)
+        PdfV2Files.Select(selector).Should().Contain(expected)
     End Sub
 
     <Theory>

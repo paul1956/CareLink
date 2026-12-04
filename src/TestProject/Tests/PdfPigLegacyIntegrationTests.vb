@@ -45,9 +45,8 @@ Public Class PdfPigLegacyIntegrationTests
             Assert.Equal(expected:=reference.Rows.Count,
                          actual:=entry.Value.Rows.Count)
             For index As Integer = 0 To reference.Rows.Count - 1
-                Dim expectedCells As IEnumerable(Of String) = reference.Rows(index).Columns.Select(
-                    selector:=Function(cell As String) String.Join(separator:=" ",
-                                                                   value:=cell.Split(separator:=" "c, Options)))
+                Dim expectedCells As IEnumerable(Of String) =
+                    reference.Rows(index).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
                 Assert.Equal(expected:=expectedCells,
                              actual:=entry.Value.Rows(index).Columns)
             Next
@@ -71,7 +70,8 @@ Public Class PdfPigLegacyIntegrationTests
               result As JsonDocument = JsonDocument.Parse(json:=actual.ToJson())
 
             Dim differences As New List(Of String)()
-            PdfPigLayoutTests.CompareElements(expected:=expected.RootElement, actual:=result.RootElement,
+            PdfPigLayoutTests.CompareElements(expected:=expected.RootElement,
+                                              actual:=result.RootElement,
                                               path:="$", differences)
             Assert.True(condition:=differences.Count = 0,
                         userMessage:=$"{fileName}: {String.Join(separator:=vbLf, values:=differences)}")

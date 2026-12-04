@@ -14,6 +14,171 @@ Imports Xunit
 Public Class SgGridSizingTests
 
     <Fact>
+    Public Sub SensorGrid_InitialBindingBeforeShowMatchesRefresh()
+        Dim failure As Exception = Nothing
+        Dim start As ThreadStart =
+            Sub()
+                Try
+                    Using owner As New Form1(), host As New Form(), tabs As New TabControl(),
+                          firstPage As New TabPage(), gridPage As New TabPage(), table As New DataTable()
+                        Dim dgv As DataGridView = owner.DgvSGs
+                        host.ClientSize = New Size(width:=1200, height:=400)
+                        tabs.Dock = DockStyle.Fill
+                        tabs.TabPages.Add(value:=firstPage)
+                        tabs.TabPages.Add(value:=gridPage)
+                        host.Controls.Add(value:=tabs)
+                        gridPage.Controls.Add(value:=dgv)
+                        dgv.Dock = DockStyle.Fill
+                        table.Columns.Add(columnName:=NameOf(SG.RecordNumber), type:=GetType(Integer))
+                        table.Columns.Add(columnName:=NameOf(SG.Sg), type:=GetType(Single))
+                        table.Columns.Add(columnName:=NameOf(SG.SgMgdL), type:=GetType(Single))
+                        table.Columns.Add(columnName:=NameOf(SG.SgMmolL), type:=GetType(Single))
+                        table.Columns.Add(columnName:=NameOf(SG.Timestamp), type:=GetType(Date))
+                        table.Columns.Add(columnName:=NameOf(SG.TimeChange), type:=GetType(Boolean))
+                        table.Columns.Add(columnName:=NameOf(SG.IsBackfill), type:=GetType(Boolean))
+                        table.Columns.Add(columnName:=NameOf(SG.SensorState), type:=GetType(String))
+                        table.Columns.Add(columnName:=NameOf(SG.Message), type:=GetType(String))
+                        table.Rows.Add(1, 107.0F, 107.0F, 5.9F,
+                                       New Date(year:=2026, month:=12, day:=2, hour:=1, minute:=51, second:=59),
+                                       False, False, "NO_ERROR_MESSAGE", "---")
+
+                        DisplayDataTable(Of SG)(realPanel:=Nothing, table, dgv, rowIndex:=ServerDataEnum.sgs)
+                        Dim initialGlucose As DataGridViewColumn = dgv.Columns(columnName:=NameOf(SG.Sg))
+                        host.Show()
+                        tabs.SelectedTab = gridPage
+                        Application.DoEvents()
+                        Dim glucose As DataGridViewColumn = dgv.Columns(columnName:=NameOf(SG.Sg))
+                        Dim message As DataGridViewColumn = dgv.Columns(columnName:=NameOf(SG.Message))
+                        Assert.NotSame(expected:=initialGlucose,
+                                       actual:=glucose)
+                        Assert.Equal(expected:=$"Sensor{vbCrLf}Glucose{vbCrLf}(sg)",
+                                     actual:=glucose.HeaderText)
+                        Assert.Equal(expected:=Fill,
+                                     actual:=message.AutoSizeMode)
+                        Dim timestamp As DataGridViewColumn = dgv.Columns(columnName:=NameOf(SG.Timestamp))
+                        Assert.True(condition:=timestamp.Width >= timestamp.GetPreferredWidth(
+                            autoSizeColumnMode:=AllCellsExceptHeader, fixedHeight:=True))
+                        Dim selector As Func(Of DataGridViewColumn, Integer) =
+                            Function(column As DataGridViewColumn) As Integer
+                                Return column.Width
+                            End Function
+                        Dim initialWidths As Integer() = dgv.Columns.Cast(Of DataGridViewColumn)() _
+                                                                    .Select(selector) _
+                                                                    .ToArray()
+                        Dim initialHeight As Integer = dgv.Rows(index:=0).Height
+                        Using refreshed As DataTable = table.Copy()
+                            DisplayDataTable(Of SG)(realPanel:=Nothing,
+                                                    table:=refreshed,
+                                                    dgv,
+                                                    rowIndex:=ServerDataEnum.sgs)
+                            Application.DoEvents()
+                            Dim selector1 As Func(Of DataGridViewColumn, Integer) =
+                                Function(column As DataGridViewColumn) As Integer
+                                    Return column.Width
+                                End Function
+                            Assert.Equal(expected:=initialWidths,
+                                         actual:=dgv.Columns.Cast(Of DataGridViewColumn)() _
+                                                            .Select(selector:=selector1) _
+                                                            .ToArray())
+                            Assert.Equal(expected:=initialHeight,
+                                         actual:=dgv.Rows(index:=0).Height)
+                        End Using
+                    End Using
+                Catch ex As Exception
+                    failure = ex
+                End Try
+            End Sub
+
+        Dim thread As New Thread(start)
+        thread.SetApartmentState(state:=ApartmentState.STA)
+        thread.Start()
+        thread.Join()
+        If failure IsNot Nothing Then
+            ExceptionDispatchInfo.Capture(source:=failure).Throw()
+        End If
+    End Sub
+
+    <Fact>
+    Public Sub CalibrationGrid_InitialBindingBeforeShowMatchesRefresh()
+        Dim failure As Exception = Nothing
+        Dim start As ThreadStart =
+            Sub()
+                Try
+                    Using owner As New Form1(), host As New Form(), tabs As New TabControl(),
+                          firstPage As New TabPage(), gridPage As New TabPage(),
+                          table As DataTable = New List(Of Calibration)().ToDataTable()
+                        Dim panel As TableLayoutPanel = owner.TlpCalibration
+                        Dim dgv As DataGridView = owner.DgvCalibration
+                        host.ClientSize = New Size(width:=1370, height:=400)
+                        tabs.Dock = DockStyle.Fill
+                        tabs.TabPages.Add(value:=firstPage)
+                        tabs.TabPages.Add(value:=gridPage)
+                        host.Controls.Add(value:=tabs)
+                        gridPage.Controls.Add(value:=panel)
+                        panel.Dock = DockStyle.Fill
+                        Dim row As DataRow = table.NewRow()
+                        row(columnName:=NameOf(Calibration.RecordNumber)) = 1
+                        row(columnName:=NameOf(Calibration.Timestamp)) =
+                            New Date(year:=2026, month:=12, day:=2)
+                        row(columnName:=NameOf(Calibration.DisplayTime)) =
+                            New Date(year:=2026, month:=12, day:=2)
+                        row(columnName:=NameOf(Calibration.UnitValue)) = 91.0F
+                        row(columnName:=NameOf(Calibration.UnitValueMgdL)) = 91.0F
+                        row(columnName:=NameOf(Calibration.UnitValueMmolL)) = 5.1F
+                        row(columnName:=NameOf(Calibration.BgUnits)) = "mg/dL"
+                        row(columnName:=NameOf(Calibration.CalibrationSuccess)) = True
+                        table.Rows.Add(row)
+
+                        panel.DisplayDataTable(Of Calibration)(table,
+                                                               className:=NameOf(Calibration),
+                                                               rowIndex:=ServerDataEnum.markers)
+                        host.Show()
+                        tabs.SelectedTab = gridPage
+                        Application.DoEvents()
+                        Dim filler As DataGridViewColumn = dgv.Columns(columnName:=NameOf(Calibration.Filler))
+                        Assert.Equal(expected:=Fill,
+                                     actual:=filler.AutoSizeMode)
+                        Dim selector As Func(Of DataGridViewColumn, String) =
+                            Function(column As DataGridViewColumn) As String
+                                Return column.HeaderText
+                            End Function
+                        Dim initialHeaders As String() = dgv.Columns.Cast(Of DataGridViewColumn)() _
+                                                                    .Select(selector) _
+                                                                    .ToArray()
+                        Dim selector1 As Func(Of DataGridViewColumn, Integer) =
+                        Function(column As DataGridViewColumn) As Integer
+                            Return column.Width
+                        End Function
+                        Dim initialWidths As Integer() = dgv.Columns.Cast(Of DataGridViewColumn)() _
+                                                                    .Select(selector:=selector1) _
+                                                                    .ToArray()
+                        panel.DisplayDataTable(Of Calibration)(table, className:=NameOf(Calibration),
+                                                               rowIndex:=ServerDataEnum.markers)
+                        Application.DoEvents()
+                        Assert.Equal(expected:=initialHeaders,
+                                     actual:=dgv.Columns.Cast(Of DataGridViewColumn)() _
+                                                        .Select(selector) _
+                                                        .ToArray())
+                        Assert.Equal(expected:=initialWidths,
+                                     actual:=dgv.Columns.Cast(Of DataGridViewColumn)() _
+                                                        .Select(selector:=selector1) _
+                                                        .ToArray())
+                    End Using
+                Catch ex As Exception
+                    failure = ex
+                End Try
+            End Sub
+
+        Dim thread As New Thread(start)
+        thread.SetApartmentState(state:=ApartmentState.STA)
+        thread.Start()
+        thread.Join()
+        If failure IsNot Nothing Then
+            ExceptionDispatchInfo.Capture(source:=failure).Throw()
+        End If
+    End Sub
+
+    <Fact>
     Public Sub BasalPerHour_FillerHeaderRemainsBlankAfterBinding()
         Dim failure As Exception = Nothing
         Dim start As ThreadStart =

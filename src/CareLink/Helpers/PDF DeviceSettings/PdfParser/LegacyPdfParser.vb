@@ -50,9 +50,7 @@ Public Module LegacyPdfParser
         Next
 
         Dim selector As Func(Of KeyValuePair(Of String, Boolean), String) =
-            Function(pattern As KeyValuePair(Of String, Boolean))
-                Return pattern.Key
-            End Function
+            AddressOf DictionaryKey(Of String, Boolean)
 
         If patterns.Count <> 8 OrElse patterns.Select(selector).Distinct(Comparer).Count() <> 8 Then
             Const message As String =

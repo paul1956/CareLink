@@ -265,9 +265,7 @@ Public Class PersistentLookups
         As Dictionary(Of TKey, NotificationTemplate)
 
         Dim keySelector As Func(Of KeyValuePair(Of TKey, String), TKey) =
-            Function(pair As KeyValuePair(Of TKey, String))
-                Return pair.Key
-            End Function
+            AddressOf DictionaryKey(Of TKey, String)
         Dim elementSelector As Func(Of KeyValuePair(Of TKey, String), NotificationTemplate) =
             Function(pair As KeyValuePair(Of TKey, String))
                 Return New NotificationTemplate(message:=pair.Value)
@@ -387,9 +385,7 @@ Public Class PersistentLookups
         values.Add(key, value:=template)
         Try
             Dim keySelector As Func(Of KeyValuePair(Of TKey, NotificationTemplate), TKey) =
-                Function(pair As KeyValuePair(Of TKey, NotificationTemplate))
-                    Return pair.Key
-                End Function
+                AddressOf DictionaryKey(Of TKey, NotificationTemplate)
             Dim elementSelector As Func(Of KeyValuePair(Of TKey, NotificationTemplate), String) =
                 Function(pair As KeyValuePair(Of TKey, NotificationTemplate))
                     Return pair.Value.Message

@@ -72,10 +72,16 @@ Public Class PdfExtractionTests
             File.WriteAllText(path:=legacy, contents:="not a PDF")
             File.WriteAllText(path:=flex1, contents:="not a PDF")
             File.WriteAllText(path:=flex2, contents:="not a PDF")
-            Dim allFiles As String() = GetPdfFixtureRows(directoryPath, searchPattern:="test*.pdf") _
-                .Select(selector:=Function(row As Object()) DirectCast(row(0), String)).ToArray()
-            Dim flexFiles As String() = GetPdfFixtureRows(directoryPath, searchPattern:="testDataV2*.pdf") _
-                .Select(selector:=Function(row As Object()) DirectCast(row(0), String)).ToArray()
+
+            Dim selector As Func(Of Object(), String) =
+                Function(row As Object())
+                    Return DirectCast(row(0), String)
+                End Function
+
+            Dim allFiles As String() =
+                GetPdfFixtureRows(directoryPath, searchPattern:="test*.pdf").Select(selector).ToArray()
+            Dim flexFiles As String() =
+                GetPdfFixtureRows(directoryPath, searchPattern:="testDataV2*.pdf").Select(selector).ToArray()
             Assert.Equal(expected:={legacy, flex1, flex2},
                          actual:=allFiles)
             Assert.Equal(expected:={flex1, flex2},

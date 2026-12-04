@@ -19,7 +19,7 @@ Friend Module PdfPigAlertGridDetector
                 predicate:=Function(word As Word)
                                Return Math.Abs(value:=word.BoundingBox.Bottom - first.BoundingBox.Bottom) <= 3.5 AndAlso
                                       word.BoundingBox.Left >= first.BoundingBox.Left
-                           End Function).OrderBy(keySelector:=Function(word As Word) word.BoundingBox.Left).ToList()
+                           End Function).OrderBy(keySelector:=AddressOf PdfWordLeft).ToList()
             If line.Count < parts.Length Then Continue For
             Dim matches As Boolean = True
             For index As Integer = 0 To parts.Length - 1
@@ -100,7 +100,7 @@ Friend Module PdfPigAlertGridDetector
                                        Dim cy As Double = (item.BoundingBox.Top + item.BoundingBox.Bottom) / 2
                                        Return cx > first.Left AndAlso cx < first.Right AndAlso
                                               cy > first.Bottom AndAlso cy < first.Top
-                                   End Function).OrderBy(keySelector:=Function(item As Word) item.BoundingBox.Left).
+                                   End Function).OrderBy(keySelector:=AddressOf PdfWordLeft).
                                    Select(selector:=Function(item As Word) item.Text)
                     If String.Join(separator:=" ", values:=firstWords) <> exactFirstCell Then Continue For
                     matchingFirstCell = True
@@ -558,18 +558,32 @@ Friend Module PdfPigAlertGridDetector
         Dim widths(header.Count - 1) As Integer
         Dim column As Integer = 0
         For Each cell As PdfRectangle In row
-            If column >= header.Count OrElse Math.Abs(value:=cell.Left - header(index:=column).Left) > EdgeTolerance Then
+            If column >= header.Count Then
+                Throw New InvalidDataException(message:="The table row has more cells than the header.")
+            End If
+            Dim leftEdgeDistance As Double =
+                Math.Abs(value:=cell.Left - header(index:=column).Left)
+            If leftEdgeDistance > EdgeTolerance Then
                 Throw New InvalidDataException(message:="The table row has misaligned columns.")
             End If
+
             Dim endColumn As Integer = column
             While endColumn < header.Count AndAlso cell.Right > header(index:=endColumn).Right + EdgeTolerance
                 endColumn += 1
             End While
-            If endColumn >= header.Count OrElse
-               Math.Abs(value:=cell.Right - header(index:=endColumn).Right) > EdgeTolerance Then
 
-                Throw New InvalidDataException(message:="The table row has an ambiguous cell span.")
+            Const message As String =
+                "The table row has an ambiguous cell span."
+            If endColumn >= header.Count Then
+                Throw New InvalidDataException(message)
             End If
+
+            Dim rightEdgeDistance As Double =
+                Math.Abs(value:=cell.Right - header(index:=endColumn).Right)
+            If rightEdgeDistance > EdgeTolerance Then
+                Throw New InvalidDataException(message)
+            End If
+
             widths(column) = endColumn - column + 1
             column = endColumn + 1
         Next

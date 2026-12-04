@@ -73,7 +73,7 @@ Friend Module PdfPigLayoutExtractor
                     End If
                     Dim previousRight As Double = Double.NaN
                     Dim orderedLine As IOrderedEnumerable(Of Word) =
-                        line.Words.OrderBy(keySelector:=Function(item As Word) item.BoundingBox.Left)
+                        line.Words.OrderBy(keySelector:=AddressOf PdfWordLeft)
                     For Each word As Word In orderedLine
                         If Not Double.IsNaN(d:=previousRight) Then
                             Dim value As String =

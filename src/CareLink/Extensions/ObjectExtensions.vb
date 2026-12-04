@@ -21,9 +21,7 @@ Friend Module ObjectExtensions
                     Return v.Value
                 End Function
             Dim keySelector As Func(Of KeyValuePair(Of String, String), String) =
-                Function(k As KeyValuePair(Of String, String)) As String
-                    Return k.Key
-                End Function
+                AddressOf DictionaryKey(Of String, String)
             For Each pi As PropertyInfo In GetType(T).GetProperties
                 Dim obj As Object = pi.GetValue(obj:=instance)
                 If pi.PropertyType.IsGenericType AndAlso

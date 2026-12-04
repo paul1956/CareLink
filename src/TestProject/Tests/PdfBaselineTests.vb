@@ -38,7 +38,8 @@ Public Class PdfBaselineTests
             Using expected As JsonDocument = JsonDocument.Parse(json:=File.ReadAllText(path:=baselinePath)),
                   actual As JsonDocument = JsonDocument.Parse(json:=record.ToJson())
                 Dim differences As New List(Of String)()
-                PdfPigLayoutTests.CompareElements(expected:=expected.RootElement, actual:=actual.RootElement,
+                PdfPigLayoutTests.CompareElements(expected:=expected.RootElement,
+                                                  actual:=actual.RootElement,
                                                   path:="$", differences)
                 Assert.True(condition:=differences.Count = 0,
                             userMessage:=$"{fileName}: {String.Join(separator:=vbLf, values:=differences)}")

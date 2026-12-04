@@ -25,12 +25,8 @@ Friend Module PdfPigGridExtractor
         Next
         Dim result As New List(Of String)()
         For Each line As List(Of Word) In lines
-            Dim keySelector1 As Func(Of Word, Double) =
-                Function(word As Word)
-                    Return word.BoundingBox.Left
-                End Function
             Dim ordered As IOrderedEnumerable(Of Word) =
-                line.OrderBy(keySelector:=keySelector1)
+                line.OrderBy(keySelector:=AddressOf PdfWordLeft)
             Dim selector As Func(Of Word, String) =
                 Function(word As Word)
                     Return word.Text

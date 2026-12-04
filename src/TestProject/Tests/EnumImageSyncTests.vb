@@ -33,25 +33,26 @@ Public Class EnumImageSyncTests
                 Return Path.GetFileNameWithoutExtension(path:=f).ToLower()
             End Function
 
+        Const searchOption As SearchOption = SearchOption.TopDirectoryOnly
         Dim filesInDir As List(Of String) =
             Directory.GetFiles(path:=imageDirectory,
                                searchPattern:="*.png",
-                               searchOption:=SearchOption.TopDirectoryOnly) _
-                     .Where(predicate) _
-                     .Select(selector) _
-                     .ToList()
+                               searchOption).Where(predicate) _
+                                            .Select(selector) _
+                                            .ToList()
 
         ' 3. Get Description attributes from Enum (lowercase)
-        Dim enumType As Type = GetType(ImageEnum) ' Replace with your actual Enum
+        Dim enumType As Type = GetType(ImageEnum)
+
+        Dim selector1 As Func(Of [Enum], String) =
+            Function(enumVal)
+                Return GetEnumDescription(enumVal).ToLower()
+            End Function
 
         Dim enumDescriptions As List(Of String) =
-            [Enum].GetValues(enumType) _
-                .Cast(Of [Enum])() _
-                .Select(selector:=
-                    Function(enumVal)
-                        Return GetEnumDescription(enumVal).ToLower()
-                    End Function) _
-                .ToList()
+            [Enum].GetValues(enumType).Cast(Of [Enum])() _
+                                      .Select(selector:=selector1) _
+                                      .ToList()
 
         ' 4. Also gather files from any downloaded bundles (manifests) and treat them as valid
         '    sources for enum images. Manifest files live in the user's Documents\CareLink folder.
@@ -63,7 +64,7 @@ Public Class EnumImageSyncTests
                 Dim strings As String() =
                     Directory.GetFiles(path:=manifestFolder,
                                        searchPattern:="*.manifest.json",
-                                       searchOption:=SearchOption.TopDirectoryOnly)
+                                       searchOption)
 
                 For Each mf As String In strings
                     Try
@@ -101,19 +102,20 @@ Public Class EnumImageSyncTests
         Next
 
         Dim missingFiles As List(Of String) =
-            enumDescriptions.Except(second:=combinedFiles,
-                                    Comparer).ToList()
+            enumDescriptions.Except(second:=combinedFiles, Comparer).ToList()
 
         ' Files present in the embedded Images folder that do not
         ' correspond to any Enum description or enum name are still
         ' considered unexpected and reported as missingEnums.
+        Dim selector2 As Func(Of [Enum], String) =
+            Function(enumVal As [Enum]) As String
+                Return enumVal.ToString().ToLower()
+            End Function
+
         Dim enumNames As List(Of String) =
-            [Enum].GetValues(enumType) _
-                .Cast(Of [Enum])() _
-                .Select(selector:=Function(enumVal As [Enum]) As String
-                                      Return enumVal.ToString().ToLower()
-                                  End Function) _
-                .ToList()
+            [Enum].GetValues(enumType).Cast(Of [Enum])() _
+                                      .Select(selector:=selector2) _
+                                      .ToList()
 
         Dim validNames As New HashSet(Of String)(collection:=enumDescriptions, Comparer)
         For Each n As String In enumNames

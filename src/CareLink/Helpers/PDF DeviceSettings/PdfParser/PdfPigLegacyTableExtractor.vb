@@ -90,7 +90,8 @@ Friend Module PdfPigLegacyTableExtractor
                     Throw New InvalidDataException(message:="Ambiguous calibration settings blocks.")
                 End If
                 For index As Integer = 0 To reminder.Rows.Count - 1
-                    If Not autoCalibration.Rows(index:=index + 1).Columns.SequenceEqual(second:=reminder.Rows(index).Columns) Then
+                    If Not autoCalibration.Rows(index:=index + 1).Columns _
+                                          .SequenceEqual(second:=reminder.Rows(index).Columns) Then
                         Throw New InvalidDataException(message:="Ambiguous calibration settings blocks.")
                     End If
                 Next
