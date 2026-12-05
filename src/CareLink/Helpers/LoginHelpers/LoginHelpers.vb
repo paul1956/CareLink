@@ -28,6 +28,18 @@ Friend Module LoginHelpers
 
     Public Property CurrentPdf As PdfSettingsRecord
 
+    Friend Function RefreshDeviceSettingsReport(owner As Form) As Boolean
+        Using browser As New DeviceSettingsBrowserForm(serverRegion:=Form1.Client.ServerRegion,
+                                                       userName:=GetUserName(),
+                                                       destination:=GetUserPdfPath())
+            If browser.ShowDialog(owner) <> DialogResult.OK Then
+                Return False
+            End If
+            CurrentPdf = browser.DownloadedReport
+            Return True
+        End Using
+    End Function
+
     ''' <summary>
     '''  Deserializes the patient data element and updates related global variables.
     ''' </summary>
@@ -163,6 +175,9 @@ Friend Module LoginHelpers
                 If String.IsNullOrEmpty(value:=lastErrorMessage) AndAlso Not IsPatientDataEmpty() Then
                     owner._livePolling.Observe(data:=PatientData,
                                                observationTicks:=Stopwatch.GetTimestamp())
+                    If Not My.Settings.CareLinkPartner Then
+                        RefreshDeviceSettingsReport(owner)
+                    End If
                 End If
                 SetUpCareLinkUser(forceUI:=False)
                 SetServerUpdateTimer(Start:=True, interval:=RefreshRate1Min)

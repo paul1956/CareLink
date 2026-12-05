@@ -21,6 +21,7 @@ Public Class Form1
     Private ReadOnly _calibrationToolTip As New ToolTip()
     Private ReadOnly _carbRatio As New ToolTip()
     Private ReadOnly _pendingHeaderUpdates As New HashSet(Of String)(Comparer)
+    Private ReadOnly _refreshDeviceSettingsMenu As New ToolStripMenuItem("Refresh Device Settings Report")
 
     Private ReadOnly _processName As String =
         Process.GetCurrentProcess().ProcessName
@@ -3593,6 +3594,11 @@ Public Class Form1
     '''  and responding to user and system events.
     ''' </remarks>
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        AddHandler _refreshDeviceSettingsMenu.Click, AddressOf Me.RefreshDeviceSettingsMenu_Click
+        Me.MenuStartHere.DropDownItems.Insert(
+            index:=Me.MenuStartHere.DropDownItems.IndexOf(Me.MenuStartManuallyImportDeviceSettings),
+            value:=_refreshDeviceSettingsMenu)
+
         If My.Settings.UpgradeRequired Then
             My.Settings.Upgrade()
             My.Settings.UpgradeRequired = False
@@ -3896,6 +3902,8 @@ Public Class Form1
         enabled = Directory.GetFiles(path:=GetDownloadsDirectory(),
                                      searchPattern:=$"*.pdf").Length > 0
         Me.MenuStartManuallyImportDeviceSettings.Enabled = enabled
+        _refreshDeviceSettingsMenu.Enabled = Client IsNot Nothing AndAlso Client.LoggedIn AndAlso
+                                             Not My.Settings.CareLinkPartner
 
         Me.MenuStartHere.DropDownItems.UpdateSeparators()
 
@@ -3996,6 +4004,22 @@ Public Class Form1
                 End Try
             End If
         End Using
+    End Sub
+
+    Private Sub RefreshDeviceSettingsMenu_Click(sender As Object, e As EventArgs)
+        Dim timerWasRunning As Boolean = SetServerUpdateTimer(Start:=False)
+        Try
+            If RefreshDeviceSettingsReport(owner:=Me) Then
+                MessageBox.Show(owner:=Me,
+                                text:="The Device Settings report was refreshed. " &
+                                      "Existing pump configuration settings were not changed.",
+                                caption:="Device Settings Report",
+                                buttons:=MessageBoxButtons.OK,
+                                icon:=MessageBoxIcon.Information)
+            End If
+        Finally
+            SetServerUpdateTimer(Start:=timerWasRunning)
+        End Try
     End Sub
 
     ''' <summary>

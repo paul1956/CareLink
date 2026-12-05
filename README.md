@@ -47,6 +47,19 @@ A directory MyDocuments/CareLink/Settings contains a Settings File
 
 CareLink uses the latest stable `Microsoft.Web.WebView2` NuGet package for its WebView2 APIs. The package does not include the browser runtime; the Evergreen WebView2 Runtime must be installed on the system. If it is missing, CareLink offers to open [Microsoft's WebView2 download page](https://developer.microsoft.com/microsoft-edge/webview2/#download-section), where you can install the Evergreen Runtime, then restart CareLink. No Evergreen bootstrapper is bundled with the application.
 
+## Refreshing the Device Settings report
+
+After a successful patient login, CareLink opens CareLink Personal to refresh the Device Settings
+PDF. The report browser uses an InPrivate WebView2 session separate from the application's normal
+login; sign in separately for each refresh and complete any CAPTCHA if prompted. Confirm the account
+and patient before the application replaces the saved PDF. Closing the browser cancels the refresh;
+an invalid or failed download leaves the existing PDF unchanged. Care Partner logins do not run
+this workflow.
+
+To refresh on demand, use **Start Here > Refresh Device Settings Report** while logged in as a
+patient. The refreshed report is available in Pump Setup; the action does not automatically change
+existing pump configuration settings. Manual PDF import remains available.
+
 ## Notification messages
 
 When CareLink encounters an unknown numeric fault ID, it asks for a message and saves it in
