@@ -13,14 +13,23 @@ Imports Xunit
 <Collection("Sequential")>
 Public Class SgGridSizingTests
 
+    Private Shared Function ColumnWidth(column As DataGridViewColumn) As Integer
+        Return column.Width
+    End Function
+
     <Fact>
     Public Sub SensorGrid_InitialBindingBeforeShowMatchesRefresh()
         Dim failure As Exception = Nothing
         Dim start As ThreadStart =
             Sub()
                 Try
-                    Using owner As New Form1(), host As New Form(), tabs As New TabControl(),
-                          firstPage As New TabPage(), gridPage As New TabPage(), table As New DataTable()
+                    Using owner As New Form1(),
+                        host As New Form(),
+                        tabs As New TabControl(),
+                        firstPage As New TabPage(),
+                        gridPage As New TabPage(),
+                        table As New DataTable()
+
                         Dim dgv As DataGridView = owner.DgvSGs
                         host.ClientSize = New Size(width:=1200, height:=400)
                         tabs.Dock = DockStyle.Fill
@@ -58,12 +67,8 @@ Public Class SgGridSizingTests
                         Dim timestamp As DataGridViewColumn = dgv.Columns(columnName:=NameOf(SG.Timestamp))
                         Assert.True(condition:=timestamp.Width >= timestamp.GetPreferredWidth(
                             autoSizeColumnMode:=AllCellsExceptHeader, fixedHeight:=True))
-                        Dim selector As Func(Of DataGridViewColumn, Integer) =
-                            Function(column As DataGridViewColumn) As Integer
-                                Return column.Width
-                            End Function
                         Dim initialWidths As Integer() = dgv.Columns.Cast(Of DataGridViewColumn)() _
-                                                                    .Select(selector) _
+                                                                    .Select(selector:=AddressOf ColumnWidth) _
                                                                     .ToArray()
                         Dim initialHeight As Integer = dgv.Rows(index:=0).Height
                         Using refreshed As DataTable = table.Copy()
@@ -72,13 +77,9 @@ Public Class SgGridSizingTests
                                                     dgv,
                                                     rowIndex:=ServerDataEnum.sgs)
                             Application.DoEvents()
-                            Dim selector1 As Func(Of DataGridViewColumn, Integer) =
-                                Function(column As DataGridViewColumn) As Integer
-                                    Return column.Width
-                                End Function
                             Assert.Equal(expected:=initialWidths,
                                          actual:=dgv.Columns.Cast(Of DataGridViewColumn)() _
-                                                            .Select(selector:=selector1) _
+                                                            .Select(selector:=AddressOf ColumnWidth) _
                                                             .ToArray())
                             Assert.Equal(expected:=initialHeight,
                                          actual:=dgv.Rows(index:=0).Height)
@@ -135,7 +136,8 @@ Public Class SgGridSizingTests
                         host.Show()
                         tabs.SelectedTab = gridPage
                         Application.DoEvents()
-                        Dim filler As DataGridViewColumn = dgv.Columns(columnName:=NameOf(Calibration.Filler))
+                        Dim filler As DataGridViewColumn =
+                            dgv.Columns(columnName:=NameOf(Calibration.Filler))
                         Assert.Equal(expected:=Fill,
                                      actual:=filler.AutoSizeMode)
                         Dim selector As Func(Of DataGridViewColumn, String) =
@@ -145,12 +147,8 @@ Public Class SgGridSizingTests
                         Dim initialHeaders As String() = dgv.Columns.Cast(Of DataGridViewColumn)() _
                                                                     .Select(selector) _
                                                                     .ToArray()
-                        Dim selector1 As Func(Of DataGridViewColumn, Integer) =
-                        Function(column As DataGridViewColumn) As Integer
-                            Return column.Width
-                        End Function
                         Dim initialWidths As Integer() = dgv.Columns.Cast(Of DataGridViewColumn)() _
-                                                                    .Select(selector:=selector1) _
+                                                                    .Select(selector:=AddressOf ColumnWidth) _
                                                                     .ToArray()
                         panel.DisplayDataTable(Of Calibration)(table, className:=NameOf(Calibration),
                                                                rowIndex:=ServerDataEnum.markers)
@@ -161,7 +159,7 @@ Public Class SgGridSizingTests
                                                         .ToArray())
                         Assert.Equal(expected:=initialWidths,
                                      actual:=dgv.Columns.Cast(Of DataGridViewColumn)() _
-                                                        .Select(selector:=selector1) _
+                                                        .Select(selector:=AddressOf ColumnWidth) _
                                                         .ToArray())
                     End Using
                 Catch ex As Exception
@@ -195,7 +193,8 @@ Public Class SgGridSizingTests
                                                               dgv,
                                                               rowIndex:=0)
                             Application.DoEvents()
-                            Dim filler As DataGridViewColumn = dgv.Columns(columnName:=NameOf(BasalPerHour.Filler))
+                            Dim filler As DataGridViewColumn =
+                                dgv.Columns(columnName:=NameOf(BasalPerHour.Filler))
                             Assert.Equal(expected:=String.Empty,
                                          actual:=filler.HeaderText)
                             Assert.Equal(expected:=Fill,
@@ -224,7 +223,9 @@ Public Class SgGridSizingTests
         Dim start As ThreadStart =
             Sub()
                 Try
-                    Using owner As New GridTestForm(), table As DataTable = New List(Of Calibration)().ToDataTable()
+                    Using owner As New GridTestForm(),
+                        table As DataTable = New List(Of Calibration)().ToDataTable()
+
                         owner.ClientSize = New Size(width:=1370, height:=400)
                         Dim dgv As DataGridView = owner.DgvCalibration
                         owner.Controls.Add(value:=dgv)
@@ -260,7 +261,8 @@ Public Class SgGridSizingTests
                                          actual:=dgv.ColumnHeadersDefaultCellStyle.Font.SizeInPoints)
                             Assert.Equal(expected:=dgv.Font.SizeInPoints + 2.0F,
                                          actual:=dgv.DefaultCellStyle.Font.SizeInPoints)
-                            Dim filler As DataGridViewColumn = dgv.Columns(columnName:=NameOf(Calibration.Filler))
+                            Dim filler As DataGridViewColumn =
+                                dgv.Columns(columnName:=NameOf(Calibration.Filler))
                             Assert.Equal(expected:=String.Empty,
                                          actual:=filler.HeaderText)
                             Assert.Equal(expected:=Fill,
@@ -308,11 +310,15 @@ Public Class SgGridSizingTests
                         host.Controls.Add(value:=dgv)
                         host.Show()
                         Dim records As New List(Of SummaryRecord) From {
-                            New SummaryRecord(recordNumber:=0, key:=NameOf(ServerDataEnum.clientTimeZoneName),
-                                              value:="America/Los_Angeles", message:="")}
+                            New SummaryRecord(recordNumber:=0,
+                                              key:=NameOf(ServerDataEnum.clientTimeZoneName),
+                                              value:="America/Los_Angeles",
+                                              message:="")}
 
                         For refresh As Integer = 1 To 2
-                            dgv.UpdateSummaryTab(classCollection:=records, sort:=False, hideHeaderColumn:=False)
+                            dgv.UpdateSummaryTab(classCollection:=records,
+                                                 sort:=False,
+                                                 hideHeaderColumn:=False)
                             owner.UpdateDgvHeaders(dgv)
                             Application.DoEvents()
                             For Each dataColumn As DataGridViewColumn In dgv.Columns

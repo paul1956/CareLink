@@ -345,11 +345,13 @@ Friend Module Form1UpdateHelpers
                                                              childValue?.Trim.ToTitle,
                                                              childValue)
                                             End If
-                                            Dim item As New SummaryRecord(
-                                                recordNumber:=CSng(recordNumber + ((idx + 1) / 10)),
-                                                key:=$"{key}:{childKey.Trim}",
-                                                value:=childKey,
-                                                message)
+
+                                            Dim recordNumber1 As Single =
+                                                CSng(recordNumber + ((idx + 1) / 10))
+                                            Dim item As New SummaryRecord(recordNumber:=recordNumber1,
+                                                                          key:=$"{key}:{childKey.Trim}",
+                                                                          value:=childKey,
+                                                                          message)
                                             listOfSummaryRecords.Add(item)
                                             idx += 1
                                         Next
@@ -359,21 +361,19 @@ Friend Module Form1UpdateHelpers
                                     Case JsonValueKind.Array
                                         Stop
                                     Case JsonValueKind.String
-                                        Dim item As New SummaryRecord(
-                                            recordNumber,
-                                            kvp.Key,
-                                            value:=kvp.Value.ToString(),
-                                            message:="")
+                                        Dim item As New SummaryRecord(recordNumber,
+                                                                      kvp.Key,
+                                                                      value:=kvp.Value.ToString(),
+                                                                      message:="")
 
                                     Case JsonValueKind.Number,
                                          JsonValueKind.String,
                                          JsonValueKind.True,
                                          JsonValueKind.False
-                                        Dim item As New SummaryRecord(
-                                            recordNumber,
-                                            kvp.Key,
-                                            value:=kvp.Value.ToString(),
-                                            message:="")
+                                        Dim item As New SummaryRecord(recordNumber,
+                                                                      kvp.Key,
+                                                                      value:=kvp.Value.ToString(),
+                                                                      message:="")
                                         listOfSummaryRecords.Add(item)
                                     Case JsonValueKind.Null
                                         Stop
@@ -397,11 +397,12 @@ Friend Module Form1UpdateHelpers
 
                                     message = GetSensorUpdateTime(key:=strings(1))
                                 End If
-                                Dim item As New SummaryRecord(
-                                    recordNumber:=CSng(recordNumber + ((e.Index + 1) / 10)),
-                                    key:=$"{key}:{strings(0).Trim}",
-                                    value:=strings(1).Trim,
-                                    message)
+                                Dim recordNumber1 As Single =
+                                    CSng(recordNumber + ((e.Index + 1) / 10))
+                                Dim item As New SummaryRecord(recordNumber:=recordNumber1,
+                                                              key:=$"{key}:{strings(0).Trim}",
+                                                              value:=strings(1).Trim,
+                                                              message)
                                 listOfSummaryRecords.Add(item)
                             Next
                         Case Else
@@ -463,11 +464,11 @@ Friend Module Form1UpdateHelpers
                             If(isTitle AndAlso Not kvp.Key.Contains(value:="Time"),
                                kvp.Value.ToTitle,
                                kvp.Value)
-                        Dim item As New SummaryRecord(
-                                recordNumber:=CSng(recordNumber + ((idx + 1) / 10)),
-                                kvp.Key,
-                                kvp.Value,
-                                message)
+                        Dim recordNumber1 As Single = CSng(recordNumber + ((idx + 1) / 10))
+                        Dim item As New SummaryRecord(recordNumber:=recordNumber1,
+                                                      kvp.Key,
+                                                      kvp.Value,
+                                                      message)
                         listOfSummaryRecords.Add(item)
                     Else
                         HandleComplexItems(kvp,
@@ -564,7 +565,9 @@ Friend Module Form1UpdateHelpers
             Dim item As SummaryRecord
             Select Case key
                 Case ServerDataEnum.clientTimeZoneName
-                    item = New SummaryRecord(recordNumber, key, kvp.Value)
+                    item = New SummaryRecord(recordNumber,
+                                             key,
+                                             kvp.Value)
                     ListOfSummaryRecords.Add(item)
                     SetupPumpTimeZoneInfo(mainForm, kvp)
                 Case ServerDataEnum.lastName
@@ -728,12 +731,16 @@ Friend Module Form1UpdateHelpers
 
                 Case ServerDataEnum.pumpBannerState
                     s_pumpBannerStateValue = JsonToListOfDictionary(json:=kvp.Value)
-                    item = New SummaryRecord(recordNumber, key, value:=ClickToShowDetails)
+                    item = New SummaryRecord(recordNumber,
+                                             key,
+                                             value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
                     mainForm.PumpBannerStateLabel.Visible = s_pumpBannerStateValue.Count > 0
 
                 Case ServerDataEnum.therapyAlgorithmState
-                    item = New SummaryRecord(recordNumber, key, value:=ClickToShowDetails)
+                    item = New SummaryRecord(recordNumber,
+                                             key,
+                                             value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
 
                 Case ServerDataEnum.reservoirLevelPercent
@@ -810,11 +817,10 @@ Friend Module Form1UpdateHelpers
                     ListOfSummaryRecords.Add(item)
 
                 Case ServerDataEnum.systemStatusMessage
-                    item = New SummaryRecord(
-                        recordNumber,
-                        kvp,
-                        messages:=s_sensorMessages,
-                        messageTableName:=NameOf(s_sensorMessages))
+                    item = New SummaryRecord(recordNumber,
+                                             kvp,
+                                             messages:=s_sensorMessages,
+                                             messageTableName:=NameOf(s_sensorMessages))
                     ListOfSummaryRecords.Add(item)
                     If kvp.Value <> "NO_ERROR_MESSAGE" Then
                         Dim startKey As String = "System Status Message: "
@@ -822,11 +828,10 @@ Friend Module Form1UpdateHelpers
                     End If
 
                 Case ServerDataEnum.sensorState
-                    item = New SummaryRecord(
-                        recordNumber,
-                        kvp,
-                        messages:=s_sensorMessages,
-                        messageTableName:=NameOf(s_sensorMessages))
+                    item = New SummaryRecord(recordNumber,
+                                             kvp,
+                                             messages:=s_sensorMessages,
+                                             messageTableName:=NameOf(s_sensorMessages))
                     ListOfSummaryRecords.Add(item)
 
                 Case ServerDataEnum.gstCommunicationState
@@ -855,7 +860,9 @@ Friend Module Form1UpdateHelpers
                     ListOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp))
 
                 Case ServerDataEnum.lastAlarm
-                    item = New SummaryRecord(recordNumber, key, value:=ClickToShowDetails)
+                    item = New SummaryRecord(recordNumber,
+                                             key,
+                                             value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
 
                 Case ServerDataEnum.activeInsulin
@@ -865,14 +872,18 @@ Friend Module Form1UpdateHelpers
                             PatientData.ActiveInsulin.DateTime.ToString()
                     End If
 
-                    item = New SummaryRecord(recordNumber, key, value:=ClickToShowDetails)
+                    item = New SummaryRecord(recordNumber,
+                                             key,
+                                             value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
                     If True Then
 
                     End If
 
                 Case ServerDataEnum.basal
-                    item = New SummaryRecord(recordNumber, key, value:=ClickToShowDetails)
+                    item = New SummaryRecord(recordNumber,
+                                             key,
+                                             value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
                     BasalList(index:=0) =
                         If(String.IsNullOrWhiteSpace(kvp.Value),
@@ -883,14 +894,18 @@ Friend Module Form1UpdateHelpers
                     ListOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp))
 
                 Case ServerDataEnum.lastSG
-                    item = New SummaryRecord(recordNumber, key, value:=ClickToShowDetails)
+                    item = New SummaryRecord(recordNumber,
+                                             key,
+                                             value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
 
                 Case ServerDataEnum.lastSGTrend
                     ListOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp))
 
                 Case ServerDataEnum.limits
-                    item = New SummaryRecord(recordNumber, key, value:=ClickToShowDetails)
+                    item = New SummaryRecord(recordNumber,
+                                             key,
+                                             value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
                     LimitRecordsList.Clear()
 
@@ -926,11 +941,15 @@ Friend Module Form1UpdateHelpers
                     ListOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp))
 
                 Case ServerDataEnum.markers
-                    item = New SummaryRecord(recordNumber, key, value:=ClickToShowDetails)
+                    item = New SummaryRecord(recordNumber,
+                                             key,
+                                             value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
 
                 Case ServerDataEnum.sgs
-                    item = New SummaryRecord(recordNumber, key, value:=ClickToShowDetails)
+                    item = New SummaryRecord(recordNumber,
+                                             key,
+                                             value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
                     s_lastSgValue = 0
                     If s_sgRecords.Count > 2 Then

@@ -171,7 +171,7 @@ Public Class PersistentLookups
             {3.335D, "Sensor glucose over high limit?"},
             {2.34D, "Delivery suspended(triggeredDateTime), Insulin delivery has been stopped For > 30 minutes."},
             {2.344D, "Pump suspended(triggeredDateTime), insulin delivery has been stopped For > 30 minutes."},
-            {2.35D, "Blous stopped(triggeredDateTime). (alertClearType)!"},
+            {2.35D, "Insulin delivery stopped(triggeredDateTime). (alertClearType)!"},
             {2.353D, "Bolus Not delivered(triggeredDateTime), due To time out. (alertClearType)!"},
             {3.38D, "Phones times zone has changed.(triggeredDateTime). (alertClearType)!."},
             {2.5D, $"Reservoir Low(triggeredDateTime). (unitsRemaining) units remaining.{vbCrLf}" &

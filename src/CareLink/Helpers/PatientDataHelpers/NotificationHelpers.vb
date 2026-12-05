@@ -259,7 +259,7 @@ Friend Module NotificationHelpers
             Dim keyValue As String =
                 Convert.ToString(dgv.Rows(index:=e.RowIndex).Cells(columnName:="Key").Value)
             ' Only apply if Key column equals "backgroundColor"
-            If keyValue.EqualsNoCase("backgroundColor") Then
+            If keyValue.EqualsNoCase(b:="backgroundColor") Then
                 Dim colorString As String =
                     dgv.Rows(index:=e.RowIndex).Cells(columnName:="Value").Value?.ToString()
 
