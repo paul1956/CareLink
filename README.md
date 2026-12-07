@@ -96,6 +96,12 @@ Both formats require at least one active basal pattern with valid rates for the 
 12/01/2026
 
 ## What's New
+New in 6.2.0.1
+- Improve user prompt for new error messages to include time
+  of occurrence and other relevant details.
+- Make the error message prompt more user-friendly and informative, helping users provide accurate information
+  for unknown fault IDs.
+
 New in 6.2.0.0
 - Replace FreeSpire PDF library with PdfPig for parsing and extracting text from CareLink™ PDF reports.
 -   This change improves performance, reduces dependencies, and enhances compatibility with various PDF formats.
