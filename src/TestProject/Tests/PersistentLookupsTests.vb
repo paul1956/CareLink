@@ -22,15 +22,15 @@ Public Class PersistentLookupsTests
         Throw New InvalidOperationException(message:=$"Unexpected warning: {warning}")
     End Function
 
-    Private Shared Function ThrowUnexpectedPrompt(id As String) As String
-        Throw New InvalidOperationException(message:=$"Unexpected prompt for {id}.")
+    Private Shared Function ThrowUnexpectedPrompt(promptText As String) As String
+        Throw New InvalidOperationException(message:=$"Unexpected prompt: {promptText}")
     End Function
 
     Private Function CreateLookups(Optional prompt As Func(Of String, String, String) = Nothing,
                                    Optional confirm As Func(Of String, DialogResult) = Nothing) As PersistentLookups
         If prompt Is Nothing Then
-            prompt = Function(id As String, current As String)
-                         Return ThrowUnexpectedPrompt(id)
+            prompt = Function(promptText As String, current As String)
+                         Return ThrowUnexpectedPrompt(promptText)
                      End Function
         End If
         If confirm Is Nothing Then
@@ -68,6 +68,16 @@ Public Class PersistentLookupsTests
         Finally
             CultureInfo.CurrentCulture = savedCulture
         End Try
+    End Sub
+
+    <Fact>
+    Public Sub BuiltInLookups_InitializeTemplatesAndPlaceholders()
+        Dim lookups As PersistentLookups = Me.CreateLookups()
+        Dim legacy As PersistentLookups.NotificationTemplate = lookups.ErrorLookup(faultId:="51")
+        Dim flex As PersistentLookups.NotificationTemplate = lookups.ErrorLookup(faultId:="2.5")
+
+        Assert.Contains(expected:="deliveredAmount", collection:=legacy.Placeholders)
+        Assert.Contains(expected:="unitsRemaining", collection:=flex.Placeholders)
     End Sub
 
     <Fact>
@@ -173,9 +183,11 @@ Public Class PersistentLookupsTests
     <Fact>
     Public Sub NewMessage_WarnsAndAllowsEditThenSave()
         Dim prompts As New List(Of String)()
+        Dim promptTexts As New List(Of String)()
         Dim warnings As New List(Of String)()
         Dim lookups As PersistentLookups = Me.CreateLookups(
-            prompt:=Function(id As String, current As String)
+            prompt:=Function(promptText As String, current As String)
+                        promptTexts.Add(item:=promptText)
                         prompts.Add(item:=current)
                         Return If(prompts.Count = 1,
                                   "(futureValue) (> 30 minutes)",
@@ -186,7 +198,7 @@ Public Class PersistentLookupsTests
                          Return DialogResult.No
                      End Function)
         Dim template As PersistentLookups.NotificationTemplate =
-            lookups.ErrorLookup(faultId:="9.123")
+            lookups.ErrorLookup(faultId:="9.123", notificationDateTime:="2026-11-10 14:45")
 
         Assert.Equal(expected:="(sg) (units)",
                      actual:=template.Message)
@@ -194,6 +206,9 @@ Public Class PersistentLookupsTests
                      actual:=template.Placeholders)
         Assert.Equal(expected:=s_expectedPrompts,
                      actual:=prompts)
+        Assert.Equal(expected:=2, actual:=promptTexts.Count)
+        Assert.Equal(expected:=promptTexts(0), actual:=promptTexts(1))
+        Assert.Contains(expectedSubstring:="2026-11-10 14:45", actualString:=promptTexts(1))
         Assert.Single(collection:=warnings)
         Assert.Contains(expectedSubstring:="futureValue",
                         actualString:=warnings(index:=0))
@@ -220,6 +235,46 @@ Public Class PersistentLookupsTests
                                                                lookups))
         Assert.Equal(expected:=String.Empty,
                      actual:=message)
+    End Sub
+
+    <Theory>
+    <InlineData("9000", "2026-11-10T14:45:13", "2026-11-10T14:40:51", "2026-11-10T14:45:13")>
+    <InlineData("9.123", "", "2026-11-10T14:40:51", "2026-11-10T14:40:51")>
+    <InlineData("9000", Nothing, Nothing, "unavailable")>
+    <InlineData("9.123", "unrecognized date", Nothing, "unrecognized date")>
+    Public Sub UnknownFaultPrompt_IncludesNotificationTimeAndReusesSavedMessage(
+        faultId As String, dateTime As String, triggeredDateTime As String, expectedTime As String)
+
+        Dim prompts As New List(Of String)()
+        Dim lookups As PersistentLookups = Me.CreateLookups(
+            prompt:=Function(promptText As String, current As String)
+                        prompts.Add(item:=promptText)
+                        Return "Saved message"
+                    End Function)
+        Dim data As New Dictionary(Of String, String)(Comparer)
+        If dateTime IsNot Nothing Then
+            data.Add(key:="dateTime", value:=dateTime)
+        End If
+        If triggeredDateTime IsNot Nothing Then
+            data.Add(key:="triggeredDateTime", value:=triggeredDateTime)
+        End If
+        Dim message As String = Nothing
+
+        Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data, faultId, message, lookups))
+        Assert.Equal(expected:=$"Notification date/time: {expectedTime}{vbCrLf}{vbCrLf}" &
+                              $"Enter a description for error {faultId}:",
+                     actual:=Assert.Single(collection:=prompts))
+        Assert.Equal(expected:="Saved message", actual:=message)
+
+        data(key:="dateTime") = "another time"
+        Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data, faultId, message, lookups))
+        Assert.Equal(expected:="Saved message", actual:=message)
+        Assert.Single(collection:=prompts)
+        Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data,
+                                                              faultId,
+                                                              message,
+                                                              lookups:=Me.CreateLookups()))
+        Assert.Equal(expected:="Saved message", actual:=message)
     End Sub
 
     <Fact>

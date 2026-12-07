@@ -397,7 +397,13 @@ Friend Module SummaryHelpers
         If lookups Is Nothing Then
             lookups = Form1.ErrorLookups
         End If
-        Dim template As PersistentLookups.NotificationTemplate = lookups.ErrorLookup(faultId)
+        Dim notificationDateTime As String = Nothing
+        jsonDictionary.TryGetValue(key:="dateTime", value:=notificationDateTime)
+        If String.IsNullOrWhiteSpace(value:=notificationDateTime) Then
+            jsonDictionary.TryGetValue(key:="triggeredDateTime", value:=notificationDateTime)
+        End If
+        Dim template As PersistentLookups.NotificationTemplate =
+            lookups.ErrorLookup(faultId, notificationDateTime)
         If template Is Nothing Then
             Return False
         End If

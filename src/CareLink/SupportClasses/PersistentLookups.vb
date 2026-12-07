@@ -9,6 +9,10 @@ Imports System.Text.RegularExpressions
 
 Public Class PersistentLookups
 
+    Private Shared ReadOnly s_flexTemplates As Dictionary(Of Decimal, NotificationTemplate)
+
+    Private Shared ReadOnly s_legacyTemplates As Dictionary(Of Integer, NotificationTemplate)
+
     ''' <summary>
     '''  These messages have parameters in (), (units) will be replaced by localized units.
     ''' </summary>
@@ -180,68 +184,20 @@ Public Class PersistentLookups
             {4.6D, "Lost pump communications at(triggeredDateTime). (alertClearType)!."}
             }
 
-    Friend NotInheritable Class NotificationTemplate
-
-        Friend Sub New(message As String)
-            Me.Message = message
-            Dim selector As Func(Of Match, String) =
-                Function(match As Match)
-                    Return match.Groups(groupnum:=1).Value
-                End Function
-            Me.Placeholders = s_placeholderRegex.Matches(input:=message).
-                Cast(Of Match)().Select(selector).
-                Distinct(Comparer).ToArray()
-        End Sub
-
-        Friend ReadOnly Property Message As String
-        Friend ReadOnly Property Placeholders As IReadOnlyList(Of String)
-
-        Friend Function Render(values As IReadOnlyDictionary(Of String, String)) As String
-            Return s_placeholderRegex.Replace(Me.Message,
-                evaluator:=Function(match As Match)
-                               Dim value As String = Nothing
-                               Dim key As String = match.Groups(groupnum:=1).Value
-                               Return If(values.TryGetValue(key, value) AndAlso value IsNot Nothing,
-                              value,
-                              match.Value)
-                           End Function)
-        End Function
-
-    End Class
-
     Private Shared ReadOnly s_placeholderRegex As New Regex(pattern:="\(([a-z][A-Za-z0-9]*)\)",
                                                             options:=RegexOptions.CultureInvariant)
 
-    Private Shared ReadOnly s_legacyTemplates As Dictionary(Of Integer, NotificationTemplate) =
-        CreateTemplates(messages:=s_notificationMessages)
-
-    Private Shared ReadOnly s_flexTemplates As Dictionary(Of Decimal, NotificationTemplate) =
-        CreateTemplates(messages:=s_notificationMessagesFlex)
-
-    Private ReadOnly _flexErrorFileName As String
-    Private ReadOnly _flexErrors As Dictionary(Of Decimal, NotificationTemplate)
-    Private ReadOnly _legacyErrorFileName As String
-    Private ReadOnly _legacyErrors As Dictionary(Of Integer, NotificationTemplate)
-    Private ReadOnly _prompt As Func(Of String, String, String)
     Private ReadOnly _confirm As Func(Of String, DialogResult)
 
-    ''' <summary>
-    '''  Loads user notification templates from the project data directory.
-    ''' </summary>
-    Public Sub New()
-        Me.New(folder:=GetProjectDataDirectory(),
-               prompt:=Function(id As String, current As String)
-                           Return Interaction.InputBox(Prompt:=$"Enter a description for error {id}:",
-                                                       Title:="New Error lookup value",
-                                                       DefaultResponse:=current)
-                       End Function,
-               confirm:=Function(warning As String)
-                            Return MessageBox.Show(text:=warning,
-                                                   caption:="Unsupported placeholders",
-                                                   buttons:=MessageBoxButtons.YesNoCancel,
-                                                   icon:=MessageBoxIcon.Warning)
-                        End Function)
-    End Sub
+    Private ReadOnly _flexErrorFileName As String
+
+    Private ReadOnly _flexErrors As Dictionary(Of Decimal, NotificationTemplate)
+
+    Private ReadOnly _legacyErrorFileName As String
+
+    Private ReadOnly _legacyErrors As Dictionary(Of Integer, NotificationTemplate)
+
+    Private ReadOnly _prompt As Func(Of String, String, String)
 
     Friend Sub New(folder As String,
                    prompt As Func(Of String, String, String),
@@ -262,8 +218,31 @@ Public Class PersistentLookups
                                                  End Function)
     End Sub
 
+    Shared Sub New()
+        s_flexTemplates = CreateTemplates(messages:=s_notificationMessagesFlex)
+        s_legacyTemplates = CreateTemplates(messages:=s_notificationMessages)
+    End Sub
+
+    ''' <summary>
+    '''  Loads user notification templates from the project data directory.
+    ''' </summary>
+    Public Sub New()
+        Me.New(folder:=GetProjectDataDirectory(),
+               prompt:=Function(promptText As String, current As String)
+                           Return Interaction.InputBox(Prompt:=promptText,
+                                                       Title:="New Error lookup value",
+                                                       DefaultResponse:=current)
+                       End Function,
+               confirm:=Function(warning As String)
+                            Return MessageBox.Show(text:=warning,
+                                                   caption:="Unsupported placeholders",
+                                                   buttons:=MessageBoxButtons.YesNoCancel,
+                                                   icon:=MessageBoxIcon.Warning)
+                        End Function)
+    End Sub
+
     Private Shared Function CreateTemplates(Of TKey)(messages As Dictionary(Of TKey, String)) _
-        As Dictionary(Of TKey, NotificationTemplate)
+            As Dictionary(Of TKey, NotificationTemplate)
 
         Dim keySelector As Func(Of KeyValuePair(Of TKey, String), TKey) =
             AddressOf DictionaryKey(Of TKey, String)
@@ -273,6 +252,35 @@ Public Class PersistentLookups
             End Function
         Return messages.ToDictionary(keySelector,
                                      elementSelector)
+    End Function
+
+    Private Shared Function LoadDictionary(Of TKey)(fileName As String, parseKey As Func(Of String, TKey)) _
+        As Dictionary(Of TKey, NotificationTemplate)
+
+        Dim values As New Dictionary(Of TKey, NotificationTemplate)()
+        If Not File.Exists(path:=fileName) Then
+            Return values
+        End If
+
+        Using document As JsonDocument = JsonDocument.Parse(json:=File.ReadAllText(path:=fileName))
+            If document.RootElement.ValueKind <> JsonValueKind.Object Then
+                Throw New InvalidDataException(message:=$"The lookup file must contain an object: {fileName}")
+            End If
+            For Each item As JsonProperty In document.RootElement.EnumerateObject()
+                Dim key As TKey = parseKey(arg:=item.Name)
+                If item.Value.ValueKind <> JsonValueKind.String OrElse
+                   String.IsNullOrWhiteSpace(value:=item.Value.GetString()) Then
+
+                    Dim message As String =
+                        $"Invalid message for fault ID {item.Name} in {fileName}."
+                    Throw New InvalidDataException(message)
+                End If
+                If Not values.TryAdd(key, value:=New NotificationTemplate(message:=item.Value.GetString())) Then
+                    Throw New InvalidDataException(message:=$"Duplicate fault ID {item.Name} in {fileName}.")
+                End If
+            Next
+        End Using
+        Return values
     End Function
 
     Private Shared Function ParseFlexKey(key As String) As Decimal
@@ -315,47 +323,62 @@ Public Class PersistentLookups
         Return value
     End Function
 
-    Private Shared Function LoadDictionary(Of TKey)(fileName As String, parseKey As Func(Of String, TKey)) _
-        As Dictionary(Of TKey, NotificationTemplate)
+    Private Shared Sub SaveDictionary(Of TKey)(fileName As String, values As Dictionary(Of TKey, String))
+        Dim json As String = values.ToJson()
+        Dim temporaryFile As String = $"{fileName}.tmp"
 
-        Dim values As New Dictionary(Of TKey, NotificationTemplate)()
-        If Not File.Exists(path:=fileName) Then
-            Return values
-        End If
+        Try
+            Using stream As New FileStream(path:=temporaryFile,
+                                           mode:=FileMode.Create,
+                                           access:=FileAccess.Write,
+                                           share:=FileShare.None)
 
-        Using document As JsonDocument = JsonDocument.Parse(json:=File.ReadAllText(path:=fileName))
-            If document.RootElement.ValueKind <> JsonValueKind.Object Then
-                Throw New InvalidDataException(message:=$"The lookup file must contain an object: {fileName}")
+                ' Leave the stream open so it can be flushed after the writer.
+                Dim encoding As New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)
+                Using writer As New StreamWriter(stream,
+                                                 encoding,
+                                                 bufferSize:=1024,
+                                                 leaveOpen:=True)
+
+                    writer.Write(value:=json)
+                End Using
+
+                stream.Flush(flushToDisk:=True)
+            End Using
+
+            If File.Exists(path:=fileName) Then
+                File.Replace(sourceFileName:=temporaryFile,
+                             destinationFileName:=fileName,
+                             destinationBackupFileName:=Nothing)
+            Else
+                File.Move(sourceFileName:=temporaryFile,
+                          destFileName:=fileName)
             End If
-            For Each item As JsonProperty In document.RootElement.EnumerateObject()
-                Dim key As TKey = parseKey(arg:=item.Name)
-                If item.Value.ValueKind <> JsonValueKind.String OrElse
-                   String.IsNullOrWhiteSpace(value:=item.Value.GetString()) Then
-
-                    Dim message As String =
-                        $"Invalid message for fault ID {item.Name} in {fileName}."
-                    Throw New InvalidDataException(message)
-                End If
-                If Not values.TryAdd(key, value:=New NotificationTemplate(message:=item.Value.GetString())) Then
-                    Throw New InvalidDataException(message:=$"Duplicate fault ID {item.Name} in {fileName}.")
-                End If
-            Next
-        End Using
-        Return values
-    End Function
+        Finally
+            If File.Exists(path:=temporaryFile) Then
+                File.Delete(path:=temporaryFile)
+            End If
+        End Try
+    End Sub
 
     Private Function LookupCore(Of TKey)(faultId As String, key As TKey,
                                          builtIn As Dictionary(Of TKey, NotificationTemplate),
                                          values As Dictionary(Of TKey, NotificationTemplate),
-                                         fileName As String) As NotificationTemplate
+                                         fileName As String,
+                                         notificationDateTime As String) As NotificationTemplate
         Dim template As NotificationTemplate = Nothing
         If builtIn.TryGetValue(key, value:=template) OrElse values.TryGetValue(key, value:=template) Then
             Return template
         End If
 
+        Dim dateTimeText As String = If(String.IsNullOrWhiteSpace(value:=notificationDateTime),
+                                        "unavailable",
+                                        notificationDateTime)
+        Dim promptText As String = $"Notification date/time: {dateTimeText}{vbCrLf}{vbCrLf}" &
+                                   $"Enter a description for error {faultId}:"
         Dim message As String = String.Empty
         Do
-            message = _prompt(faultId, message)
+            message = _prompt(promptText, message)
             If String.IsNullOrWhiteSpace(value:=message) Then
                 Return Nothing
             End If
@@ -401,45 +424,8 @@ Public Class PersistentLookups
         Return template
     End Function
 
-    Private Shared Sub SaveDictionary(Of TKey)(fileName As String, values As Dictionary(Of TKey, String))
-        Dim json As String = values.ToJson()
-        Dim temporaryFile As String = $"{fileName}.tmp"
-
-        Try
-            Using stream As New FileStream(path:=temporaryFile,
-                                           mode:=FileMode.Create,
-                                           access:=FileAccess.Write,
-                                           share:=FileShare.None)
-
-                ' Leave the stream open so it can be flushed after the writer.
-                Dim encoding As New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)
-                Using writer As New StreamWriter(stream,
-                                                 encoding,
-                                                 bufferSize:=1024,
-                                                 leaveOpen:=True)
-
-                    writer.Write(value:=json)
-                End Using
-
-                stream.Flush(flushToDisk:=True)
-            End Using
-
-            If File.Exists(path:=fileName) Then
-                File.Replace(sourceFileName:=temporaryFile,
-                             destinationFileName:=fileName,
-                             destinationBackupFileName:=Nothing)
-            Else
-                File.Move(sourceFileName:=temporaryFile,
-                          destFileName:=fileName)
-            End If
-        Finally
-            If File.Exists(path:=temporaryFile) Then
-                File.Delete(path:=temporaryFile)
-            End If
-        End Try
-    End Sub
-
-    Friend Function ErrorLookup(faultId As String) As NotificationTemplate
+    Friend Function ErrorLookup(faultId As String, Optional notificationDateTime As String = Nothing) _
+        As NotificationTemplate
         If String.IsNullOrWhiteSpace(value:=faultId) Then
             Throw New ArgumentException(message:="A fault ID is required.", paramName:=NameOf(faultId))
         End If
@@ -449,14 +435,44 @@ Public Class PersistentLookups
                                  key,
                                  builtIn:=s_flexTemplates,
                                  values:=_flexErrors,
-                                 fileName:=_flexErrorFileName)
+                                 fileName:=_flexErrorFileName,
+                                 notificationDateTime)
         End If
         Dim legacyKey As Integer = ParseLegacyKey(key:=faultId)
         Return Me.LookupCore(faultId,
                              key:=legacyKey,
                              builtIn:=s_legacyTemplates,
                              values:=_legacyErrors,
-                             fileName:=_legacyErrorFileName)
+                             fileName:=_legacyErrorFileName,
+                             notificationDateTime)
     End Function
 
+    Friend NotInheritable Class NotificationTemplate
+
+        Friend Sub New(message As String)
+            Me.Message = message
+            Dim selector As Func(Of Match, String) =
+                Function(match As Match)
+                    Return match.Groups(groupnum:=1).Value
+                End Function
+            Me.Placeholders = s_placeholderRegex.Matches(input:=message).
+                Cast(Of Match)().Select(selector).
+                Distinct(Comparer).ToArray()
+        End Sub
+
+        Friend ReadOnly Property Message As String
+        Friend ReadOnly Property Placeholders As IReadOnlyList(Of String)
+
+        Friend Function Render(values As IReadOnlyDictionary(Of String, String)) As String
+            Return s_placeholderRegex.Replace(Me.Message,
+                evaluator:=Function(match As Match)
+                               Dim value As String = Nothing
+                               Dim key As String = match.Groups(groupnum:=1).Value
+                               Return If(values.TryGetValue(key, value) AndAlso value IsNot Nothing,
+                              value,
+                              match.Value)
+                           End Function)
+        End Function
+
+    End Class
 End Class
