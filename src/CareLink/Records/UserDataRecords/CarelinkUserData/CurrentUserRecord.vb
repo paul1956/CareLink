@@ -9,10 +9,10 @@ Public Class CurrentUserRecord
         Me.UserName = userName
         If IsFlex() Then
             Me.UseAdvancedAitDecay = CheckState.Unchecked
-            Form1.TempUseAdvanceAITDecayCheckBox.Enabled = False
+            Form1.UseAdvanceAITDecayCheckBox.Enabled = False
         Else
             Me.UseAdvancedAitDecay = useAdvancedAitDecay
-            Form1.TempUseAdvanceAITDecayCheckBox.Enabled = True
+            Form1.UseAdvanceAITDecayCheckBox.Enabled = True
         End If
         Me.CurrentTarget = If(NativeMmolL,
                               Target6_7mmol,

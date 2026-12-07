@@ -153,6 +153,7 @@ Public Class PersistentLookups
                       "Time settings need To be transferred To pump"},
             {1.31D, "Insulin flow blocked(triggeredDateTime), (alertClearType)"},
             {1.312D, "Active insulin reset To 0, Active insulin will be incorrect until(activeInsulinResetTime)."},
+            {1.341D, "Insulin delivery stoppped(triggeredDateTime), Reservior and/or infusion set load not complete!"},
             {2.209D, $"Check blood glucose With meter(triggeredDateTime),{vbCrLf}" &
                       "Sensor glucose Not available until a BG Is accepted."},
             {2.21D, "blood glucose Not accepted(triggeredDateTime). Wait at least a 15 minutes before trying again."},

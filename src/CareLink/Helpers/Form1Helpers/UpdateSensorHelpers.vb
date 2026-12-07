@@ -159,17 +159,17 @@ Friend Module UpdateSensorHelpers
     <Extension>
     Friend Sub UpdateSensorLife(f As Form1)
         Dim haveCGM As Boolean = PatientData.ConduitInRange AndAlso PatientData.CgmInfo IsNot Nothing
-        Dim sensorModelNumber As String
-        sensorModelNumber = PatientData.CgmInfo.SensorProductModel?.Trim
+        Dim sensorProductModel As String
+        sensorProductModel = PatientData.CgmInfo.SensorProductModel?.Trim
         If haveCGM Then
-            If sensorModelNumber Is Nothing Then
+            If sensorProductModel Is Nothing Then
                 If PatientData.CgmInfo.SensorType = "DISPOSIBLE" Then
                     f.UpdateSensorLifeSimplera()
                 Else
                     ' Instinct
                     f.UpdateSensorLifeInstinct()
                 End If
-            ElseIf sensorModelNumber = "MMT-5120" Then
+            ElseIf IsSimplera(sensorProductModel) Then
                 f.UpdateSensorLifeSimplera()
             Else
                 f.UpdateSensorLifeG4()

@@ -1,0 +1,263 @@
+﻿' Licensed to the .NET Foundation under one or more agreements.
+' The .NET Foundation licenses this file to you under the MIT license.
+' See the LICENSE file in the project root for more information.
+
+Public Module DeviceModelMap
+
+    Private ReadOnly s_series700Keys As String() = {"BLE700", "BLE720", "BLE740", "BLE770"}
+
+    Private ReadOnly s_simpleraKeys As String() = {"SIMPLERA", "SIMPLERACC", "SIMPLERACCOLID"}
+
+    Private s_isFlex As Boolean?
+
+    Public ReadOnly s_models As New Dictionary(Of String, List(Of String))(Comparer) From {
+        {"GM", New List(Of String) From {"GM"}},
+        {"BLE700", New List(Of String) From {"MMT-1805", "MMT-1801", "MMT-1800"}},
+        {"BLE720", New List(Of String) From {"MMT-1818", "MMT-1817", "MMT-1810", "MMT-1809"}},
+        {"BLE740", New List(Of String) From {"MMT-1812", "MMT-1811"}},
+        {"BLE770", New List(Of String) From {"MMT-1883", "MMT-1882", "MMT-1881", "MMT-1880"}},
+        {"BLE780", New List(Of String) From {
+            "MMT-1884", "MMT-1885", "MMT-1884XCU", "MMT-1885XCE", "MMT-1886", "MMT-1886XCE",
+            "MMT-1884XCF", "MMT-1885XCF", "MMT-1886XCF", "MMT-1884XCY", "MMT-1885XCY",
+            "MMT-1886XCY"
+        }},
+        {"GST", New List(Of String) From {"MMT-7811"}}, ' Guardian Sensor Transmitter
+        {"SIMPLERA", New List(Of String) From {
+            "MMT-5100", "MMT-5100", "MMT-5100K", "MMT-5100J", "MMT-5120", "MMT-5120",
+            "MMT-5100CLX", "MMT-5100CLX", "MMT-5100CLX2", "MMT-5100CLX2", "MMT-5100CLXAL1",
+            "MMT-5100CLXAL14", "MMT-5100CLXAL14M", "MMT-5100CLX2AL1", "MMT-5100CLX2AL14",
+            "MMT-5100CLXP", "MMT-5100CLXP", "MMT-5100CLXPAL1", "MMT-5100CLXPAL14",
+            "MMT-5100JLXAL1", "MMT-5100JLXAL14", "MMT-5100JLXAL14M", "MMT-5100JLX2AL1",
+            "MMT-5100JLX2AL14", "MMT-5100JLXPAL1", "MMT-5100JLXPAL14"
+        }},
+        {"SIMPLERACC", New List(Of String) From {
+            "MMT-8600", "MMT-8601", "MMT5100", "MMT-5100JC1", "MMT-5101W1",
+            "MMT-5100JC2", "MMT-5101W2", "MMT-5100J", "MMT-5100JC4",
+            "MMT-5100JD4", "MMT-5101W4", "MMT-5101P", "MMT-5101M"}},
+        {"SIMPLERACCOLID", New List(Of String) From {"MMT-8602"}},
+        {"NMX7", New List(Of String) From {"MMT-1906", "MMT-1907", "MMT-1908", "MMT-1909"}},
+        {"CC840", New List(Of String) From {"MMT-8022", "MMT-8023", "MMT-8021"}},
+        {"CC880", New List(Of String) From {
+            "MMT-8082", "MMT-8084", "MMT-8083", "MMT-8085", "MMT-8062",
+            "MMT-8063", "MMT-8162XCF", "MMT-8172XCF", "MMT-8163XCF",
+            "MMT-8173XCF", "MMT-8173XCC"}},
+        {"NMX8", New List(Of String) From {"MMT-8162", "MMT-8163"}},
+        {"INSTINCT", New List(Of String) From {
+            "SKU-78893-01", "SKU-78953-01", "SKU-78954-01", "SKU-78955-01",
+            "SKU-78956-01", "SKU-78957-01", "SKU-78958-01", "SKU-78959-01",
+            "SKU-78960-01", "SKU-78963-01", "SKU-78964-01", "SKU-78965-01",
+            "SKU-78968-01", "78893-01", "78953-01", "78954-01", "78955-01",
+            "78956-01", "78957-01", "78958-01", "78959-01", "78960-01",
+            "78963-01", "78964-01", "78965-01", "78968-01", "SKU-N/A", "NA", "N/A", "SKU-"}},
+        {"EAGLE", New List(Of String) From {"MMT-9015", "MMT-9017", "MMT-9115", "MMT-9117"}}
+    }
+
+    Public Property IsFlex As Boolean
+        Get
+            If s_isFlex.HasValue Then
+                Return s_isFlex.Value
+            End If
+            s_isFlex = GetPumpFriendlyName().ContainsNoCase(value:="Flex")
+            Return s_isFlex.Value
+        End Get
+        Set
+            s_isFlex = Value
+        End Set
+    End Property
+
+#Region "SKU to Device Mappings"
+
+    Public ReadOnly s_instinctNames As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
+        {"SKU-78893-01", "Instinct"},
+        {"SKU-78953-01", "Instinct"},
+        {"SKU-78954-01", "Instinct"},
+        {"SKU-78955-01", "Instinct"},
+        {"SKU-78956-01", "Instinct"},
+        {"SKU-78957-01", "Instinct"},
+        {"SKU-78958-01", "Instinct"},
+        {"SKU-78959-01", "Instinct"},
+        {"SKU-78960-01", "Instinct"},
+        {"SKU-78963-01", "Instinct"},
+        {"SKU-78964-01", "Instinct"},
+        {"SKU-78965-01", "Instinct"},
+        {"SKU-78968-01", "Instinct"},
+        {"78893-01", "Instinct"},
+        {"78953-01", "Instinct"},
+        {"78954-01", "Instinct"},
+        {"78955-01", "Instinct"},
+        {"78956-01", "Instinct"},
+        {"78957-01", "Instinct"},
+        {"78958-01", "Instinct"},
+        {"78959-01", "Instinct"},
+        {"78960-01", "Instinct"},
+        {"78963-01", "Instinct"},
+        {"78964-01", "Instinct"},
+        {"78965-01", "Instinct"},
+        {"78968-01", "Instinct"},
+        {"SKU-N/A", "Instinct"},
+        {"NA", "Instinct"},
+        {"N/A", "Instinct"},
+        {"SKU-", "Instinct"}
+    }
+
+    Public ReadOnly s_pumpNames As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
+        {"GM", "Unknown"},
+        {"MMT-1805", "Unknown"},
+        {"MMT-1801", "Unknown"},
+        {"MMT-1800", "Unknown"},
+        {"MMT-1818", "Unknown"},
+        {"MMT-1817", "Unknown"},
+        {"MMT-1810", "Unknown"},
+        {"MMT-1809", "Unknown"},
+        {"MMT-1812", "MiniMed™ 740G--mg/dL"},
+        {"MMT-1811", "Unknown"},
+        {"MMT-1883", "Unknown"},
+        {"MMT-1882", "Unknown"},
+        {"MMT-1881", "Unknown"},
+        {"MMT-1880", "MiniMed™ 770G"},
+        {"MMT-1884", "MiniMed™ 780G-US Update"},
+        {"MMT-1885", "MiniMed™ 780G-mmol/L"},
+        {"MMT-1884XCU", "MiniMed™ 780G Update"},
+        {"MMT-1885XCE", "MiniMed™ 780G-mmol/L"},
+        {"MMT-1886", "MiniMed™ 780G Update 6.60"},
+        {"MMT-1886XCE", "MiniMed™ 780G Update 6.60"},
+        {"MMT-1884XCF", "MiniMed™ 780G Update"},
+        {"MMT-1885XCF", "MiniMed™ 780G-mmol/L"},
+        {"MMT-1886XCF", "MiniMed™ 780G Update 6.60"},
+        {"MMT-1884XCY", "MiniMed™ 780G Update"},
+        {"MMT-1885XCY", "Unknown"},
+        {"MMT-1886XCY", "MiniMed™ 780G Update 6.60"},
+        {"MMT-1906", "Unknown"},
+        {"MMT-1907", "Unknown"},
+        {"MMT-1908", "Unknown"},
+        {"MMT-1909", "Unknown"},
+        {"MMT-8022", "Unknown"},
+        {"MMT-8023", "Unknown"},
+        {"MMT-8021", "Unknown"},
+        {"MMT-8082", "Unknown"},
+        {"MMT-8084", "Unknown"},
+        {"MMT-8083", "Unknown"},
+        {"MMT-8085", "Unknown"},
+        {"MMT-8062", "MiniMed™ Flex-mg/dL"},
+        {"MMT-8063", "Unknown"},
+        {"MMT-8162XCF", "MiniMed™ Flex2-mg/dL"},
+        {"MMT-8172XCF", "Unknown"},
+        {"MMT-8163XCF", "Unknown"},
+        {"MMT-8173XCF", "Unknown"},
+        {"MMT-8173XCC", "Unknown"},
+        {"MMT-8162", "MiniMed™ Flex2-mg/dL"},
+        {"MMT-8163", "Unknown"},
+        {"MMT-9015", "Unknown"},
+        {"MMT-9017", "Unknown"},
+        {"MMT-9115", "Unknown"},
+        {"MMT-9117", "Unknown"}
+    }
+
+    Public ReadOnly s_simpleraNames As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
+        {"MMT-5100", "Simplera"},
+        {"MMT-5100K", "Simplera"},
+        {"MMT-5100J", "Simplera"},
+        {"MMT-5120", "Simplera"},
+        {"MMT-5100CLX", "Simplera"},
+        {"MMT-5100CLX2", "Simplera"},
+        {"MMT-5100CLXAL1", "Simplera"},
+        {"MMT-5100CLXAL14", "Simplera"},
+        {"MMT-5100CLXAL14M", "Simplera"},
+        {"MMT-5100CLX2AL1", "Simplera"},
+        {"MMT-5100CLX2AL14", "Simplera"},
+        {"MMT-5100CLXP", "Simplera"},
+        {"MMT-5100CLXPAL1", "Simplera"},
+        {"MMT-5100CLXPAL14", "Simplera"},
+        {"MMT-5100JLXAL1", "Simplera"},
+        {"MMT-5100JLXAL14", "Simplera"},
+        {"MMT-5100JLXAL14M", "Simplera"},
+        {"MMT-5100JLX2AL1", "Simplera"},
+        {"MMT-5100JLX2AL14", "Simplera"},
+        {"MMT-5100JLXPAL1", "Simplera"},
+        {"MMT-5100JLXPAL14", "Simplera"},
+        {"MMT-8600", "Simplera"},
+        {"MMT-8601", "Simplera"},
+        {"MMT5100", "Simplera"},
+        {"MMT-5100JC1", "Simplera"},
+        {"MMT-5101W1", "Simplera"},
+        {"MMT-5100JC2", "Simplera"},
+        {"MMT-5101W2", "Simplera"},
+        {"MMT-5100JC4", "Simplera"},
+        {"MMT-5100JD4", "Simplera"},
+        {"MMT-5101W4", "Simplera"},
+        {"MMT-5101P", "Simplera"},
+        {"MMT-5101M", "Simplera"},
+        {"MMT-8602", "Simplera"}
+    }
+
+#End Region
+
+    Private Function IsInGroups(sku As String, keys As String()) As Boolean
+        If String.IsNullOrWhiteSpace(value:=sku) Then Return False
+        Dim value As String = sku.Trim
+        For Each key As String In keys
+            Dim list As List(Of String) = Nothing
+            If s_models.TryGetValue(key, value:=list) AndAlso
+               list.Contains(value, Comparer) Then
+                Return True
+            End If
+        Next
+        Return False
+    End Function
+
+    ''' <summary>
+    '''  Checks if the <see cref="PatientData.MedicalDeviceInformation.ModelNumber"/>
+    '''  is a 700 series model.
+    ''' </summary>
+    ''' <returns>
+    '''  <see langword="True"/> if the model number is a 700 series model;
+    '''  otherwise, <see langword="False"/>.
+    ''' </returns>
+
+    ' Returns the first group containing the SKU, or Nothing if not found
+    Public Function FindGroup(sku As String) As String
+        For Each kvp As KeyValuePair(Of String, List(Of String)) In s_models
+            If kvp.Value.Contains(value:=sku, Comparer) Then
+                Return kvp.Key
+            End If
+        Next
+        Return Nothing
+    End Function
+
+    ''' <summary>
+    '''  Gets the display name of a pump model based on its model number.
+    ''' </summary>
+    ''' <param name="modelNumber">The model number of the pump.</param>
+    ''' <returns>
+    '''  The display name of the pump if recognized;
+    '''  otherwise, "Unknown".
+    ''' </returns>
+    Public Function GetPumpFriendlyName() As String
+        If PatientData Is Nothing Then
+            Return "Unknown"
+        End If
+
+        Dim pumpFriendlyName As String = Nothing
+        Return If(s_pumpNames.TryGetValue(key:=PatientData.MedicalDeviceInformation.ModelNumber, value:=pumpFriendlyName),
+                  pumpFriendlyName,
+                  "Unknown")
+    End Function
+
+    Public Function GetSkus(group As String) As List(Of String)
+        Dim result As List(Of String) = Nothing
+        Return If(s_models.TryGetValue(key:=group, value:=result),
+                  result,
+                  New List(Of String)())
+    End Function
+
+    Public Function Is700Series() As Boolean
+        If IsPatientDataEmpty() Then Return False
+        Return IsInGroups(sku:=PatientData.MedicalDeviceInformation.ModelNumber,
+                          keys:=s_series700Keys)
+    End Function
+
+    Public Function IsSimplera(sensorProductModel As String) As Boolean
+        Return IsInGroups(sku:=sensorProductModel, keys:=s_simpleraKeys)
+    End Function
+
+End Module

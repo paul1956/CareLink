@@ -160,7 +160,7 @@ Partial Class Form1
         ServerUpdateTimer = New Timer(components)
         SmartGuardLabel = New Label()
         SplitContainer1 = New SplitContainer()
-        TempUseAdvanceAITDecayCheckBox = New CheckBox()
+        UseAdvanceAITDecayCheckBox = New CheckBox()
         SplitContainer2 = New SplitContainer()
         ReservoirLabel = New Label()
         TrendValueLabel = New Label()
@@ -1609,22 +1609,22 @@ Partial Class Form1
         ' SplitContainer1.Panel1
         ' 
         SplitContainer1.Panel1.BackColor = Color.Black
-        SplitContainer1.Panel1.Controls.Add(TempUseAdvanceAITDecayCheckBox)
+        SplitContainer1.Panel1.Controls.Add(UseAdvanceAITDecayCheckBox)
         SplitContainer1.Size = New Size(1376, 717)
         SplitContainer1.SplitterDistance = 30
         SplitContainer1.TabIndex = 0
         ' 
         ' TempUseAdvanceAITDecayCheckBox
         ' 
-        TempUseAdvanceAITDecayCheckBox.Appearance = Appearance.ToggleSwitch
-        TempUseAdvanceAITDecayCheckBox.AutoSize = True
-        TempUseAdvanceAITDecayCheckBox.Checked = True
-        TempUseAdvanceAITDecayCheckBox.CheckState = CheckState.Indeterminate
-        TempUseAdvanceAITDecayCheckBox.Location = New Point(12, 6)
-        TempUseAdvanceAITDecayCheckBox.Name = "TempUseAdvanceAITDecayCheckBox"
-        TempUseAdvanceAITDecayCheckBox.Size = New Size(147, 19)
-        TempUseAdvanceAITDecayCheckBox.TabIndex = 0
-        TempUseAdvanceAITDecayCheckBox.Text = "AIT Decay over 3 hours"
+        UseAdvanceAITDecayCheckBox.Appearance = Appearance.ToggleSwitch
+        UseAdvanceAITDecayCheckBox.AutoSize = True
+        UseAdvanceAITDecayCheckBox.Checked = True
+        UseAdvanceAITDecayCheckBox.CheckState = CheckState.Indeterminate
+        UseAdvanceAITDecayCheckBox.Location = New Point(12, 6)
+        UseAdvanceAITDecayCheckBox.Name = "TempUseAdvanceAITDecayCheckBox"
+        UseAdvanceAITDecayCheckBox.Size = New Size(147, 19)
+        UseAdvanceAITDecayCheckBox.TabIndex = 0
+        UseAdvanceAITDecayCheckBox.Text = "AIT Decay over 3 hours"
         ' 
         ' SplitContainer2
         ' 
@@ -3283,7 +3283,6 @@ Partial Class Form1
     Friend WithEvents TabPage13SensorGlucose As TabPage
     Friend WithEvents TabPage14TherapyAlgorithmState As TabPage
     Friend WithEvents TabPage15More As TabPage
-    Friend WithEvents TempUseAdvanceAITDecayCheckBox As CheckBox
     Friend WithEvents TimeChangeLabel As Label
     Friend WithEvents TimeInTightRangeLabel As Label
     Friend WithEvents TirChartLabel As Label
@@ -3346,4 +3345,5 @@ Partial Class Form1
     Friend WithEvents TrendArrowsLabel As Label
     Friend WithEvents TrendSgLabel As Label
     Friend WithEvents TrendValueLabel As Label
+    Friend WithEvents UseAdvanceAITDecayCheckBox As CheckBox
 End Class

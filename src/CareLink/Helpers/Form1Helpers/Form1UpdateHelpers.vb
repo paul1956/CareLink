@@ -18,10 +18,6 @@ Imports System.Text.Json
 ''' </remarks>
 Friend Module Form1UpdateHelpers
 
-    Private ReadOnly s_700Models As New List(Of String) From {
-        "MMT-1812",
-        "MMT-1880"}
-
     Friend ReadOnly s_basalTypes As IEnumerable(Of String) =
         {"AUTO_BASAL",
         "SAFE_BASAL"}
@@ -482,19 +478,6 @@ Friend Module Form1UpdateHelpers
             End Select
         End If
     End Sub
-
-    ''' <summary>
-    '''  Checks if the <see cref="PatientData.MedicalDeviceInformation.ModelNumber"/>
-    '''  is a 700 series model.
-    ''' </summary>
-    ''' <returns>
-    '''  <see langword="True"/> if the model number is a 700 series model;
-    '''  otherwise, <see langword="False"/>.
-    ''' </returns>
-    Friend Function Is700Series() As Boolean
-        If IsPatientDataEmpty() Then Return False
-        Return s_700Models.Contains(PatientData.MedicalDeviceInformation.ModelNumber)
-    End Function
 
     ''' <summary>
     '''  Checks if the <see cref="PatientData"/> is empty or not.

@@ -3958,6 +3958,7 @@ Public Class Form1
                                     Throw New ApplicationException(message)
                                 End Try
                                 s_circularOADateBuffer.Clear()
+                                IsFlex = Nothing
                                 PatientDataElement = pde
                                 DeserializePatientElement()
                                 _livePollingEnabled = False
@@ -4682,7 +4683,7 @@ Public Class Form1
 
     ''' <summary>
     '''  Handles the <see cref="CheckBox.CheckedChanged"/> event for
-    '''  the <see cref="TempUseAdvanceAITDecayCheckBox"/>.
+    '''  the <see cref="UseAdvanceAITDecayCheckBox"/>.
     '''  Updates the checkbox text and the
     '''  <see cref="CurrentUser.UseAdvancedAitDecay"/> property, then updates
     '''  the active insulin chart.
@@ -4692,7 +4693,7 @@ Public Class Form1
     ''' </param>
     ''' <param name="e">An <see cref="EventArgs"/> that contains the event data.</param>
     Private Sub TemporaryUseAdvanceAITDecayCheckBox_CheckedChanged(sender As Object, e As EventArgs) _
-        Handles TempUseAdvanceAITDecayCheckBox.CheckedChanged
+        Handles UseAdvanceAITDecayCheckBox.CheckedChanged
 
         If CurrentUser Is Nothing Then
             Exit Sub
@@ -4701,10 +4702,10 @@ Public Class Form1
         ' Update the checkbox text based on the current state and insulin type.
         With CurrentUser
             Dim checkState As CheckState =
-                Me.TempUseAdvanceAITDecayCheckBox.CheckState
+                Me.UseAdvanceAITDecayCheckBox.CheckState
             Dim whileUsing As String =
                 $" hours, while using { .InsulinTypeName}"
-            Me.TempUseAdvanceAITDecayCheckBox.Text =
+            Me.UseAdvanceAITDecayCheckBox.Text =
                 If(checkState = CheckState.Checked,
                    $"Advanced Decay, AIT will decay over { .InsulinRealAit}{ whileUsing}",
                    $"AIT will decay over { .PumpAit.ToHoursMinutes}{ whileUsing}")
@@ -4839,7 +4840,7 @@ Public Class Form1
             Exit Sub
         End If
         Dim caption As String = $"Sensor will expire In {PatientData.SensorDurationHours.ToUnits(unit:="hour")}"
-        If PatientData.CgmInfo.SensorProductModel?.Trim = "MMT-5120" Then
+        If IsSimplera(PatientData.CgmInfo.SensorProductModel) Then
             _sensorLifeToolTip.SetToolTip(control:=Me.SensorDaysLeftLabel,
                                           caption:=GetSimpleraTimeLeftMessage(PatientData.SensorDurationHours))
         Else
@@ -5758,6 +5759,21 @@ Public Class Form1
     End Function
 
     ''' <summary>
+    '''  Determines whether to use advanced active insulin decay based on the current configuration and user settings.
+    ''' </summary>
+    ''' <returns>
+    '''  True if advanced active insulin decay should be used;
+    '''  otherwise, False.
+    ''' </returns>
+    Private Shared Function ShouldUseAdvancedAitDecay() As Boolean
+        ' Advanced AIT decay is not supported for Flex configurations
+        If IsFlex() Then Return False
+
+        ' Otherwise, follow the current user's setting
+        Return SystemVariables.CurrentUser.UseAdvancedAitDecay = CheckState.Checked
+    End Function
+
+    ''' <summary>
     '''  Positions the controls in the panel of the home tab.
     ''' </summary>
     ''' <remarks>
@@ -5865,9 +5881,11 @@ Public Class Form1
         End If
 
         Try
-            Me.TempUseAdvanceAITDecayCheckBox.Checked =
-                Not IsFlex() AndAlso
-                CurrentUser.UseAdvancedAitDecay = CheckState.Checked
+            Dim userEnabledAdvancedDecay As Boolean =
+                SystemVariables.CurrentUser.UseAdvancedAitDecay = CheckState.Checked
+            ' Advanced AIT decay applies only To non-Flex configurations,
+            ' and only if the current user has the setting turned on.
+            Me.UseAdvanceAITDecayCheckBox.Checked = ShouldUseAdvancedAitDecay()
             If Me.ActiveInsulinChart Is Nothing Then
                 Exit Sub
             End If
@@ -6743,6 +6761,7 @@ Public Class Form1
         s_lastMedicalDeviceDataUpdateServerEpoch = PatientData.LastMedicalDeviceDataUpdateServerTime
         CheckForUpdatesAsync(reportSuccessfulResult:=False)
         SyncLock _updatingLock
+            IsFlex = Nothing
             _updating = True ' prevent paint
             Me.MenuStartHere.Enabled = False
             If fromFile Then
@@ -6791,7 +6810,7 @@ Public Class Form1
         Dim mdi As MedicalDeviceInformation = PatientData.MedicalDeviceInformation
         Dim modelNumber As String = mdi.ModelNumber
         Me.ModelLabel.Text = $"{modelNumber} HW Version = {mdi.HardwareRevision}"
-        Me.PumpNameLabel.Text = GetPumpName()
+        Me.PumpNameLabel.Text = GetPumpFriendlyName()
         Me.ReadingsLabel.Text = $"{GetValidSgRecords().Count()}/{PatientData.Sgs.Count} SG Readings"
 
         Dim table As DataTable = {PatientData.LastSG}.ToList().ToDataTable()
