@@ -5271,7 +5271,8 @@ Public Class Form1
     '''  labels for displaying compliance information.
     ''' </summary>
     Friend Sub InitializeTimeInRangeArea()
-        Dim c As Control = Me.SplitContainer3.Panel2.Controls.FindControlByName(NameOf(Me.TimeInRangeChart))
+        Dim c As Control =
+            Me.SplitContainer3.Panel2.Controls.FindControlByName(controlName:=NameOf(Me.TimeInRangeChart))
         If c Is Nothing Then
             Dim size As Integer = Me.SplitContainer3.Panel2.Width - 94
             Me.TimeInRangeChart = New Chart With {
@@ -5289,19 +5290,19 @@ Public Class Form1
                 Dim timeInRangeChartArea As New ChartArea With {
                     .Name = NameOf(timeInRangeChartArea),
                     .BackColor = Color.Black}
-                .ChartAreas.Add(timeInRangeChartArea)
+                .ChartAreas.Add(item:=timeInRangeChartArea)
                 Dim chartLabel As Label = Me.TirChartLabel
                 Dim x As Integer = chartLabel.FindHorizontalMidpoint - (.Width \ 2)
                 Dim y As Integer = CInt(chartLabel.FindVerticalMidpoint() - Math.Round(.Height / 2.5))
                 .Location = New Point(x, y)
                 .Name = NameOf(TimeInRangeChart)
-                Me.TimeInRangeSeries = New Series(NameOf(TimeInRangeSeries)) With {
+                Me.TimeInRangeSeries = New Series(name:=NameOf(TimeInRangeSeries)) With {
                     .ChartArea = NameOf(timeInRangeChartArea),
                     .ChartType = SeriesChartType.Doughnut}
                 .Series.Add(item:=Me.TimeInRangeSeries)
                 .Series(name:=NameOf(TimeInRangeSeries))(name:="DoughnutRadius") = "17"
             End With
-            Me.SplitContainer3.Panel2.Controls.Add(Me.TimeInRangeChart)
+            Me.SplitContainer3.Panel2.Controls.Add(value:=Me.TimeInRangeChart)
         End If
         Me.PositionControlsInPanel()
     End Sub

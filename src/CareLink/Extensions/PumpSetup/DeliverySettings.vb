@@ -10,8 +10,8 @@ Friend Module DeliverySettings
     Friend Sub DeliverySettings1BolusWizardSetup(rtb As RichTextBox, pdf As PdfSettingsRecord)
         With rtb
             .AppendKeyValue(leftPanel:=True,
-                title:="Bolus Wizard:",
-                value:=$"{pdf.Bolus.BolusWizard.BolusWizard}")
+                            title:="Bolus Wizard:",
+                            value:=$"{pdf.Bolus.BolusWizard.BolusWizard}")
             .AppendNewLine
 
             Dim count As Integer = pdf.Bolus.DeviceCarbohydrateRatios.Count
@@ -35,14 +35,18 @@ Friend Module DeliverySettings
             Dim timeUnits As String = pdf.Bolus.BolusWizard.ActiveInsulinTime.ToHoursMinutes()
             With rtb
                 .AppendKeyValue(leftPanel:=True,
-                    title:="Active Insulin Time:",
-                    value:=$"{timeUnits} hr")
+                                title:="Active Insulin Time:",
+                                value:=$"{timeUnits} hr")
                 .AppendNewLine
             End With
 
             count = pdf.Bolus.InsulinSensitivity.Count
-            text = count.ToUnits(unit:=$"{Indent4}Insulin Sensitivity Factor", suffix:=":", includeValue:=False)
-            .AppendTextNewFont(text, newFont:=FixedWidthBoldFont, includeNewLine:=True)
+            text = count.ToUnits(unit:=$"{Indent4}Insulin Sensitivity Factor",
+                                 suffix:=":",
+                                 includeValue:=False)
+            .AppendTextNewFont(text,
+                               newFont:=FixedWidthBoldFont,
+                               includeNewLine:=True)
             For Each e As IndexClass(Of InsulinSensitivityRecord) In pdf.Bolus.InsulinSensitivity.WithIndex
                 Dim item As InsulinSensitivityRecord = e.Value
                 If Not item.IsValid Then
@@ -113,9 +117,10 @@ Friend Module DeliverySettings
                         Exit For
                     End If
                     Dim startTime As TimeOnly = basalRate.Time
-                    Dim endTime As TimeOnly = If(e.IsLast,
-                                                 Eleven59,
-                                                 item.Value.BasalRates(index:=e.Index + 1).Time)
+                    Dim endTime As TimeOnly =
+                        If(e.IsLast,
+                           Eleven59,
+                           item.Value.BasalRates(index:=e.Index + 1).Time)
 
                     Dim value As String = $"{basalRate.UnitsPerHr:F3} U/hr"
                     .AppendTimeValueRow(startTime:=startTime.ToString(),
@@ -131,8 +136,12 @@ Friend Module DeliverySettings
     <Extension>
     Friend Sub DeliverySettings3MaxBasalBolus(rtb As RichTextBox, pdf As PdfSettingsRecord)
         With rtb
-            .AppendKeyValue(leftPanel:=True, title:="Max Basal Rate:", value:=$"{pdf.Basal.MaximumBasalRate} U/hr")
-            .AppendKeyValue(leftPanel:=True, title:="Max Bolus:", value:=$"{pdf.Bolus.BolusWizard.MaximumBolus} U")
+            .AppendKeyValue(leftPanel:=True,
+                            title:="Max Basal Rate:",
+                            value:=$"{pdf.Basal.MaximumBasalRate} U/hr")
+            .AppendKeyValue(leftPanel:=True,
+                            title:="Max Bolus:",
+                            value:=$"{pdf.Bolus.BolusWizard.MaximumBolus} U")
             .AppendNewLine
         End With
     End Sub
@@ -140,8 +149,12 @@ Friend Module DeliverySettings
     <Extension>
     Friend Sub DeliverySettings4DualSquareWave(rtb As RichTextBox, pdf As PdfSettingsRecord)
         With rtb
-            .AppendKeyValue(leftPanel:=True, title:="Dual:", value:=$"{pdf.Bolus.EasyBolus.DualSquare.Dual,3}")
-            .AppendKeyValue(leftPanel:=True, title:="Square:", value:=$"{pdf.Bolus.EasyBolus.DualSquare.Square,3}")
+            .AppendKeyValue(leftPanel:=True,
+                            title:="Dual:",
+                            value:=$"{pdf.Bolus.EasyBolus.DualSquare.Dual,3}")
+            .AppendKeyValue(leftPanel:=True,
+                            title:="Square:",
+                            value:=$"{pdf.Bolus.EasyBolus.DualSquare.Square,3}")
             .AppendNewLine
         End With
     End Sub
@@ -150,12 +163,13 @@ Friend Module DeliverySettings
     Friend Sub DeliverySettings5BolusIncrement(rtb As RichTextBox, pdf As PdfSettingsRecord)
         With rtb
             Dim bolusIncrement As Single = pdf.Bolus.EasyBolus.BolusIncrement
-            Dim bolusIncrementText As String = If(Single.IsNaN(bolusIncrement),
-                                                  "---",
-                                                  $"{bolusIncrement:F1} U")
+            Dim bolusIncrementText As String =
+                If(Single.IsNaN(f:=bolusIncrement),
+                                "---",
+                                $"{bolusIncrement:F1} U")
             .AppendKeyValue(leftPanel:=True,
-                title:="Increment:",
-                value:=bolusIncrementText)
+                            title:="Increment:",
+                            value:=bolusIncrementText)
             .AppendNewLine
         End With
     End Sub
@@ -163,7 +177,9 @@ Friend Module DeliverySettings
     <Extension>
     Friend Sub DeliverySettings6BolusSpeed(rtb As RichTextBox, pdf As PdfSettingsRecord)
         With rtb
-            .AppendKeyValue(leftPanel:=True, title:="Bolus Speed:", value:=$"{pdf.Bolus.EasyBolus.BolusSpeed}")
+            .AppendKeyValue(leftPanel:=True,
+                            title:="Bolus Speed:",
+                            value:=$"{pdf.Bolus.EasyBolus.BolusSpeed}")
         End With
     End Sub
 
@@ -177,7 +193,8 @@ Friend Module DeliverySettings
                         .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Preset Bolus Setup")
                         firstFound = True
                     End If
-                    .AppendTextNewFont(text:=$"{Indent4}{item.Key}:", newFont:=FixedWidthBoldFont)
+                    .AppendTextNewFont(text:=$"{Indent4}{item.Key}:",
+                                       newFont:=FixedWidthBoldFont)
                 Else
                     Continue For
                 End If
@@ -185,7 +202,8 @@ Friend Module DeliverySettings
                 Dim bolusType As String = If(presetBolus.BolusTypeNormal,
                                              "Normal",
                                              "Square")
-                Dim text As String = $"{Indent4}Bolus: {presetBolus.Bolus}{Indent4}Type: {bolusType}"
+                Dim text As String =
+                    $"{Indent4}Bolus: {presetBolus.Bolus}{Indent4}Type: {bolusType}"
                 .AppendTextNewFont(text, newFont:=FixedWidthFont)
                 If Not item.Value.BolusTypeNormal Then
                     text = $"{Indent4}Duration: {presetBolus.Duration} hr"
