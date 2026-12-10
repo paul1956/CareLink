@@ -2564,14 +2564,12 @@ Public Class Form1
         Try
             Select Case columnName
                 Case NameOf(Limit.HighLimit),
-                     NameOf(Limit.HighLimitMgdL),
-                     NameOf(Limit.HighLimitMmolL)
-                    dgv.CellFormattingSg(e, partialKey:=NameOf(Limit.HighLimit))
+                     NameOf(Limit.NightHighLimit)
+                    dgv.CellFormattingSg(e, partialKey:=columnName)
 
                 Case NameOf(Limit.LowLimit),
-                     NameOf(Limit.LowLimitMgdL),
-                     NameOf(Limit.LowLimitMmolL)
-                    dgv.CellFormattingSg(e, partialKey:=NameOf(Limit.LowLimit))
+                     NameOf(Limit.NightLowLimit)
+                    dgv.CellFormattingSg(e, partialKey:=columnName)
 
                 Case NameOf(Limit.Timestamp)
                     dgv.CellFormattingDateTime(e)
@@ -2586,6 +2584,17 @@ Public Class Form1
                 Case NameOf(Limit.Kind),
                      NameOf(Limit.Version)
                     dgv.CellFormattingDefault(e)
+
+                Case NameOf(Limit.isHighDayNightEnabled),
+                     NameOf(Limit.isLowDayNightEnabled)
+                    dgv.CellFormattingSingleWord(e)
+
+                Case NameOf(Limit.LowDayStartsAt),
+                     NameOf(Limit.HighDayStartsAt),
+                     NameOf(Limit.LowNightStartsAt),
+                     NameOf(Limit.HighNightStartsAt)
+                    e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
+                    dgv.CellFormattingMinutesToTime(e, minutes:=CInt(e.Value))
 
                 Case NameOf(Limit.Filler)
                     ' Ignore filler column for formatting; no action needed.

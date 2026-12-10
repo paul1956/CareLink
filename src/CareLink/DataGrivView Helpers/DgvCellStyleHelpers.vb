@@ -45,6 +45,7 @@ Friend Module DgvCellStyleHelpers
         {GetType(Limit), New List(Of String) From {
             NameOf(Limit.Index),
             NameOf(Limit.Kind),
+            NameOf(Limit.Timestamp),
             NameOf(Limit.Version)}},
         {GetType(LowGlucoseSuspended), New List(Of String) From {
             NameOf(LowGlucoseSuspended.Kind),
@@ -239,6 +240,20 @@ Friend Module DgvCellStyleHelpers
                                      message As String)
         e.Value = $"{e.Value} {message}"
         dgv.CellFormattingDefault(e)
+    End Sub
+
+    <Extension>
+    Friend Sub CellFormattingMinutesToTime(dgv As DataGridView,
+                                           e As DataGridViewCellFormattingEventArgs,
+                                           minutes As Integer)
+        ' Format as hh:mm AM/PM or Military time based on the user's preference
+        Dim format As String = If(PatientData?.TimeFormat = "HR_12",
+                                  "hh:mm tt",
+                                  "HH:mm")
+        Dim time As Date = Date.MinValue.AddMinutes(value:=minutes)
+        e.Value = time.ToString(format)
+        dgv.CellFormattingDefault(e)
+
     End Sub
 
     ''' <summary>
