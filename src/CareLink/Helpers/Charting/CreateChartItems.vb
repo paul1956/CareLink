@@ -248,7 +248,7 @@ Friend Module CreateChartItems
     ''' <param name="legendName">The name of the legend.</param>
     ''' <returns>A Legend object configured with the specified properties.</returns>
     Friend Function CreateChartLegend(legendName As String) As Legend
-        Return New Legend(legendName) With {
+        Return New Legend(name:=legendName) With {
             .BackColor = Color.Gray,
             .BorderWidth = 0,
             .Docking = Docking.Bottom,
@@ -284,11 +284,10 @@ Friend Module CreateChartItems
     ''' <param name="legendText">The text displayed in the legend for this series.</param>
     ''' <param name="yAxisType">The Y-axis type for the series.</param>
     ''' <returns>A <see cref="Series"/> object configured for basal insulin values.</returns>
-    Friend Function CreateSeriesBasal(
-        name As String,
-        basalLegend As Legend,
-        legendText As String,
-        yAxisType As AxisType) As Series
+    Friend Function CreateSeriesBasal(name As String,
+                                      basalLegend As Legend,
+                                      legendText As String,
+                                      yAxisType As AxisType) As Series
 
         Dim s As Series = CreateSeriesBase(name, legendText, borderWidth:=2, yAxisType)
         s.IsVisibleInLegend = False
@@ -297,14 +296,20 @@ Friend Module CreateChartItems
         Select Case legendText
             Case "Min Basal"
                 lineColor = Color.FromArgb(alpha:=150, baseColor:=lineColor)
-                item = New LegendItem(name:=legendText, color:=lineColor, image:=EmptyString)
+                item = New LegendItem(name:=legendText,
+                                      color:=lineColor,
+                                      image:=EmptyString)
                 basalLegend.CustomItems.Add(item)
             Case "Auto Correction"
-                item = New LegendItem(name:=legendText, color:=lineColor, image:=EmptyString)
+                item = New LegendItem(name:=legendText,
+                                      color:=lineColor,
+                                      image:=EmptyString)
                 basalLegend.CustomItems.Add(item)
                 basalLegend.CustomItems.Last.Enabled = False
             Case "Basal Series"
-                item = New LegendItem(name:=legendText, color:=lineColor, image:=EmptyString)
+                item = New LegendItem(name:=legendText,
+                                      color:=lineColor,
+                                      image:=EmptyString)
                 basalLegend.CustomItems.Add(item)
             Case Else
                 Stop
@@ -324,9 +329,8 @@ Friend Module CreateChartItems
     ''' <param name="limitsLegend">The legend associated with the limits series.</param>
     ''' <param name="seriesName">The name of the series.</param>
     ''' <returns>A Series object configured for limit and target values.</returns>
-    Friend Function CreateSeriesLimitsAndTarget(
-            limitsLegend As Legend,
-            seriesName As String) As Series
+    Friend Function CreateSeriesLimitsAndTarget(limitsLegend As Legend,
+                                                seriesName As String) As Series
 
         Dim key As String
         Dim borderWidth As Integer = 2
@@ -344,14 +348,15 @@ Friend Module CreateChartItems
         End Select
 
         Dim lineColor As Color = GetGraphLineColor(key)
-        Dim s As Series = CreateSeriesBase(
-            name:=seriesName,
-            legendText:=key,
-            borderWidth,
-            yAxisType:=AxisType.Secondary)
+        Dim s As Series = CreateSeriesBase(name:=seriesName,
+                                           legendText:=key,
+                                           borderWidth,
+                                           yAxisType:=AxisType.Secondary)
         s.IsVisibleInLegend = False
         s.EmptyPointStyle.Color = Color.Transparent
-        Dim item As New LegendItem(name:=key, color:=GetGraphLineColor(key), image:=EmptyString)
+        Dim item As New LegendItem(name:=key,
+                                   color:=GetGraphLineColor(key),
+                                   image:=EmptyString)
         limitsLegend.CustomItems.Add(item)
         Return s
     End Function
@@ -371,7 +376,9 @@ Friend Module CreateChartItems
             yAxisType:=AxisType.Secondary)
         s.IsVisibleInLegend = False
         Dim color As Color = GetGraphLineColor(key:=legendText)
-        sgLegend.CustomItems.Add(item:=New LegendItem(name:=legendText, color, image:=EmptyString))
+        sgLegend.CustomItems.Add(item:=New LegendItem(name:=legendText,
+                                                      color:=color,
+                                                      image:=EmptyString))
         Return s
     End Function
 
@@ -390,16 +397,16 @@ Friend Module CreateChartItems
     ''' </returns>
     Friend Function CreateSeriesSuspend(basalLegend As Legend) As Series
         Const legendText As String = "Suspend"
-        Dim s As Series = CreateSeriesBase(
-            name:=SuspendSeriesName,
-            legendText,
-            borderWidth:=1,
-            yAxisType:=AxisType.Primary)
+        Dim s As Series = CreateSeriesBase(name:=SuspendSeriesName,
+                                           legendText,
+                                           borderWidth:=1,
+                                           yAxisType:=AxisType.Primary)
         s.IsVisibleInLegend = False
-        Dim item As New LegendItem(
-            name:=legendText,
-            color:=Color.FromArgb(alpha:=128, baseColor:=Color.Red),
-            image:=EmptyString)
+        Dim color As Color = Color.FromArgb(alpha:=128,
+                                            baseColor:=Color.Red)
+        Dim item As New LegendItem(name:=legendText,
+                                   color,
+                                   image:=EmptyString)
         basalLegend.CustomItems.Add(item)
         With s.EmptyPointStyle
             .BorderWidth = 4
@@ -422,11 +429,10 @@ Friend Module CreateChartItems
     '''  A <see cref="Series"/> object configured for displaying temp target events in the chart.
     ''' </returns>
     Friend Function CreateSeriesTempTarget(tempLegend As Legend) As Series
-        Dim s As Series =
-            CreateSeriesBase(name:=TempTargetSeriesName,
-                             legendText:="Temp Target",
-                             borderWidth:=6,
-                             yAxisType:=AxisType.Primary)
+        Dim s As Series = CreateSeriesBase(name:=TempTargetSeriesName,
+                                           legendText:="Temp Target",
+                                           borderWidth:=6,
+                                           yAxisType:=AxisType.Primary)
 
         With s
             .IsXValueIndexed = False
@@ -436,10 +442,9 @@ Friend Module CreateChartItems
         End With
 
         s.IsVisibleInLegend = False
-        Dim item As New LegendItem(
-            name:="Temp Target",
-            color:=GetGraphLineColor(key:="Temp Target"),
-            image:=EmptyString)
+        Dim item As New LegendItem(name:="Temp Target",
+                                   color:=GetGraphLineColor(key:="Temp Target"),
+                                   image:=EmptyString)
         tempLegend.CustomItems.Add(item)
         With s.EmptyPointStyle
             .BorderWidth = 4
@@ -456,17 +461,15 @@ Friend Module CreateChartItems
     ''' <returns>A Series object configured for time change values.</returns>
     Friend Function CreateSeriesTimeChange(basalLegend As Legend) As Series
         Const legendText As String = "Time Change"
-        Dim s As Series = CreateSeriesBase(
-            name:=TimeChangeSeriesName,
-            legendText,
-            borderWidth:=1,
-            yAxisType:=AxisType.Primary)
+        Dim s As Series = CreateSeriesBase(name:=TimeChangeSeriesName,
+                                           legendText,
+                                           borderWidth:=1,
+                                           yAxisType:=AxisType.Primary)
 
         s.IsVisibleInLegend = False
-        Dim item As New LegendItem(
-            name:=legendText,
-            color:=GetGraphLineColor(key:=legendText),
-            image:=EmptyString)
+        Dim item As New LegendItem(name:=legendText,
+                                   color:=GetGraphLineColor(key:=legendText),
+                                   image:=EmptyString)
         basalLegend.CustomItems.Add(item)
 
         With s.EmptyPointStyle
@@ -519,10 +522,9 @@ Friend Module CreateChartItems
     '''  The foreground color of the title text, if White change to Gray
     ''' </param>
     ''' <returns>A Title object configured with the specified properties.</returns>
-    Friend Function CreateTitle(
-        chartTitle As String,
-        name As String,
-        foreColor As Color) As Title
+    Friend Function CreateTitle(chartTitle As String,
+                                name As String,
+                                foreColor As Color) As Title
 
         Return New Title With {
             .BackColor = foreColor.ContrastingColor(),
@@ -551,9 +553,8 @@ Friend Module CreateChartItems
     '''  The zero-based index of the legend item if found; otherwise, <see langword="-1"/>.
     ''' </returns>
     <Extension>
-    Friend Function IndexOfLabel(
-        customItems As LegendItemsCollection,
-        legendString As String) As Integer
+    Friend Function IndexOfLabel(customItems As LegendItemsCollection,
+                                 legendString As String) As Integer
 
         For Each item As IndexClass(Of LegendItem) In customItems.WithIndex
             If item.Value.Name = legendString Then
@@ -586,12 +587,11 @@ Friend Module CreateChartItems
     ''' <param name="treatmentMarkersChartLegend">
     '''  The legend of the treatment markers chart where the item will be shown or hidden.
     ''' </param>
-    Friend Sub ShowHideLegendItem(
-        showLegend As Boolean,
-        legendString As String,
-        activeInsulinChartLegend As Legend,
-        homeChartLegend As Legend,
-        treatmentMarkersChartLegend As Legend)
+    Friend Sub ShowHideLegendItem(showLegend As Boolean,
+                                  legendString As String,
+                                  activeInsulinChartLegend As Legend,
+                                  homeChartLegend As Legend,
+                                  treatmentMarkersChartLegend As Legend)
 
         Dim i As Integer = activeInsulinChartLegend.CustomItems.IndexOfLabel(legendString)
         If i < 0 Then
