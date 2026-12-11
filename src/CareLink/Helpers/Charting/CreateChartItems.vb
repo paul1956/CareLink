@@ -38,22 +38,21 @@ Friend Module CreateChartItems
     ''' <param name="borderWidth">The width of the border.</param>
     ''' <param name="yAxisType">The Y-axis type for the series.</param>
     ''' <returns>A Series object configured with the specified properties.</returns>
-    Private Function CreateSeriesBase(
-        name As String,
-        legendText As String,
-        borderWidth As Integer,
-        yAxisType As AxisType) As Series
+    Private Function CreateSeriesBase(name As String,
+                                      legendText As String,
+                                      borderWidth As Integer,
+                                      yAxisType As AxisType) As Series
 
-        Dim lineColor As Color = GetGraphLineColor(legendText)
+        Dim baseColor As Color = GetGraphLineColor(key:=legendText)
         Dim tmpSeries As New Series(name) With {
-            .BorderColor = Color.FromArgb(alpha:=180, baseColor:=lineColor),
+            .BorderColor = Color.FromArgb(alpha:=180, baseColor),
             .BorderWidth = borderWidth,
             .ChartArea = NameOf(ChartArea),
             .ChartType = SeriesChartType.Line,
-            .Color = lineColor,
+            .Color = baseColor,
             .IsValueShownAsLabel = False,
             .LegendText = legendText,
-            .ShadowColor = lineColor.ContrastingColor(),
+            .ShadowColor = baseColor.ContrastingColor(),
             .XValueType = ChartValueType.DateTime,
             .YAxisType = yAxisType}
         Return tmpSeries
@@ -99,7 +98,7 @@ Friend Module CreateChartItems
     '''  for use in charting.
     ''' </returns>
     Friend Function CreateChartArea(containingChart As Chart) As ChartArea
-        Dim tmpChartArea As New ChartArea(NameOf(ChartArea)) With {
+        Dim tmpChartArea As New ChartArea(name:=NameOf(ChartArea)) With {
             .BackColor = Color.FromArgb(red:=90, green:=107, blue:=87),
             .BorderColor = Color.FromArgb(alpha:=64, baseColor:=Color.DimGray),
             .BorderDashStyle = ChartDashStyle.Solid,
@@ -117,7 +116,9 @@ Friend Module CreateChartItems
 
         With tmpChartArea
             Dim baseColor As Color = containingChart.BackColor.ContrastingColor()
-            Dim labelFont As New Font(FamilyName, emSize:=12.0F, style:=FontStyle.Bold)
+            Dim labelFont As New Font(FamilyName,
+                                      emSize:=12.0F,
+                                      style:=FontStyle.Bold)
 
             With .AxisX
                 .Interval = 2
