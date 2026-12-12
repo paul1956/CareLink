@@ -18,10 +18,14 @@ description: Language semantics, compatibility, correctness, and code review for
 - Prefer generics and strongly typed APIs over late binding and `Object`. Use `DirectCast` for compatible reference or unboxing conversions, `TryCast` for optional reference casts, and `CType` or appropriate conversion functions for other conversions. `TryCast` is not a general numeric conversion.
 - Use `Is Nothing` and `IsNot Nothing` for reference identity checks. Remember `Nothing` assigned to a non-nullable value type represents its default value, not a null reference. Use `Nullable(Of T)` where absence is meaningful.
 - Use `AndAlso` and `OrElse` when short-circuit evaluation is needed. Use the `If` operator instead of `IIf` to avoid evaluating both branches unnecessarily.
-- Distinguish `ByVal` from `ByRef`; `ByVal` on a reference type does not make the referenced object immutable. Avoid unnecessary `ByRef` parameters and document mutations.
+- Use ByRef only when a procedure must modify the caller’s variable; ByVal is the default in VB procedure definitions and should normally be omitted. ByVal on a reference type does not make the referenced object immutable.
+- There are Public Shortcuts for common common Text Comparison Constants found in Module TextComparisonConstants use them where possible to avoid magic numbers and improve readability. When used do not repeat the constant value in the code, use the constant name instead. For example, for string comparisons. use `StringComparer.OrdinalIgnoreCase` as in
+   `If normalized.StartsWith(value:=rootPrefix, ComparisonType) Then
+        relativeName = normalized.Substring(startIndex:=rootPrefix.Length)
+    End If`
 - Account for VB-specific behavior: `For ... Next` bounds are inclusive; array declarations specify the upper bound rather than the length; `\` performs integer division; numeric conversions such as `CInt` may round rather than truncate.
 - Use explicit string comparison semantics (`StringComparison.Ordinal` or `OrdinalIgnoreCase` for identifiers where appropriate), rather than relying on ambient culture or `Option Compare`.
-- Prefer `NameOf` over hard-coded member names when the project's language version supports it. Avoid ambiguous overloads, implicit narrowing, and unintended default-property access.
+- Prefer `NameOf` over hard-coded member names. Avoid ambiguous overloads, implicit narrowing, and unintended default-property access through explicit casts or overload selection.
 
 ## Reliability, ownership and performance
 
