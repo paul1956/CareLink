@@ -270,6 +270,12 @@ Public Module ImageEnums
 
 #End Region
 
+        <Description("Sun")>
+        Sun
+
+        <Description("Moon")>
+        Moon
+
     End Enum
 
 End Module

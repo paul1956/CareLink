@@ -421,6 +421,8 @@ Friend Module PlotMarkers
                             markerSeriesPoints.Last.MarkerStyle = MarkerStyle.Square
                             markerSeriesPoints.Last.Tag = $"Note: {notes}"
                         End If
+                    Case "RESERVOIR_SET_CHANGE"
+                        ' Ignore here, handled elsewhere
                     Case Else
                         Stop
                 End Select
@@ -599,6 +601,9 @@ Friend Module PlotMarkers
                             .Points.AddXY(xValue:=markerOADateTime, yValue:=TreatmentInsulinRow)
                             .Points.AddXY(xValue:=markerOADateTime, yValue:=Double.NaN)
                         End With
+
+                    Case "RESERVOIR_SET_CHANGE"
+                        ' Ignore here
 
                     Case Else
                         Stop

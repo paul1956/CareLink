@@ -10,6 +10,7 @@ Imports System.Windows.Forms
 Imports CareLink
 Imports Xunit
 
+<Collection("Sequential")>
 Public Class RawDataViewerDialogTests
     Private Const EM_GETSCROLLPOS As Integer = &H4DD
     Private Const Format As String = "yyyy-MM-dd HH:mm:ss"

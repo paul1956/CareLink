@@ -104,6 +104,7 @@ Friend Module LoginHelpers
         Dim serverTimerEnabled As Boolean = SetServerUpdateTimer(Start:=False)
         owner._livePolling.Reset()
         AutoBasalDeliveryMarkers.Clear()
+        IsFlex = Nothing
         ProgramInitialized = False
         Dim fromFile As Boolean
         Select Case fileToLoad
@@ -412,7 +413,7 @@ Friend Module LoginHelpers
         Try
             Dim newUser As Boolean = SystemVariables.CurrentUser Is Nothing
             If newUser Then
-                If mdi.ModelNumber.StartsWith(value:="MMT-8") Then
+                If IsFlex() Then
                     If SystemVariables.CurrentUser Is Nothing Then
                         SystemVariables.CurrentUser = New CurrentUserRecord(userName:=GetUserName(),
                                                             useAdvancedAitDecay:=CheckState.Checked)
@@ -513,6 +514,7 @@ Friend Module LoginHelpers
                                prompt:=CurrentPdf.ParseError,
                                buttonStyle:=MsgBoxStyle.OkOnly,
                                title:="Invalid Settings PDF File")
+                        forceUI = True
                     End If
                 End If
             End If

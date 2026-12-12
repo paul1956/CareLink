@@ -366,12 +366,36 @@ Public Module RegionCountryLists
         {"Uzbekistan", "UZ"},
         {"Vietnam", "VN"}}
 
+    Public ReadOnly s_regionList As New List(Of String) From {
+            {"United States"},
+            {"Clinical"},
+            {"Africa"},
+            {"Asia"},
+            {"Europe"},
+            {"North America"},
+            {"Oceania"},
+            {"South America"},
+            {"Transcontinental"}}
+
+    Public ReadOnly s_regionToServerMapping As New Dictionary(Of String, String)(Comparer) From {
+            {"United States", "US"},
+            {"Clinical", "CLINICAL"},
+            {"Antarctica", "EU"},
+            {"Africa", "EU"},
+            {"Asia", "EU"},
+            {"Transcontinental", "EU"},
+            {"Europe", "EU"},
+            {"North America", "EU"},
+            {"Oceania", "EU"},
+            {"South America", "EU"}}
+
     ' Ensure s_countryNameToRegionList contains only entries that are present in s_countryToCodeList
     ' This removes any display-name entries that the application does not have an ISO code for.
-    Private ReadOnly s_countryNameToRegionListInitializer As Boolean =
+    Sub New()
         InitializeCountryNameToRegionList()
+    End Sub
 
-    Private Function InitializeCountryNameToRegionList() As Boolean
+    Private Sub InitializeCountryNameToRegionList()
         Dim toRemove As New List(Of String)()
         For Each kvp As KeyValuePair(Of String, String) In s_countryNameToRegionList
             ' Never remove the special "Clinical" entry — it is handled specially by the app
@@ -386,46 +410,7 @@ Public Module RegionCountryLists
         For Each k As String In toRemove
             s_countryNameToRegionList.Remove(key:=k)
         Next
-        Return True
-    End Function
-
-    Public ReadOnly s_regionList As New List(Of String) From {
-        {"United States"},
-        {"Clinical"},
-        {"Africa"},
-        {"Asia"},
-        {"Europe"},
-        {"North America"},
-        {"Oceania"},
-        {"South America"},
-        {"Transcontinental"}}
-
-    Public ReadOnly s_regionToServerMapping As New Dictionary(Of String, String)(Comparer) From {
-        {"United States", "US"},
-        {"Clinical", "CLINICAL"},
-        {"Antarctica", "EU"},
-        {"Africa", "EU"},
-        {"Asia", "EU"},
-        {"Transcontinental", "EU"},
-        {"Europe", "EU"},
-        {"North America", "EU"},
-        {"Oceania", "EU"},
-        {"South America", "EU"}}
-
-    ''' <summary>
-    ''' Get server mapping code for a region name (display string).
-    ''' </summary>
-    Public Function GetServerMapping(regionName As String) As String
-        Dim value As String = Nothing
-        If s_regionToServerMapping.TryGetValue(key:=regionName, value) Then
-            Return value
-        End If
-        ' default to US if unknown
-        Return "US"
-    End Function
-
-    ' Legacy overload removed: WorldRegion enum no longer used.
-    ' Use GetServerMapping(regionName As String) which accepts the region display name.
+    End Sub
 
     ''' <summary>
     '''  Extracts the <see cref="CultureInfo"/> from a report file name.
@@ -533,6 +518,8 @@ Public Module RegionCountryLists
         Return CultureInfo.GetCultureInfo(cultureName)
     End Function
 
+    ' Legacy overload removed: WorldRegion enum no longer used.
+    ' Use GetServerMapping(regionName As String) which accepts the region display name.
     ''' <summary>
     '''  Gets the country name corresponding to a given ISO 2-letter country code.
     ''' </summary>
@@ -567,6 +554,18 @@ Public Module RegionCountryLists
             countryCode = "US"
         End If
         Return s_countryNameToRegionList(key:=GetCountryFromCode(countryCode))
+    End Function
+
+    ''' <summary>
+    ''' Get server mapping code for a region name (display string).
+    ''' </summary>
+    Public Function GetServerMapping(regionName As String) As String
+        Dim value As String = Nothing
+        If s_regionToServerMapping.TryGetValue(key:=regionName, value) Then
+            Return value
+        End If
+        ' default to US if unknown
+        Return "US"
     End Function
 
 End Module

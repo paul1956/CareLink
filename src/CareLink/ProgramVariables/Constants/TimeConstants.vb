@@ -4,18 +4,26 @@
 
 Friend Module TimeConstants
 
-    Friend ReadOnly Property Eleven59 As TimeOnly =
-        TimeOnly.FromTimeSpan(New TimeSpan(hours:=23, minutes:=59, seconds:=59))
+    Sub New()
+        Eleven59PM = Eleven59.ToHoursMinutes()
+        MidnightStr = Midnight.ToHoursMinutes()
+        FiveMinutesInSeconds = CInt(FiveMinuteSpan.TotalSeconds)
+        RefreshRate1Min = CInt(OneMinuteSpan.TotalMilliseconds)
+        ThirtySecondsInMilliseconds = CInt(OneMinuteSpan.TotalMilliseconds / 2)
+    End Sub
 
-    Friend ReadOnly Property Eleven59PM As String = Eleven59.ToHoursMinutes
+    Friend ReadOnly Property Eleven59 As TimeOnly =
+            TimeOnly.FromTimeSpan(New TimeSpan(hours:=23, minutes:=59, seconds:=59))
+
+    Friend ReadOnly Property Eleven59PM As String
 
     Friend ReadOnly Property Midnight As New TimeOnly(hour:=0, minute:=0)
 
-    Friend ReadOnly Property MidnightStr As String = Midnight.ToHoursMinutes()
+    Friend ReadOnly Property MidnightStr As String
 
 #Region "TimeSpan Constants"
 
-    Public ReadOnly Property FiveMinutesInSeconds As Integer = CInt(FiveMinuteSpan.TotalSeconds)
+    Public ReadOnly Property FiveMinutesInSeconds As Integer
     Public ReadOnly Property OneHourSpan As New TimeSpan(hours:=1, minutes:=0, seconds:=0)
     Public ReadOnly Property ZeroTickSpan As New TimeSpan(ticks:=0)
 
@@ -49,13 +57,13 @@ Friend Module TimeConstants
     '''  Milliseconds in 1 minute. Used for refresh rate of the main form.
     ''' </summary>
     ''' <returns>Milliseconds in 1 minute.</returns>
-    Public ReadOnly Property RefreshRate1Min As Integer = CInt(OneMinuteSpan.TotalMilliseconds)
+    Public ReadOnly Property RefreshRate1Min As Integer
 
     ''' <summary>
     '''  Milliseconds in 30 seconds, used for non-live refresh after suspend.
     ''' </summary>
     ''' <returns>Milliseconds in 30 seconds.</returns>
-    Public ReadOnly Property ThirtySecondsInMilliseconds As Integer = CInt(OneMinuteSpan.TotalMilliseconds / 2)
+    Public ReadOnly Property ThirtySecondsInMilliseconds As Integer
 
 #End Region ' Millisecond Constants
 
@@ -68,14 +76,14 @@ Friend Module TimeConstants
 
 #Region "OaDate Constants"
 
-    Public ReadOnly Property TwoMinutes30SecondsOADate As _
-        New OADate(asDate:=Date.MinValue + New TimeSpan(hours:=0, minutes:=2, seconds:=30))
+    Public ReadOnly Property OneHourAsOADate As _
+        New OADate(asDate:=Date.MinValue + New TimeSpan(hours:=1, minutes:=0, seconds:=0))
 
     Public ReadOnly Property SixMinuteOADate As _
         New OADate(asDate:=Date.MinValue + New TimeSpan(hours:=0, minutes:=6, seconds:=0))
 
-    Public ReadOnly Property OneHourAsOADate As _
-        New OADate(asDate:=Date.MinValue + New TimeSpan(hours:=1, minutes:=0, seconds:=0))
+    Public ReadOnly Property TwoMinutes30SecondsOADate As _
+                New OADate(asDate:=Date.MinValue + New TimeSpan(hours:=0, minutes:=2, seconds:=30))
 
 #End Region
 

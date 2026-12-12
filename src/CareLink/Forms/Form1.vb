@@ -880,6 +880,7 @@ Public Class Form1
                                timeChangedDictionary:=s_summaryMarkersTimeChanged,
                                offset:=ImageOffsetEnum.Center,
                                paintOnY2:=True)
+            e.PaintDayNightLimitMarkers()
         End SyncLock
     End Sub
 
@@ -2565,14 +2566,12 @@ Public Class Form1
         Try
             Select Case columnName
                 Case NameOf(Limit.HighLimit),
-                     NameOf(Limit.HighLimitMgdL),
-                     NameOf(Limit.HighLimitMmolL)
-                    dgv.CellFormattingSg(e, partialKey:=NameOf(Limit.HighLimit))
+                     NameOf(Limit.NightHighLimit)
+                    dgv.CellFormattingSg(e, partialKey:=columnName)
 
                 Case NameOf(Limit.LowLimit),
-                     NameOf(Limit.LowLimitMgdL),
-                     NameOf(Limit.LowLimitMmolL)
-                    dgv.CellFormattingSg(e, partialKey:=NameOf(Limit.LowLimit))
+                     NameOf(Limit.NightLowLimit)
+                    dgv.CellFormattingSg(e, partialKey:=columnName)
 
                 Case NameOf(Limit.Timestamp)
                     dgv.CellFormattingDateTime(e)
@@ -2587,6 +2586,17 @@ Public Class Form1
                 Case NameOf(Limit.Kind),
                      NameOf(Limit.Version)
                     dgv.CellFormattingDefault(e)
+
+                Case NameOf(Limit.isHighDayNightEnabled),
+                     NameOf(Limit.isLowDayNightEnabled)
+                    dgv.CellFormattingSingleWord(e)
+
+                Case NameOf(Limit.LowDayStartsAt),
+                     NameOf(Limit.HighDayStartsAt),
+                     NameOf(Limit.LowNightStartsAt),
+                     NameOf(Limit.HighNightStartsAt)
+                    e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
+                    dgv.CellFormattingMinutesToTime(e, minutes:=CInt(e.Value))
 
                 Case NameOf(Limit.Filler)
                     ' Ignore filler column for formatting; no action needed.
@@ -3966,6 +3976,7 @@ Public Class Form1
                                     Throw New ApplicationException(message)
                                 End Try
                                 s_circularOADateBuffer.Clear()
+                                IsFlex = Nothing
                                 PatientDataElement = pde
                                 DeserializePatientElement()
                                 _livePollingEnabled = False
@@ -4706,7 +4717,7 @@ Public Class Form1
 
     ''' <summary>
     '''  Handles the <see cref="CheckBox.CheckedChanged"/> event for
-    '''  the <see cref="TempUseAdvanceAITDecayCheckBox"/>.
+    '''  the <see cref="UseAdvanceAITDecayCheckBox"/>.
     '''  Updates the checkbox text and the
     '''  <see cref="CurrentUser.UseAdvancedAitDecay"/> property, then updates
     '''  the active insulin chart.
@@ -4716,7 +4727,7 @@ Public Class Form1
     ''' </param>
     ''' <param name="e">An <see cref="EventArgs"/> that contains the event data.</param>
     Private Sub TemporaryUseAdvanceAITDecayCheckBox_CheckedChanged(sender As Object, e As EventArgs) _
-        Handles TempUseAdvanceAITDecayCheckBox.CheckedChanged
+        Handles UseAdvanceAITDecayCheckBox.CheckedChanged
 
         If CurrentUser Is Nothing Then
             Exit Sub
@@ -4725,10 +4736,10 @@ Public Class Form1
         ' Update the checkbox text based on the current state and insulin type.
         With CurrentUser
             Dim checkState As CheckState =
-                Me.TempUseAdvanceAITDecayCheckBox.CheckState
+                Me.UseAdvanceAITDecayCheckBox.CheckState
             Dim whileUsing As String =
                 $" hours, while using { .InsulinTypeName}"
-            Me.TempUseAdvanceAITDecayCheckBox.Text =
+            Me.UseAdvanceAITDecayCheckBox.Text =
                 If(checkState = CheckState.Checked,
                    $"Advanced Decay, AIT will decay over { .InsulinRealAit}{ whileUsing}",
                    $"AIT will decay over { .PumpAit.ToHoursMinutes}{ whileUsing}")
@@ -4863,7 +4874,7 @@ Public Class Form1
             Exit Sub
         End If
         Dim caption As String = $"Sensor will expire In {PatientData.SensorDurationHours.ToUnits(unit:="hour")}"
-        If PatientData.CgmInfo.SensorProductModel?.Trim = "MMT-5120" Then
+        If IsSimplera(PatientData.CgmInfo.SensorProductModel) Then
             _sensorLifeToolTip.SetToolTip(control:=Me.SensorDaysLeftLabel,
                                           caption:=GetSimpleraTimeLeftMessage(PatientData.SensorDurationHours))
         Else
@@ -5238,12 +5249,12 @@ Public Class Form1
             basalLegend:=_summaryChartLegend,
             legendText:="Min Basal",
             yAxisType:=AxisType.Secondary)
-        Me.SummaryHighLimitSeries = CreateSeriesLimitsAndTarget(
-            limitsLegend:=_summaryChartLegend,
-            seriesName:=HighLimitSeriesName)
-        Me.SummaryHighTiTRSeries = CreateSeriesLimitsAndTarget(
-            limitsLegend:=_summaryChartLegend,
-            seriesName:=HighTiTRSeriesName)
+        Me.SummaryHighLimitSeries =
+            CreateSeriesLimitsAndTarget(limitsLegend:=_summaryChartLegend,
+                                        seriesName:=HighLimitSeriesName)
+        Me.SummaryHighTiTRSeries =
+            CreateSeriesLimitsAndTarget(limitsLegend:=_summaryChartLegend,
+                                        seriesName:=HighTiTRSeriesName)
         Me.SummarySuspendSeries = CreateSeriesSuspend(basalLegend:=_summaryChartLegend)
         Me.SummaryTempTargetSeries = CreateSeriesTempTarget(tempLegend:=_summaryChartLegend)
         Me.SummaryTargetSgSeries = CreateSeriesLimitsAndTarget(
@@ -5294,7 +5305,8 @@ Public Class Form1
     '''  labels for displaying compliance information.
     ''' </summary>
     Friend Sub InitializeTimeInRangeArea()
-        Dim c As Control = Me.SplitContainer3.Panel2.Controls.FindControlByName(NameOf(Me.TimeInRangeChart))
+        Dim c As Control =
+            Me.SplitContainer3.Panel2.Controls.FindControlByName(controlName:=NameOf(Me.TimeInRangeChart))
         If c Is Nothing Then
             Dim size As Integer = Me.SplitContainer3.Panel2.Width - 94
             Me.TimeInRangeChart = New Chart With {
@@ -5312,19 +5324,19 @@ Public Class Form1
                 Dim timeInRangeChartArea As New ChartArea With {
                     .Name = NameOf(timeInRangeChartArea),
                     .BackColor = Color.Black}
-                .ChartAreas.Add(timeInRangeChartArea)
+                .ChartAreas.Add(item:=timeInRangeChartArea)
                 Dim chartLabel As Label = Me.TirChartLabel
                 Dim x As Integer = chartLabel.FindHorizontalMidpoint - (.Width \ 2)
                 Dim y As Integer = CInt(chartLabel.FindVerticalMidpoint() - Math.Round(.Height / 2.5))
                 .Location = New Point(x, y)
                 .Name = NameOf(TimeInRangeChart)
-                Me.TimeInRangeSeries = New Series(NameOf(TimeInRangeSeries)) With {
+                Me.TimeInRangeSeries = New Series(name:=NameOf(TimeInRangeSeries)) With {
                     .ChartArea = NameOf(timeInRangeChartArea),
                     .ChartType = SeriesChartType.Doughnut}
                 .Series.Add(item:=Me.TimeInRangeSeries)
                 .Series(name:=NameOf(TimeInRangeSeries))(name:="DoughnutRadius") = "17"
             End With
-            Me.SplitContainer3.Panel2.Controls.Add(Me.TimeInRangeChart)
+            Me.SplitContainer3.Panel2.Controls.Add(value:=Me.TimeInRangeChart)
         End If
         Me.PositionControlsInPanel()
     End Sub
@@ -5782,6 +5794,21 @@ Public Class Form1
     End Function
 
     ''' <summary>
+    '''  Determines whether to use advanced active insulin decay based on the current configuration and user settings.
+    ''' </summary>
+    ''' <returns>
+    '''  True if advanced active insulin decay should be used;
+    '''  otherwise, False.
+    ''' </returns>
+    Private Shared Function ShouldUseAdvancedAitDecay() As Boolean
+        ' Advanced AIT decay is not supported for Flex configurations
+        If IsFlex() Then Return False
+
+        ' Otherwise, follow the current user's setting
+        Return SystemVariables.CurrentUser.UseAdvancedAitDecay = CheckState.Checked
+    End Function
+
+    ''' <summary>
     '''  Positions the controls in the panel of the home tab.
     ''' </summary>
     ''' <remarks>
@@ -5889,9 +5916,11 @@ Public Class Form1
         End If
 
         Try
-            Me.TempUseAdvanceAITDecayCheckBox.Checked =
-                Not IsFlex() AndAlso
-                CurrentUser.UseAdvancedAitDecay = CheckState.Checked
+            Dim userEnabledAdvancedDecay As Boolean =
+                SystemVariables.CurrentUser.UseAdvancedAitDecay = CheckState.Checked
+            ' Advanced AIT decay applies only To non-Flex configurations,
+            ' and only if the current user has the setting turned on.
+            Me.UseAdvanceAITDecayCheckBox.Checked = ShouldUseAdvancedAitDecay()
             If Me.ActiveInsulinChart Is Nothing Then
                 Exit Sub
             End If
@@ -5946,9 +5975,14 @@ Public Class Form1
                              "MEAL",
                              "TIME_CHANGE"
                             ' Ignored marker types
+
                         Case "OTHER"
                             ' Ignored marker types
                             Stop
+
+                        Case "RESERVOIR_SET_CHANGE"
+                            ' Ignored marker types
+
                         Case Else
                             Stop
                     End Select
@@ -6134,7 +6168,7 @@ Public Class Form1
                                 Select Case s_pumpBannerStateValue.Last()(key:="Type")
                                     Case "TEMP_TARGET"
                                         .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShieldExercise)
-                                    Case "DELIVERY_SUSPEND", "LOAD_RESERVOIR"
+                                    Case "DELIVERY_SUSPEND", "LOAD_RESERVOIR", "RESERVOIR_SET_CHANGE"
                                         .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShieldDeliverySuspended)
                                     Case Else
                                         Stop
@@ -6368,6 +6402,8 @@ Public Class Form1
                     Stop
                     ' IGNORE HERE
                 Case "TIME_CHANGE"
+                    ' IGNORE HERE
+                Case "RESERVOIR_SET_CHANGE"
                     ' IGNORE HERE
                 Case Else
                     Stop
@@ -6767,6 +6803,7 @@ Public Class Form1
         s_lastMedicalDeviceDataUpdateServerEpoch = PatientData.LastMedicalDeviceDataUpdateServerTime
         CheckForUpdatesAsync(reportSuccessfulResult:=False)
         SyncLock _updatingLock
+            IsFlex = Nothing
             _updating = True ' prevent paint
             Me.MenuStartHere.Enabled = False
             If fromFile Then
@@ -6815,7 +6852,7 @@ Public Class Form1
         Dim mdi As MedicalDeviceInformation = PatientData.MedicalDeviceInformation
         Dim modelNumber As String = mdi.ModelNumber
         Me.ModelLabel.Text = $"{modelNumber} HW Version = {mdi.HardwareRevision}"
-        Me.PumpNameLabel.Text = GetPumpName()
+        Me.PumpNameLabel.Text = GetPumpFriendlyName()
         Me.ReadingsLabel.Text = $"{GetValidSgRecords().Count()}/{PatientData.Sgs.Count} SG Readings"
 
         Dim table As DataTable = {PatientData.LastSG}.ToList().ToDataTable()

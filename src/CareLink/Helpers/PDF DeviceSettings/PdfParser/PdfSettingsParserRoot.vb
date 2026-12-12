@@ -33,7 +33,7 @@ Public Module PdfSettingsParserRoot
             ValidateFlexSections(pageText)
             ParseFlex(record, pageText)
         Else
-            Dim tables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(pdfFilePath)
+            Dim tables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(filePath:=pdfFilePath)
             ParseLegacyTables(record, tables, pageText, strictErrors:=True)
         End If
         If Not record.IsValid OrElse String.IsNullOrWhiteSpace(value:=record.UserName) Then

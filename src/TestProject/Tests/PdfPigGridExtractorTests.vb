@@ -27,7 +27,9 @@ Public Class PdfPigGridExtractorTests
         RequirePdfFixture(filePath)
         Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"High", "Low"}
-            Dim physical As StringTable = DetectAlertGrid(filePath, pageNumber:=1, alertKind:=kind)
+            Dim physical As StringTable = DetectAlertGrid(filePath,
+                                                          pageNumber:=1,
+                                                          alertKind:=kind)
             Dim merged As StringTable = MergeTimeAndValue(physical)
             Dim spire As StringTable =
                 tables(key:=$"Start {kind}").PdfTableToStringTable(tableHeader:=$"Start {kind}")
@@ -382,16 +384,13 @@ Public Class PdfPigGridExtractorTests
                                     pageNumber:=0,
                                     alertKind:="High")
                 End Sub
-            Assert.Throws(Of InvalidDataException)(testCode)
+            ' The alert fallback reads the second page, which this one-page PDF does not have.
+            Assert.Throws(Of ArgumentOutOfRangeException)(testCode)
 
-            testCode =
-                Sub()
-                    DetectBasalScheduleGrid(filePath,
-                                            pageNumber:=0,
-                                            index:=0)
-                End Sub
-
-            Assert.Throws(Of InvalidDataException)(testCode)
+            ' With no matching grid, the basal schedule falls back to an empty table.
+            Assert.Empty(collection:=DetectBasalScheduleGrid(filePath,
+                                                             pageNumber:=0,
+                                                             index:=0).Rows)
 
             testCode =
                 Sub()

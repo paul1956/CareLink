@@ -17,70 +17,8 @@ Public Class Limit
     <JsonPropertyName("highLimit")>
     Public Property HighLimit As Single
 
-    <DisplayName("High Limit (mg/dL)")>
-    <Column(Order:=2, TypeName:=NameOf([Single]))>
-    Public ReadOnly Property HighLimitMgdL As Single
-        Get
-            Return If(NativeMmolL,
-                      CSng(Math.Round(Me.HighLimit * MmolLUnitsDivisor)),
-                      Me.HighLimit)
-        End Get
-    End Property
-
-    <DisplayName("High Limit (mmol/L)")>
-    <Column(Order:=3, TypeName:=NameOf([Single]))>
-    Public ReadOnly Property HighLimitMmolL As Single
-        Get
-            Return If(NativeMmolL,
-                      Me.HighLimit,
-                      (Me.HighLimit / MmolLUnitsDivisor).RoundSg())
-        End Get
-    End Property
-
-    <DisplayName("Low Limit")>
-    <Column(Order:=4, TypeName:=NameOf([Single]))>
-    <JsonPropertyName("lowLimit")>
-    Public Property LowLimit As Single
-
-    <DisplayName("Low Limit (mg/dL)")>
-    <Column(Order:=5, TypeName:=NameOf([Single]))>
-    <JsonPropertyName("lowLimitMgdL")>
-    Public ReadOnly Property LowLimitMgdL As Single
-        Get
-            Return If(NativeMmolL,
-                      CSng(Math.Round(Me.LowLimit * MmolLUnitsDivisor)),
-                      Me.LowLimit)
-        End Get
-    End Property
-
-    <DisplayName("Low Limit (mmol/L)")>
-    <Column(Order:=6, TypeName:=NameOf([Single]))>
-    <JsonPropertyName("lowLimitMmolL")>
-    Public ReadOnly Property LowLimitMmolL As Single
-        Get
-            Return If(NativeMmolL,
-                      Me.LowLimit,
-                      (Me.LowLimit / MmolLUnitsDivisor).RoundSg())
-        End Get
-    End Property
-
-    <DisplayName("Kind")>
-    <Column(Order:=7, TypeName:=NameOf([String]))>
-    <JsonPropertyName("kind")>
-    Public Property Kind As String
-
-    <DisplayName("Version")>
-    <Column(Order:=8, TypeName:=NameOf([Int32]))>
-    <JsonPropertyName("version")>
-    Public Property Version As Integer
-
-    <DisplayName("Timestamp From Pump")>
-    <Column(Order:=9, TypeName:="String")>
-    <JsonPropertyName("timestamp")>
-    Public Property TimestampAsString As String
-
     <DisplayName("Timestamp As Date")>
-    <Column(Order:=10, TypeName:="Date")>
+    <Column(Order:=2, TypeName:="Date")>
     <JsonPropertyName("timestampAsDate")>
     Public ReadOnly Property Timestamp As Date
         Get
@@ -88,8 +26,66 @@ Public Class Limit
         End Get
     End Property
 
+    <DisplayName("Timestamp From Pump")>
+    <Column(Order:=3, TypeName:="String")>
+    <JsonPropertyName("timestamp")>
+    Public Property TimestampAsString As String
+
+    <DisplayName("Low Limit")>
+    <Column(Order:=4, TypeName:=NameOf([Single]))>
+    <JsonPropertyName("lowLimit")>
+    Public Property LowLimit As Single
+
+    <DisplayName("Is Low Day Night Enabled")>
+    <Column(Order:=5, TypeName:=NameOf([Boolean]))>
+    Public Property isLowDayNightEnabled As Boolean
+
+    <DisplayName("Low Day Starts At")>
+    <JsonPropertyName("lowDayStartsAt")>
+    <Column(Order:=6, TypeName:=NameOf([Int]))>
+    Public Property LowDayStartsAt As Integer
+
+    <DisplayName("Low Night Starts At")>
+    <JsonPropertyName("lowNightStartsAt")>
+    <Column(Order:=7, TypeName:=NameOf([Int]))>
+    Public Property LowNightStartsAt As Integer
+
+    <DisplayName("Night Low Limit")>
+    <Column(Order:=8, TypeName:=NameOf([Single]))>
+    <JsonPropertyName("nightLowLimit")>
+    Public Property NightLowLimit As Single
+
+    <DisplayName("Is High Day Night Enabled")>
+    <Column(Order:=9, TypeName:=NameOf([Boolean]))>
+    Public Property isHighDayNightEnabled As Boolean
+
+    <DisplayName("High Day Starts At")>
+    <JsonPropertyName("highDayStartsAt")>
+    <Column(Order:=10, TypeName:=NameOf([Int]))>
+    Public Property HighDayStartsAt As Integer
+
+    <DisplayName("High Night Starts At")>
+    <JsonPropertyName("highNightStartsAt")>
+    <Column(Order:=11, TypeName:=NameOf([Int]))>
+    Public Property HighNightStartsAt As Integer
+
+    <DisplayName("Night High Limit")>
+    <Column(Order:=12, TypeName:=NameOf([Single]))>
+    <JsonPropertyName("nightHighLimit")>
+    Public Property NightHighLimit As Single
+
+    <DisplayName("Kind")>
+    <Column(Order:=13, TypeName:=NameOf([String]))>
+    <JsonPropertyName("kind")>
+    Public Property Kind As String
+
+    <DisplayName("Version")>
+    <Column(Order:=14, TypeName:=NameOf([Int32]))>
+    <JsonPropertyName("version")>
+    Public Property Version As Integer
+
     <DisplayName("")>
-    <Column(Order:=11, TypeName:=NameOf([String]))>
+    <Column(Order:=15, TypeName:=NameOf([String]))>
     Public Property Filler As String
 
 End Class

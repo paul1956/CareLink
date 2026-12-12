@@ -104,9 +104,11 @@ Public Module BitmapCache
         Dim bitmapData As Imaging.BitmapData = Nothing
         Dim bytes() As Byte = Nothing
         Try
-            Dim rect As New Rectangle(0, 0, w, h)
-            bitmapData = src.LockBits(rect, Imaging.ImageLockMode.ReadOnly, Imaging.PixelFormat.Format32bppArgb)
-            Dim total As Integer = Math.Abs(bitmapData.Stride) * bitmapData.Height
+            Dim rect As New Rectangle(x:=0, y:=0, width:=w, height:=h)
+            bitmapData = src.LockBits(rect,
+                                      flags:=Imaging.ImageLockMode.ReadOnly,
+                                      format:=Imaging.PixelFormat.Format32bppArgb)
+            Dim total As Integer = Math.Abs(value:=bitmapData.Stride) * bitmapData.Height
             ReDim bytes(total - 1)
             Marshal.Copy(source:=bitmapData.Scan0, destination:=bytes, startIndex:=0, length:=total)
 
@@ -213,10 +215,12 @@ Public Module BitmapCache
                 scale = contentTargetLargest / srcLargest
             End If
 
-            Dim scaledW As Integer = Math.Max(1, CInt(Math.Round(trimmed.Width * scale)))
-            Dim scaledH As Integer = Math.Max(1, CInt(Math.Round(trimmed.Height * scale)))
+            Dim scaledW As Integer = Math.Max(1, CInt(Math.Round(a:=trimmed.Width * scale)))
+            Dim scaledH As Integer = Math.Max(1, CInt(Math.Round(a:=trimmed.Height * scale)))
 
-            Dim result As New Bitmap(canvasSize.Width, canvasSize.Height, Imaging.PixelFormat.Format32bppArgb)
+            Dim result As New Bitmap(canvasSize.Width,
+                                     canvasSize.Height,
+                                     format:=Imaging.PixelFormat.Format32bppArgb)
             Using g As Graphics = Graphics.FromImage(result)
                 g.Clear(color:=Color.Transparent)
                 g.InterpolationMode = Drawing2D.InterpolationMode.HighQualityBicubic
@@ -279,21 +283,26 @@ Public Module BitmapCache
             End If
 
             Try
-                Dim contentTargetLargest As Integer = Math.Max(contentMaxSize.Width, contentMaxSize.Height)
+                Dim contentTargetLargest As Integer =
+                    Math.Max(contentMaxSize.Width, contentMaxSize.Height)
                 If contentTargetLargest <= 0 Then
-                    contentTargetLargest = Math.Max(canvasSize.Width, canvasSize.Height)
+                    contentTargetLargest =
+                        Math.Max(canvasSize.Width, canvasSize.Height)
                 End If
 
-                Dim srcLargest As Integer = Math.Max(trimmed.Width, trimmed.Height)
+                Dim srcLargest As Integer =
+                    Math.Max(trimmed.Width, trimmed.Height)
                 Dim scale As Double = 1.0
                 If srcLargest > 0 Then
                     scale = contentTargetLargest / srcLargest
                 End If
 
-                Dim scaledW As Integer = Math.Max(1, CInt(Math.Round(trimmed.Width * scale)))
-                Dim scaledH As Integer = Math.Max(1, CInt(Math.Round(trimmed.Height * scale)))
+                Dim scaledW As Integer = Math.Max(1, CInt(Math.Round(a:=trimmed.Width * scale)))
+                Dim scaledH As Integer = Math.Max(1, CInt(Math.Round(a:=trimmed.Height * scale)))
 
-                result = New Bitmap(canvasSize.Width, canvasSize.Height, Imaging.PixelFormat.Format32bppArgb)
+                result = New Bitmap(canvasSize.Width,
+                                    canvasSize.Height,
+                                    format:=Imaging.PixelFormat.Format32bppArgb)
                 Using g As Graphics = Graphics.FromImage(result)
                     g.Clear(color:=Color.Transparent)
                     g.InterpolationMode = Drawing2D.InterpolationMode.HighQualityBicubic

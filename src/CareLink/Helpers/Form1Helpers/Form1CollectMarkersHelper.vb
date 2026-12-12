@@ -141,6 +141,8 @@ Friend Module Form1CollectMarkersHelper
                         recordNumber:=TimeChangeMarkers.Count + 1))
                 Case "OTHER"
                     AllMarkers.Add(item)
+                Case "RESERVOIR_SET_CHANGE"
+                    AllMarkers.Add(item)
                 Case Else
                     Stop
                     Throw GetUnreachableException(paramName:=item.Type)
