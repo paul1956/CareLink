@@ -93,9 +93,13 @@ Legacy reports retain all eight fixed basal names; Flex reports retain the names
 Both formats require at least one active basal pattern with valid rates for the report to be valid.
 
 ## Updated
-12/01/2026
+12/12/2026
 
 ## What's New
+New in 6.2.0.2
+- Support more Settings PDF layouts and improve parsing of some existing layouts.
+
+
 New in 6.2.0.1
 - Improve user prompt for new error messages to include time
   of occurrence and other relevant details.
