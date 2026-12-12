@@ -8,6 +8,38 @@ Imports System.Windows.Forms.DataVisualization.Charting
 Friend Module PlotSeriesLimits
 
     ''' <summary>
+    ''' Plots the high and low limit series on the specified chart.
+    '''  This method adds points to the chart's series for high and low limits
+    '''  based on the provided limit records and SG records.
+    '''  It ensures that the series are plotted correctly, including handling
+    '''  cases where the limit values change between consecutive SG records.
+    ''' </summary>
+    ''' <param name="chart">The <see cref="Chart"/> control to plot onto.</param>
+    ''' <param name="targetSgOnly">
+    '''  If <see langword="True"/>, only the target SG line is plotted;
+    '''  if <see langword="False"/>, high and low limits are also plotted.
+    ''' </param>
+    ''' </summary>
+    ''' <param name="series"></param>
+    ''' <param name="xValue"></param>
+    ''' <param name="yValue"></param>
+    Private Sub AddLimitPoint(series As Series, xValue As OADate, yValue As Single)
+        With series.Points
+            If .Count > 0 AndAlso .Last.YValues(0) <> yValue Then
+                .AddXY(xValue, yValue:= .Last.YValues(0))
+                Dim separatorIndex As Integer = .AddXY(xValue, yValue)
+
+                With .Item(index:=separatorIndex)
+                    .IsEmpty = True
+                    .Color = Color.Transparent
+                End With
+            End If
+
+            .AddXY(xValue, yValue)
+        End With
+    End Sub
+
+    ''' <summary>
     '''  Generates an array mapping each <see cref="SG"/> record index
     '''  to the corresponding limit record index.
     ''' </summary>
@@ -50,10 +82,14 @@ Friend Module PlotSeriesLimits
     ''' <exception cref="ApplicationException">If an error occurs while plotting.</exception>
     <Extension>
     Friend Sub PlotHighLowLimitsAndTargetSg(chart As Chart, targetSgOnly As Boolean)
-        If LimitRecordsList.Count = 0 Then Exit Sub
+        If LimitRecordsList.Count = 0 Then
+            Exit Sub
+        End If
         Dim limitsIndexList() As Integer =
             GetLimitsList(count:=s_sgRecords.Count - 1)
-        Dim yValue As Single = If(CurrentUser Is Nothing, 0, CurrentUser.CurrentTarget)
+        Dim yValue As Single = If(CurrentUser Is Nothing,
+                                  0,
+                                  CurrentUser.CurrentTarget)
         If Not yValue.AlmostZero() Then
             chart.Series(name:=TargetSgSeriesName).Points.AddXY(
                 xValue:=s_sgRecords(index:=0).GetOaDateTime(),
@@ -62,19 +98,52 @@ Friend Module PlotSeriesLimits
                 xValue:=s_sgRecords.Last.GetOaDateTime(),
                 yValue)
         End If
-        If targetSgOnly Then Exit Sub
+
+        If targetSgOnly OrElse PatientData.Limits Is Nothing Then
+            Exit Sub
+        End If
+
         For Each sgListIndex As IndexClass(Of SG) In s_sgRecords.WithIndex()
             Dim xValue As OADate = sgListIndex.Value.GetOaDateTime()
             Try
-                Dim limitsLowValue As Single = LimitRecordsList(index:=limitsIndexList(sgListIndex.Index)).LowLimit
-                Dim limitsHighValue As Single = LimitRecordsList(index:=limitsIndexList(sgListIndex.Index)).HighLimit
+                Dim limitsHighValue As Single
+                Dim limitsLowValue As Single
+                If PatientData.Limits(index:=0).isLowDayNightEnabled Then
+                    Dim isDayTime As Boolean =
+                        sgListIndex.Value.Timestamp.IsDayTime(limit:=PatientData.Limits(index:=0),
+                                                              high:=False)
+
+                    limitsLowValue = If(isDayTime,
+                                        PatientData.Limits(index:=0).LowLimit,
+                                        PatientData.Limits(index:=0).NightLowLimit)
+                Else
+                    limitsLowValue = LimitRecordsList(index:=limitsIndexList(sgListIndex.Index)).LowLimit
+                End If
+
+                If PatientData.Limits(index:=0).isHighDayNightEnabled Then
+                    Dim isDateTime As Boolean =
+                        sgListIndex.Value.Timestamp.IsDayTime(limit:=PatientData.Limits(index:=0),
+                                                              high:=True)
+                    limitsHighValue = If(isDateTime,
+                                        PatientData.Limits(index:=0).HighLimit,
+                                        PatientData.Limits(index:=0).NightHighLimit)
+                Else
+                    limitsHighValue = LimitRecordsList(index:=limitsIndexList(sgListIndex.Index)).HighLimit
+                End If
+
                 If limitsHighValue <> 0 Then
-                    chart.Series(name:=HighLimitSeriesName).Points.AddXY(xValue, yValue:=limitsHighValue)
+                    AddLimitPoint(series:=chart.Series(name:=HighLimitSeriesName),
+                                  xValue,
+                                  yValue:=limitsHighValue)
                 End If
                 If limitsLowValue <> 0 Then
-                    chart.Series(name:=LowLimitSeriesName).Points.AddXY(xValue, yValue:=limitsLowValue)
+                    AddLimitPoint(series:=chart.Series(name:=LowLimitSeriesName),
+                                  xValue,
+                                  yValue:=limitsLowValue)
                 End If
-                yValue = If(NativeMmolL, 7.8F, 140.0F)
+                yValue = If(NativeMmolL,
+                            7.8F,
+                            140.0F)
                 chart.Series(name:=HighTiTRSeriesName).Points.AddXY(xValue, yValue)
             Catch innerException As Exception
                 Stop

@@ -264,6 +264,37 @@ Friend Module DateTimeExtensions
     End Function
 
     ''' <summary>
+    '''  Determines whether a given <see cref="Date"/> occurs during
+    '''  the daytime period defined by a <see cref="Limit"/>.
+    ''' </summary>
+    ''' <param name="dateTime">The date and time to evaluate.</param>
+    ''' <param name="limit">
+    '''  The limit object containing day and night start times in minutes after midnight.
+    ''' </param>
+    ''' <param name="high">
+    '''  A boolean value indicating whether to use the high limit for the evaluation.
+    ''' </param>
+    ''' <returns>
+    '''  True if <paramref name="dateTime"/> is within the daytime period;
+    '''  otherwise, false.
+    ''' </returns>
+    <Extension>
+    Public Function IsDayTime(dateTime As Date, limit As Limit, high As Boolean) As Boolean
+        Dim dayStartsAt As Integer = If(high,
+                                        limit.HighDayStartsAt,
+                                        limit.LowDayStartsAt)
+        Dim nightStartsAt As Integer = If(high,
+                                          limit.HighNightStartsAt,
+                                          limit.LowNightStartsAt)
+        Dim timeOfDay As Integer = (dateTime.Hour * 60) + dateTime.Minute
+
+        Return dayStartsAt <> nightStartsAt AndAlso
+            If(dayStartsAt < nightStartsAt,
+               timeOfDay >= dayStartsAt AndAlso timeOfDay < nightStartsAt,
+               timeOfDay >= dayStartsAt OrElse timeOfDay < nightStartsAt)
+    End Function
+
+    ''' <summary>
     '''  Parses a date <see langword="String"/> and returns a <see langword="Date"/> object.
     '''  If the parsing fails, it throws a <see cref="FormatException"/>
     '''  with details about the failure.

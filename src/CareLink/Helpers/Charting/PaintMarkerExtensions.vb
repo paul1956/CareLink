@@ -45,10 +45,8 @@ Friend Module PaintMarkerExtensions
                                 offset As ImageOffsetEnum,
                                 paintOnY2 As Boolean)
 
-        Dim verticalOffset As Single =
-            GetVerticalOffset(markerImage, offset)
-        Dim halfWidth As Single =
-            CSng(markerImage.Width / 2)
+        Dim verticalOffset As Single = GetVerticalOffset(markerImage, offset)
+        Dim halfWidth As Single = CSng(markerImage.Width / 2)
 
         For Each markerKvp As KeyValuePair(Of OADate, Double) In markerPoints
             Dim rectangle As RectangleF = RectangleF.Empty
@@ -136,23 +134,20 @@ Friend Module PaintMarkerExtensions
                                                          axisValue:=GetYMaxNativeMmolL()))
             ' Use the native-min Y value as the axis data value, then convert to
             ' chart pixel position for height calculation.
-            Dim axisValue As Single =
-                GetYMinNativeMmolL()
+            Dim axisValue As Single = GetYMinNativeMmolL()
 
             Dim y2 As Single =
                 CSng(e.ChartGraphics.GetPositionFromAxis(ChartAreaName,
                                                          axis:=AxisName.Y2,
                                                          axisValue))
-            chartRelativePosition.Height =
-                y2 - chartRelativePosition.Y
+            chartRelativePosition.Height = y2 - chartRelativePosition.Y
 
             Dim x As Single =
                 CSng(e.ChartGraphics.
                        GetPositionFromAxis(ChartAreaName,
                                            axis:=AxisName.X,
                                            axisValue:=s_sgRecords.Last.GetOaDateTime()))
-            chartRelativePosition.Width =
-                x - chartRelativePosition.X
+            chartRelativePosition.Width = x - chartRelativePosition.X
         End If
 
         Dim highLimitY As Single =
@@ -171,8 +166,7 @@ Friend Module PaintMarkerExtensions
                                        axis:=AxisName.Y2,
                                        axisValue:=GetYMinNativeMmolL()))
 
-        Dim height As Single =
-            highLimitY - chartRelativePosition.Y
+        Dim height As Single = highLimitY - chartRelativePosition.Y
         Dim rectangle As New RectangleF(chartRelativePosition.X,
                                         chartRelativePosition.Y,
                                         chartRelativePosition.Width,

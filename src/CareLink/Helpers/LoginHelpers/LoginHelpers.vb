@@ -499,6 +499,7 @@ Friend Module LoginHelpers
                                prompt:=CurrentPdf.ParseError,
                                buttonStyle:=MsgBoxStyle.OkOnly,
                                title:="Invalid Settings PDF File")
+                        forceUI = True
                     End If
                 End If
             End If

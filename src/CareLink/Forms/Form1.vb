@@ -5224,12 +5224,12 @@ Public Class Form1
             basalLegend:=_summaryChartLegend,
             legendText:="Min Basal",
             yAxisType:=AxisType.Secondary)
-        Me.SummaryHighLimitSeries = CreateSeriesLimitsAndTarget(
-            limitsLegend:=_summaryChartLegend,
-            seriesName:=HighLimitSeriesName)
-        Me.SummaryHighTiTRSeries = CreateSeriesLimitsAndTarget(
-            limitsLegend:=_summaryChartLegend,
-            seriesName:=HighTiTRSeriesName)
+        Me.SummaryHighLimitSeries =
+            CreateSeriesLimitsAndTarget(limitsLegend:=_summaryChartLegend,
+                                        seriesName:=HighLimitSeriesName)
+        Me.SummaryHighTiTRSeries =
+            CreateSeriesLimitsAndTarget(limitsLegend:=_summaryChartLegend,
+                                        seriesName:=HighTiTRSeriesName)
         Me.SummarySuspendSeries = CreateSeriesSuspend(basalLegend:=_summaryChartLegend)
         Me.SummaryTempTargetSeries = CreateSeriesTempTarget(tempLegend:=_summaryChartLegend)
         Me.SummaryTargetSgSeries = CreateSeriesLimitsAndTarget(
@@ -5950,9 +5950,14 @@ Public Class Form1
                              "MEAL",
                              "TIME_CHANGE"
                             ' Ignored marker types
+
                         Case "OTHER"
                             ' Ignored marker types
                             Stop
+
+                        Case "RESERVOIR_SET_CHANGE"
+                            ' Ignored marker types
+
                         Case Else
                             Stop
                     End Select
@@ -6138,7 +6143,7 @@ Public Class Form1
                                 Select Case s_pumpBannerStateValue.Last()(key:="Type")
                                     Case "TEMP_TARGET"
                                         .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShieldExercise)
-                                    Case "DELIVERY_SUSPEND", "LOAD_RESERVOIR"
+                                    Case "DELIVERY_SUSPEND", "LOAD_RESERVOIR", "RESERVOIR_SET_CHANGE"
                                         .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShieldDeliverySuspended)
                                     Case Else
                                         Stop
@@ -6372,6 +6377,8 @@ Public Class Form1
                     Stop
                     ' IGNORE HERE
                 Case "TIME_CHANGE"
+                    ' IGNORE HERE
+                Case "RESERVOIR_SET_CHANGE"
                     ' IGNORE HERE
                 Case Else
                     Stop

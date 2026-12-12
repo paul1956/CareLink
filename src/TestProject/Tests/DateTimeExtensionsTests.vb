@@ -10,6 +10,59 @@ Imports Xunit
 Public Class DateTimeExtensionsTests
 
     <Theory>
+    <InlineData(5, 59, False, False)>
+    <InlineData(6, 0, False, True)>
+    <InlineData(21, 59, False, True)>
+    <InlineData(22, 0, False, False)>
+    <InlineData(7, 29, True, False)>
+    <InlineData(7, 30, True, True)>
+    <InlineData(19, 59, True, True)>
+    <InlineData(20, 0, True, False)>
+    Public Sub IsDayTime_UsesSelectedLimitsAndExclusiveNightBoundary(
+        hour As Integer,
+        minute As Integer,
+        high As Boolean,
+        expected As Boolean)
+
+        Dim limit As New Limit With {
+            .LowDayStartsAt = 6 * 60,
+            .LowNightStartsAt = 22 * 60,
+            .HighDayStartsAt = (7 * 60) + 30,
+            .HighNightStartsAt = 20 * 60
+        }
+        Dim dateTime As New Date(year:=2024,
+                                 month:=1,
+                                 day:=1,
+                                 hour:=hour,
+                                 minute:=minute,
+                                 second:=0)
+
+        Assert.Equal(expected:=expected,
+                     actual:=dateTime.IsDayTime(limit, high))
+    End Sub
+
+    <Theory>
+    <InlineData(5, 59, True)>
+    <InlineData(6, 0, False)>
+    <InlineData(21, 59, False)>
+    <InlineData(22, 0, True)>
+    Public Sub IsDayTime_HandlesDayPeriodAcrossMidnight(hour As Integer, minute As Integer, expected As Boolean)
+        Dim limit As New Limit With {
+            .HighDayStartsAt = 22 * 60,
+            .HighNightStartsAt = 6 * 60
+        }
+        Dim dateTime As New Date(year:=2024,
+                                 month:=1,
+                                 day:=1,
+                                 hour:=hour,
+                                 minute:=minute,
+                                 second:=0)
+
+        Assert.Equal(expected:=expected,
+                     actual:=dateTime.IsDayTime(limit, high:=True))
+    End Sub
+
+    <Theory>
     <InlineData(Nothing)>
     <InlineData("")>
     <InlineData("   ")>

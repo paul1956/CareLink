@@ -110,6 +110,11 @@ Friend Module Form1UpdateHelpers
         End If
     End Sub
 
+    Private Function ShowPumpBannerState() As Boolean
+        Return s_pumpBannerStateValue.Count > 0 AndAlso
+               s_pumpBannerStateValue(index:=0).Values(index:=0) <> "LOAD_RESERVOIR"
+    End Function
+
     ''' <summary>
     '''  Converts a JSON string representing an array of objects to a
     '''  <see cref="List(Of SG)"/>.
@@ -718,7 +723,7 @@ Friend Module Form1UpdateHelpers
                                              key,
                                              value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
-                    mainForm.PumpBannerStateLabel.Visible = s_pumpBannerStateValue.Count > 0
+                    mainForm.PumpBannerStateLabel.Visible = ShowPumpBannerState()
 
                 Case ServerDataEnum.therapyAlgorithmState
                     item = New SummaryRecord(recordNumber,
@@ -1050,31 +1055,6 @@ Friend Module Form1UpdateHelpers
                     .PumpBannerStateLabel.Font =
                         New Font(FamilyName, emSize:=8.25F, style:=FontStyle.Bold)
                     Select Case typeValue
-                        Case "TEMP_TARGET"
-                            Dim minutes As Integer = item.TimeRemaining
-                            .PumpBannerStateLabel.BackColor = Color.Blue
-                            .PumpBannerStateLabel.ForeColor = Color.Black
-                            Dim target150 As Double = If(NativeMmolL,
-                                                         8.3,
-                                                         150)
-
-                            Dim record As New OADateValueRecord(oaDate:=s_sgRecords.Last.GetOaDateTime,
-                                                                sg:=CSng(target150))
-                            s_circularOADateBuffer.Add(record)
-                            .PumpBannerStateLabel.Text =
-                                $"Temp Target {minutes.ToHoursMinutes} hr"
-                            .PumpBannerStateLabel.Visible = True
-                            .PumpBannerStateLabel.Dock = DockStyle.Bottom
-                            .SmartGuardShieldPictureBox.Image =
-                                GetBitmapFromCache(imageId:=ImageEnum.SmartGuardShieldExercise)
-
-                        Case "SG_BELOW_50_MGDL"
-                            .PumpBannerStateLabel.BackColor = Color.IndianRed
-                            .PumpBannerStateLabel.ForeColor = .PumpBannerStateLabel.BackColor.ContrastingColor
-                            .PumpBannerStateLabel.Text = "SG Below 50 mg/dL"
-                            .PumpBannerStateLabel.Visible = True
-                            .PumpBannerStateLabel.Dock = DockStyle.Top
-
                         Case "BG_REQUIRED"
                             .PumpBannerStateLabel.BackColor = Color.CadetBlue
                             .PumpBannerStateLabel.ForeColor = .PumpBannerStateLabel.BackColor.ContrastingColor
@@ -1093,13 +1073,22 @@ Friend Module Form1UpdateHelpers
                             .PumpBannerStateLabel.BackColor = Color.Yellow
                             .PumpBannerStateLabel.ForeColor = .PumpBannerStateLabel.BackColor.ContrastingColor
                             .PumpBannerStateLabel.Text = "Load Reservoir"
-                            .PumpBannerStateLabel.Visible = True
+                            .PumpBannerStateLabel.Visible = ShowPumpBannerState()
                             .PumpBannerStateLabel.Dock = DockStyle.Bottom
 
                         Case "PROCESSING_BG"
                             Stop
 
-                        Case "SUSPENDED_BEFORE_LOW", "SUSPENDED_ON_LOW"
+                        Case "SG_BELOW_50_MGDL"
+                            .PumpBannerStateLabel.BackColor = Color.IndianRed
+                            .PumpBannerStateLabel.ForeColor = .PumpBannerStateLabel.BackColor.ContrastingColor
+                            .PumpBannerStateLabel.Text = "SG Below 50 mg/dL"
+                            .PumpBannerStateLabel.Visible = True
+                            .PumpBannerStateLabel.Dock = DockStyle.Top
+
+                        Case "SUSPENDED_BEFORE_LOW",
+                             "SUSPENDED_ON_LOW"
+
                             .PumpBannerStateLabel.BackColor = Color.IndianRed
                             .PumpBannerStateLabel.ForeColor = .PumpBannerStateLabel.BackColor.ContrastingColor
                             .PumpBannerStateLabel.Text = typeValue.ToTitle()
@@ -1116,6 +1105,24 @@ Friend Module Form1UpdateHelpers
                             .PumpBannerStateLabel.Visible = True
                             .PumpBannerStateLabel.Dock = DockStyle.Bottom
                             .PumpBannerStateLabel.Font = s_font_7Bold
+
+                        Case "TEMP_TARGET"
+                            Dim minutes As Integer = item.TimeRemaining
+                            .PumpBannerStateLabel.BackColor = Color.Blue
+                            .PumpBannerStateLabel.ForeColor = Color.Black
+                            Dim target150 As Double = If(NativeMmolL,
+                                                         8.3,
+                                                         150)
+
+                            Dim record As New OADateValueRecord(oaDate:=s_sgRecords.Last.GetOaDateTime,
+                                                                sg:=CSng(target150))
+                            s_circularOADateBuffer.Add(record)
+                            .PumpBannerStateLabel.Text =
+                                $"Temp Target {minutes.ToHoursMinutes} hr"
+                            .PumpBannerStateLabel.Visible = True
+                            .PumpBannerStateLabel.Dock = DockStyle.Bottom
+                            .SmartGuardShieldPictureBox.Image =
+                                GetBitmapFromCache(imageId:=ImageEnum.SmartGuardShieldExercise)
 
                         Case "WAIT_TO_CALIBRATE"
                             .PumpBannerStateLabel.BackColor = Color.IndianRed
