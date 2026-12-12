@@ -879,6 +879,7 @@ Public Class Form1
                                timeChangedDictionary:=s_summaryMarkersTimeChanged,
                                offset:=ImageOffsetEnum.Center,
                                paintOnY2:=True)
+            e.PaintDayNightLimitMarkers()
         End SyncLock
     End Sub
 

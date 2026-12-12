@@ -118,6 +118,7 @@
     <None Remove="Images\Mail_16x.ico" />
     <None Remove="Images\MealImage.png" />
     <None Remove="Images\MealImageLarge.png" />
+    <None Remove="Images\Moon.png" />
     <None Remove="Images\NoteImage.png" />
     <None Remove="Images\NotificationAlert_16x.png" />
     <None Remove="Images\NotificationAlertGray_16x.png" />
@@ -166,6 +167,7 @@
     <None Remove="Images\SensorCommunicationLost.png" />
     <None Remove="Images\SensorExpirationUnknown.png" />
     <None Remove="Images\SensorExpired.png" />
+    <None Remove="Images\Sun.png" />
     <None Remove="Images\SensorExpiringSoon.png" />
     <None Remove="Images\SensorLifeNotOK.png" />
     <None Remove="Images\SensorLifeOK.png" />
@@ -294,6 +296,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>  
     <Content Include="Images\MealImageLarge.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Images\Moon.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Images\NoteImage.png">
@@ -429,6 +434,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Images\ShieldDisabled.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Images\Sun.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Images\SmartGuardShieldDeliverySuspended.png">

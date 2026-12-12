@@ -11,6 +11,7 @@ Imports System.Windows.Forms.DataVisualization.Charting
 ''' </summary>
 Friend Module PaintMarkerExtensions
     Private Const ChartAreaName As String = NameOf(ChartArea)
+    Private Const DayNightMarkerSize As Single = 24.0F
 
     ''' <summary>
     '''  Returns the vertical offset (value subtracted from imagePosition.Y)
@@ -31,6 +32,32 @@ Friend Module PaintMarkerExtensions
                 Return CSng(markerImage.Height / 2)
         End Select
     End Function
+
+    <Extension>
+    Private Sub PaintDayNightImages(e As ChartPaintEventArgs,
+                                    imageId As ImageEnum,
+                                    markerPoints As List(Of KeyValuePair(Of OADate, Double)))
+
+        If markerPoints.Count = 0 Then
+            Return
+        End If
+
+        Using fullSizeImage As Bitmap = GetBitmapFromCache(imageId)
+            If fullSizeImage Is Nothing Then
+                Return
+            End If
+
+            Dim scale As Single = DayNightMarkerSize / Math.Max(fullSizeImage.Width, fullSizeImage.Height)
+            Using markerImage As New Bitmap(original:=fullSizeImage,
+                                            width:=Math.Max(1, CInt(fullSizeImage.Width * scale)),
+                                            height:=Math.Max(1, CInt(fullSizeImage.Height * scale)))
+                e.PaintMarkerCore(markerImage,
+                                  markerPoints,
+                                  offset:=ImageOffsetEnum.Center,
+                                  paintOnY2:=True)
+            End Using
+        End Using
+    End Sub
 
     ''' <summary>
     '''  Core implementation that draws marker images for a sequence of (x,y) positions.
@@ -78,6 +105,115 @@ Friend Module PaintMarkerExtensions
             ' Draw image
             e.ChartGraphics.Graphics.DrawImage(image:=markerImage, imagePosition.X, imagePosition.Y)
         Next
+    End Sub
+
+    ''' <summary>
+    '''  Finds where the day and night periods of a limit line start within a time range.
+    ''' </summary>
+    ''' <param name="limit">The day and night limit settings.</param>
+    ''' <param name="high">Whether to use the high limit settings.</param>
+    ''' <param name="rangeStart">The earliest <see cref="SG.Timestamp"/> on the X-axis.</param>
+    ''' <param name="rangeEnd">The latest <see cref="SG.Timestamp"/> on the X-axis.</param>
+    ''' <returns>
+    '''  At most one day marker and one night marker. Each is the latest occurrence of the
+    '''  period's start time inside the range, with the limit value in effect from that time.
+    ''' </returns>
+    Friend Function GetDayNightLimitMarkers(limit As Limit,
+                                            high As Boolean,
+                                            rangeStart As Date,
+                                            rangeEnd As Date) As List(Of DayNightInfo)
+
+        Dim markers As New List(Of DayNightInfo)
+        If Not If(high,
+                  limit.isHighDayNightEnabled,
+                  limit.isLowDayNightEnabled) Then
+
+            Return markers
+        End If
+
+        Dim dayStartsAt As Integer = If(high,
+                                        limit.HighDayStartsAt,
+                                        limit.LowDayStartsAt)
+        Dim nightStartsAt As Integer = If(high,
+                                        limit.HighNightStartsAt,
+                                        limit.LowNightStartsAt)
+        If dayStartsAt = nightStartsAt OrElse rangeEnd < rangeStart Then
+            Return markers
+        End If
+
+        Dim dayValue As Single = If(high,
+                                    limit.HighLimit,
+                                    limit.LowLimit)
+        Dim nightValue As Single = If(high,
+                                        limit.NightHighLimit,
+                                        limit.NightLowLimit)
+        For Each isDay As Boolean In {True, False}
+            Dim startsAt As Integer = If(isDay,
+                                         dayStartsAt,
+                                         nightStartsAt)
+            Dim value As Single = If(isDay,
+                                     dayValue,
+                                     nightValue)
+            Dim position As Date = rangeEnd.Date.AddMinutes(value:=startsAt)
+            If position > rangeEnd Then
+                position = position.AddDays(value:=-1)
+            End If
+            If position >= rangeStart AndAlso value <> 0 Then
+                markers.Add(item:=New DayNightInfo(position, value, isDay))
+            End If
+        Next
+        Return markers
+    End Function
+
+    ''' <summary>
+    '''  Paints day and night images at the start of each period on the high and low limit lines.
+    ''' </summary>
+    ''' <param name="e">The chart painting context.</param>
+    '''
+    <Extension>
+    Friend Sub PaintDayNightLimitMarkers(e As ChartPaintEventArgs)
+        If Not ProgramInitialized OrElse
+           s_sgRecords.Count = 0 OrElse
+           PatientData Is Nothing OrElse
+           PatientData.Limits Is Nothing OrElse
+           PatientData.Limits.Count = 0 Then
+
+            Return
+        End If
+
+        Dim limit As Limit = PatientData.Limits(index:=0)
+        If Not limit.isHighDayNightEnabled AndAlso Not limit.isLowDayNightEnabled Then
+            Return
+        End If
+
+        Dim sgRecords As SG() = s_sgRecords.ToArray()
+        Dim selector As Func(Of SG, Date) =
+            Function(record As SG)
+                Return record.Timestamp
+            End Function
+        Dim rangeStart As Date = sgRecords.Min(selector)
+        Dim rangeEnd As Date = sgRecords.Max(selector)
+
+        Dim sunPoints As New List(Of KeyValuePair(Of OADate, Double))
+        Dim moonPoints As New List(Of KeyValuePair(Of OADate, Double))
+        For Each high As Boolean In {True, False}
+            For Each marker As DayNightInfo In GetDayNightLimitMarkers(limit, high, rangeStart, rangeEnd)
+
+                Dim point As New KeyValuePair(Of OADate, Double)(
+                    key:=New OADate(asDate:=marker.Position),
+                    marker.Value)
+                If marker.IsDay Then
+                    sunPoints.Add(item:=point)
+                Else
+                    moonPoints.Add(item:=point)
+                End If
+            Next
+        Next
+
+        e.PaintDayNightImages(imageId:=ImageEnum.Sun,
+                              markerPoints:=sunPoints)
+        e.PaintDayNightImages(imageId:=ImageEnum.Moon,
+                              markerPoints:=moonPoints)
     End Sub
 
     ''' <summary>
