@@ -5805,7 +5805,7 @@ Public Class Form1
         If IsFlex() Then Return False
 
         ' Otherwise, follow the current user's setting
-        Return SystemVariables.CurrentUser.UseAdvancedAitDecay = CheckState.Checked
+        Return CurrentUser.UseAdvancedAitDecay = CheckState.Checked
     End Function
 
     ''' <summary>
@@ -5917,7 +5917,7 @@ Public Class Form1
 
         Try
             Dim userEnabledAdvancedDecay As Boolean =
-                SystemVariables.CurrentUser.UseAdvancedAitDecay = CheckState.Checked
+                CurrentUser.UseAdvancedAitDecay = CheckState.Checked
             ' Advanced AIT decay applies only To non-Flex configurations,
             ' and only if the current user has the setting turned on.
             Me.UseAdvanceAITDecayCheckBox.Checked = ShouldUseAdvancedAitDecay()
@@ -6000,7 +6000,7 @@ Public Class Form1
                 Dim windowSize As Integer =
                     CInt(s_insulinTypes(key:=CurrentUser.InsulinTypeName).AitHours * 12)
                 Dim timestamp As Date = s_sgRecords(index:=0).Timestamp
-                Dim insulinIncrements As Integer = SystemVariables.CurrentUser.GetActiveInsulinIncrements
+                Dim insulinIncrements As Integer = CurrentUser.GetActiveInsulinIncrements
                 ' set up table that holds active insulin for every 5 minutes
                 If _remainingInsulinList.Count >= PatientData.Sgs.Count Then
                     If _remainingInsulinList.Count > PatientData.Sgs.Count + insulinIncrements Then
@@ -6031,7 +6031,7 @@ Public Class Form1
                 .ChartAreas(name:=NameOf(ChartArea)).AxisY2.Maximum = GetYMaxNativeMmolL()
                 ' walk all markers, adjust active insulin and then add new markerWithIndex
                 Dim maxActiveInsulin As Double = 0
-                Dim count As Integer = SystemVariables.CurrentUser.GetActiveInsulinIncrements
+                Dim count As Integer = CurrentUser.GetActiveInsulinIncrements
                 Dim startIndex As Integer = _remainingInsulinList.Count - PatientData.Sgs.Count
                 For i As Integer = startIndex To startIndex + PatientData.Sgs.Count - 1
                     If i < windowSize - 1 Then

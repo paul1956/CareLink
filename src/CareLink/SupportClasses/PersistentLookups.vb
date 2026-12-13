@@ -228,10 +228,10 @@ Public Class PersistentLookups
     ''' </summary>
     Public Sub New()
         Me.New(folder:=GetProjectDataDirectory(),
-               prompt:=Function(promptText As String, current As String)
-                           Return Interaction.InputBox(Prompt:=promptText,
-                                                       Title:="New Error lookup value",
-                                                       DefaultResponse:=current)
+               prompt:=Function(prompt As String, current As String)
+                           Return InputBox(prompt,
+                                           Title:="New Error lookup value",
+                                           DefaultResponse:=current)
                        End Function,
                confirm:=Function(warning As String)
                             Return MessageBox.Show(text:=warning,

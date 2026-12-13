@@ -4,6 +4,7 @@
 
 Imports System.IO
 Imports CareLink
+Imports FluentAssertions
 Imports UglyToad.PdfPig.Core
 Imports UglyToad.PdfPig.Fonts.Standard14Fonts
 Imports UglyToad.PdfPig.Writer
@@ -49,26 +50,52 @@ Public Class PdfPigTextExtractorTests
     End Sub
 
     <Fact>
+    Public Sub DeviceHeaderCanUseSeparateModelLine()
+        Dim text As String = "Data source(s) - MiniMed Flex 2 (pump)" & vbLf &
+                             "MMT-8162  MiniMed Flex 2  Example"
+        Dim info As PdfDeviceInfo = GetDeviceFamilyAndModel(pageText:=text)
+        info.Family.Should().Be(expected:="MiniMed Flex 2")
+        info.Model.Should().Be(expected:="MMT-8162")
+    End Sub
+
+    <Fact>
+    Public Sub DeviceHeaderRejectsAmbiguousSeparateModels()
+        Dim text As String =
+            "Data source(s) - MiniMed Flex 2 (pump)" & vbLf &
+            "MMT-8162  MiniMed Flex 2" & vbLf & "MMT-8163  MiniMed Flex 2"
+        Dim info As PdfDeviceInfo = GetDeviceFamilyAndModel(pageText:=text)
+        info.Model.Should().BeNullOrEmpty()
+    End Sub
+
+    <Fact>
     Public Sub InvalidPathsAndRangesFailExplicitly()
-        Dim missing As String = Path.Combine(Path.GetTempPath(),
-                                             $"{Guid.NewGuid():N}.pdf")
+        Dim missing As String =
+            Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf")
 
         Assert.Throws(Of ArgumentException)(
-            testCode:=Sub() ExtractPdfPigLayoutText(filePath:=" ",
-                                                   startPageNumber:=0,
-                                                   endPageNumber:=0))
+            testCode:=Sub()
+                          ExtractPdfPigLayoutText(filePath:=" ",
+                                                  startPageNumber:=0,
+                                                  endPageNumber:=0)
+                      End Sub)
         Assert.Throws(Of ArgumentOutOfRangeException)(
-            testCode:=Sub() ExtractPdfPigLayoutText(filePath:=missing,
-                                                   startPageNumber:=-1,
-                                                   endPageNumber:=0))
+            testCode:=Sub()
+                          ExtractPdfPigLayoutText(filePath:=missing,
+                                                  startPageNumber:=-1,
+                                                  endPageNumber:=0)
+                      End Sub)
         Assert.Throws(Of ArgumentOutOfRangeException)(
-            testCode:=Sub() ExtractPdfPigLayoutText(filePath:=missing,
-                                                   startPageNumber:=1,
-                                                   endPageNumber:=0))
+            testCode:=Sub()
+                          ExtractPdfPigLayoutText(filePath:=missing,
+                                                  startPageNumber:=1,
+                                                  endPageNumber:=0)
+                      End Sub)
         Assert.Throws(Of FileNotFoundException)(
-            testCode:=Sub() ExtractPdfPigLayoutText(filePath:=missing,
-                                                   startPageNumber:=0,
-                                                   endPageNumber:=0))
+            testCode:=Sub()
+                          ExtractPdfPigLayoutText(filePath:=missing,
+                                                  startPageNumber:=0,
+                                                  endPageNumber:=0)
+                      End Sub)
     End Sub
 
     <Fact>

@@ -55,9 +55,6 @@
     <Compile Update="Forms\SgMiniForm.vb">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Update="Helpers\LoginHelpers\DeviceSettingsBrowserForm.vb">
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Update="Helpers\LoginHelpers\OAuthBrowserForm.vb">
       <SubType>Form</SubType>
     </Compile>

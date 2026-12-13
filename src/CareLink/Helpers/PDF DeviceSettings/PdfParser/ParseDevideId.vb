@@ -2,46 +2,53 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Text.RegularExpressions
+
 Friend Module ParseDeviceModel
 
     Friend Function GetDeviceFamilyAndModel(pageText As String) As PdfDeviceInfo
-        ' Attempt to extract a more complete device model / data source string from page2
-        Dim deviceFamily As String
+        Dim deviceFamily As String = String.Empty
         Dim deviceModel As String = String.Empty
-        Try
-            ' Prefer an explicit "Data source(s)" header when present
-            Dim dsIndex As Integer = pageText.IndexOf(value:="Data source", ComparisonType)
-            If dsIndex >= 0 Then
-                ' Move to the end of the header and take the remainder of that line
-                Dim afterHeader As String = pageText.Substring(startIndex:=dsIndex)
-                ' Now just take the first line after the header
-                Dim line As String = afterHeader.SplitLines(Trim:=True)(index:=0)
-                ' Find the first colon following the header ("Data sources - ...")
-                Dim miniMedIndex As Integer = line.IndexOf(value:="MiniMed")
-                If miniMedIndex >= 0 Then
-                    line = line.Substring(startIndex:=miniMedIndex).TrimStart
-                End If
-                ' Take up to the end of the first line
-                Dim endOfLine As Integer = line.IndexOfAny(anyOf:={ControlChars.Cr, ControlChars.Lf, "("c})
-                If endOfLine >= 0 Then
-                    line = line.Substring(startIndex:=0, length:=endOfLine)
-                End If
-                Dim splitdeviceInfo As String() = line.Trim().Split(separator:=",")
-                deviceFamily = splitdeviceInfo(0)
-                If splitdeviceInfo.Length > 0 Then
-                    deviceModel = splitdeviceInfo(1).Trim
-                End If
-            Else
-                ' Fallback: search for "Flex"
-                deviceModel = String.Empty
+        Dim dsIndex As Integer = pageText.IndexOf(value:="Data source", ComparisonType)
+        If dsIndex >= 0 Then
+            Dim line As String =
+                pageText.Substring(startIndex:=dsIndex).SplitLines(Trim:=True)(index:=0)
+
+            Dim miniMedIndex As Integer = line.IndexOf(value:="MiniMed", ComparisonType)
+            If miniMedIndex >= 0 Then
+                line = line.Substring(startIndex:=miniMedIndex)
+#Disable Warning CA1861 ' Avoid constant arrays as arguments
+                Dim endOfFamily As Integer = line.IndexOfAny(anyOf:={","c, "("c})
+#Enable Warning CA1861 ' Avoid constant arrays as arguments
                 deviceFamily =
-                    If(pageText.Contains(value:="Flex", ComparisonType),
-                       "MiniMed Flex",
-                       "MiniMed 780G")
+                    If(endOfFamily >= 0,
+                       line.Substring(startIndex:=0, length:=endOfFamily),
+                       line).Trim()
+
+                Dim modelPattern As String = "\bMMT-\d{4}\b"
+                Dim model As Match = Regex.Match(input:=line,
+                                                 pattern:=modelPattern,
+                                                 options:=RegexOptions.IgnoreCase)
+                If model.Success Then
+                    deviceModel = model.Value
+                Else
+                    Dim selector As Func(Of Match, String) =
+                        Function(item As Match)
+                            Return item.Value
+                        End Function
+                    Dim models As String() =
+                        Regex.Matches(input:=pageText,
+                                      pattern:=modelPattern,
+                                      options:=RegexOptions.IgnoreCase).Cast(Of Match)().
+                                                                        Select(selector).
+                                                                        Distinct(Comparer).
+                                                                        ToArray()
+                    If models.Length = 1 Then
+                        deviceModel = models(0)
+                    End If
+                End If
             End If
-        Catch
-            deviceFamily = "MiniMed Flex"
-        End Try
+        End If
 
         Return New PdfDeviceInfo(deviceFamily, deviceModel)
     End Function

@@ -10,9 +10,9 @@ Public Module DictionaryExtensions
 
     Private Function IsCaseInsensitiveComparer(comparer As IEqualityComparer(Of String)) As Boolean
         Return comparer IsNot Nothing AndAlso
-            (Object.Equals(comparer, StringComparer.OrdinalIgnoreCase) OrElse
-             Object.Equals(comparer, StringComparer.InvariantCultureIgnoreCase) OrElse
-             Object.Equals(comparer, StringComparer.CurrentCultureIgnoreCase))
+            (Equals(comparer, StringComparer.OrdinalIgnoreCase) OrElse
+             Equals(comparer, StringComparer.InvariantCultureIgnoreCase) OrElse
+             Equals(comparer, StringComparer.CurrentCultureIgnoreCase))
     End Function
 
     ''' <summary>

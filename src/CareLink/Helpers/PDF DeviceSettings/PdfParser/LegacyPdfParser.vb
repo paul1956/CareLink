@@ -127,7 +127,7 @@ Public Module LegacyPdfParser
                         record.Basal.MaximumBasalRate = sTable.GetSingleLineValue(Of Single)(key, endsWith:="U/Hr")
 
                     Case itemKey.StartsWith(value:=NamedBasalHeader)
-                        Dim tableNumber As Integer = PDFParserUtilities.ExtractIndex(itemKey)
+                        Dim tableNumber As Integer = PdfExtractIndex(itemKey)
                         Dim pattern As KeyValuePair(Of String, Boolean) = basalPatterns(index:=tableNumber - 1)
                         record.Basal.NamedBasal(pattern.Key).InitializeFromPdfTable(table, isActive:=pattern.Value)
 
@@ -207,7 +207,7 @@ Public Module LegacyPdfParser
                         Next
 
                     Case itemKey.StartsWith(value:=BasalRatesHeader)
-                        Dim index As Integer = ExtractIndex(itemKey) - 1
+                        Dim index As Integer = PdfExtractIndex(itemKey) - 1
                         tableHeader = BasalRatesHeader
                         sTable = table.PdfTableToStringTable(tableHeader)
 

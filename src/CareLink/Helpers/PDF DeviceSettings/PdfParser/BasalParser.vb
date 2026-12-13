@@ -12,13 +12,18 @@ Public Module BasalParser
 
     ' name (U/Hr) start - end value
     Private ReadOnly s_namedRx As New Regex(
-        pattern:="(?<name>\S(?:.*?\S)?)\s*(?<active>\(active\))?\s*\(U/Hr\)\s*" &
+        pattern:="(?<name>\S(?:.*?\S)?)\s*(?<active>\(active\))?\s*\(U/(?:Hr|h)\)\s*" &
         "(?:(?<start>" & TimePat & ")\s*-\s*(?<end>" & TimePat & ")\s*(?<rate>\d+(?:\.\d+)?)|--)",
         options:=RegexOptions.IgnoreCase Or RegexOptions.Compiled)
 
     ' continuation: start - end value
     Private ReadOnly s_rangeRx As New Regex(
         pattern:="^\s*(?<start>" & TimePat & ")\s*-\s*(?<end>" & TimePat & ")\s*(?<rate>\d+(?:\.\d+)?)\s*$",
+        options:=RegexOptions.IgnoreCase Or RegexOptions.Compiled)
+
+    Private ReadOnly s_splitHeadingRx As New Regex(
+            pattern:="^\s*(?<name>\S(?:.*?\S)?)\s*(?<active>\(active\))?\s*\(U/h\)\s+" &
+                 "24h\s+total\s+\d+(?:\.\d+)?\s+U\s*$",
         options:=RegexOptions.IgnoreCase Or RegexOptions.Compiled)
 
     Private Function ComputeTotal(rec As NamedBasalRecord, endTexts As List(Of String)) As Double
@@ -36,6 +41,36 @@ Public Module BasalParser
             total += (endH - startH) * rec.BasalRates(index:=i).UnitsPerHr
         Next
         Return total
+    End Function
+
+    Private Function IsCompleteSplitSchedule(rec As NamedBasalRecord, endTexts As List(Of String)) As Boolean
+        Dim currentTime As TimeOnly = TimeOnly.MinValue
+        For index As Integer = 0 To rec.BasalRates.Count - 1
+            Dim rate As BasalRateRecord = rec.BasalRates(index)
+            If Not rate.IsValid OrElse rate.Time <> currentTime Then
+                Return False
+            End If
+
+            Dim endText As String = Regex.Replace(input:=endTexts(index).Trim().ToUpperInvariant(),
+                                                  pattern:="\s*(AM|PM)",
+                                                  replacement:=" $1")
+            Dim endTime As TimeOnly
+            If Not TimeOnly.TryParseExact(s:=endText,
+                                          format:="h:mm tt",
+                                          provider:=CultureInfo.InvariantCulture,
+                                          style:=DateTimeStyles.None,
+                                          result:=endTime) Then
+                Return False
+            End If
+            If endTime = TimeOnly.MinValue Then
+                Return index = rec.BasalRates.Count - 1
+            End If
+            If endTime <= currentTime Then
+                Return False
+            End If
+            currentTime = endTime
+        Next
+        Return False
     End Function
 
     Private Function MakeRate(startTxt As String, rateTxt As String) As BasalRateRecord
@@ -84,10 +119,13 @@ Public Module BasalParser
         Dim result As New Dictionary(Of String, NamedBasalRecord)(Comparer)
         Dim current As NamedBasalRecord = Nothing
         Dim ends As New Dictionary(Of NamedBasalRecord, List(Of String))
+        Dim splitPatterns As New HashSet(Of NamedBasalRecord)()
+        Dim splitHeading As Boolean = False
 
         For Each line As String In lines
             Dim ms As MatchCollection = s_namedRx.Matches(input:=line)
             If ms.Count > 0 Then
+                splitHeading = False
                 For Each m As Match In ms
                     Dim name As String = m.Groups(groupname:="name").Value.Trim()
                     current = New NamedBasalRecord With {
@@ -103,16 +141,31 @@ Public Module BasalParser
                     End If
                 Next
             Else
+                Dim heading As Match = s_splitHeadingRx.Match(input:=line)
                 Dim c As Match = s_rangeRx.Match(input:=line)
-                If c.Success AndAlso current IsNot Nothing Then
+                If heading.Success Then
+                    Dim name As String = heading.Groups(groupname:="name").Value.Trim()
+                    current = New NamedBasalRecord With {.Active = heading.Groups(groupname:="active").Success}
+                    ends(key:=current) = New List(Of String)()
+                    If Not result.TryAdd(key:=name, value:=current) Then
+                        Throw New InvalidDataException(message:=$"Duplicate basal pattern: {name}.")
+                    End If
+                    splitPatterns.Add(item:=current)
+                    splitHeading = True
+                ElseIf c.Success AndAlso current IsNot Nothing Then
                     current.BasalRates.Add(item:=MakeRate(startTxt:=c.Groups(groupname:="start").Value,
                                                           rateTxt:=c.Groups(groupname:="rate").Value))
                     ends(key:=current).Add(item:=c.Groups(groupname:="end").Value)
+                ElseIf splitHeading Then
+                    Throw New InvalidDataException(message:="An unrecognized basal schedule row was found.")
                 End If
             End If
         Next
 
         For Each rec As NamedBasalRecord In result.Values
+            If splitPatterns.Contains(item:=rec) AndAlso Not IsCompleteSplitSchedule(rec, endTexts:=ends(key:=rec)) Then
+                Throw New InvalidDataException(message:="The basal schedule does not cover a complete day.")
+            End If
             Dim predicate As Func(Of BasalRateRecord, Boolean) =
                 Function(r As BasalRateRecord) As Boolean
                     Return r.IsValid

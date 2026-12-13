@@ -46,6 +46,36 @@ Public Class PdfInvalidInputTests
     End Sub
 
     <Fact>
+    Public Sub InvalidImportPreservesExistingReport()
+        Dim testDirectory As String = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString(format:="N"))
+        Directory.CreateDirectory(path:=testDirectory)
+        Dim source As String = Path.Combine(testDirectory, "invalid.pdf")
+        Dim destination As String = Path.Combine(testDirectory, "saved.pdf")
+        Try
+            File.WriteAllText(path:=source, contents:="Not a report")
+            File.WriteAllText(path:=destination, contents:="Existing report")
+            Using patient As New TestPatientScope(modelNumber:="MMT-1884")
+                Dim confirm As Func(Of PdfSettingsRecord, Boolean) = Function(report As PdfSettingsRecord) True
+                Dim import As Action =
+                    Sub()
+                        ImportDeviceSettingsReport(source,
+                                                   destination,
+                                                   confirmReport:=confirm)
+                    End Sub
+                Assert.Throws(Of InvalidDataException)(testCode:=import)
+            End Using
+            Assert.Equal(expected:="Existing report",
+                         actual:=File.ReadAllText(path:=destination))
+            Assert.Equal(expected:=2,
+                         actual:=Directory.GetFiles(path:=testDirectory).Length)
+        Finally
+            File.Delete(path:=source)
+            File.Delete(path:=destination)
+            Directory.Delete(path:=testDirectory)
+        End Try
+    End Sub
+
+    <Fact>
     Public Sub MissingAndMalformedFilesAreRejected()
         Dim missing As String = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf")
         AssertRejected(filePath:=missing)
@@ -68,7 +98,8 @@ Public Class PdfInvalidInputTests
         Dim filePath As String = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf")
         Try
             Using builder As New PdfDocumentBuilder()
-                Dim font As PdfDocumentBuilder.AddedFont = builder.AddStandard14Font(type:=Standard14Font.Helvetica)
+                Dim font As PdfDocumentBuilder.AddedFont =
+                    builder.AddStandard14Font(type:=Standard14Font.Helvetica)
                 Dim first As PdfPageBuilder = builder.AddPage(width:=600, height:=800)
                 first.AddText(text:="Device Settings (1 of 2)", fontSize:=12,
                               position:=New PdfPoint(x:=40, y:=700), font)

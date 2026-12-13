@@ -49,12 +49,11 @@ CareLink uses the latest stable `Microsoft.Web.WebView2` NuGet package for its W
 
 ## Refreshing the Device Settings report
 
-After a successful patient login, CareLink opens CareLink Personal to refresh the Device Settings
-PDF. The report browser uses an InPrivate WebView2 session separate from the application's normal
-login; sign in separately for each refresh and complete any CAPTCHA if prompted. Confirm the account
-and patient before the application replaces the saved PDF. Closing the browser cancels the refresh;
-an invalid or failed download leaves the existing PDF unchanged. Care Partner logins do not run
-this workflow.
+After a successful patient login, CareLink offers to open the selected regional CareLink Personal
+site in Microsoft Edge. Sign in, open Reports, select only Device Settings, and click Generate Reports
+to download the PDF. Return to CareLink, select the downloaded PDF, and confirm the patient before
+replacing the saved report. You can skip the refresh; cancellation, an invalid report, or a failed
+import leaves the existing PDF unchanged. Care Partner logins do not run this workflow.
 
 To refresh on demand, use **Start Here > Refresh Device Settings Report** while logged in as a
 patient. The refreshed report is available in Pump Setup; the action does not automatically change

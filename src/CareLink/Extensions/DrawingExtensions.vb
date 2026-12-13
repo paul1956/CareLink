@@ -57,7 +57,7 @@ Friend Module DrawingExtensions
         ' (indexed formats or malformed images). We return the cloned image with the
         ' arc drawn so callers receive a drawable Bitmap instance.
         ' Produce a drawable 32bpp ARGB bitmap without modifying or disposing the caller's image.
-        Dim resultBmp As Bitmap = BitmapCache.ToDrawableBitmap(src:=backImage)
+        Dim resultBmp As Bitmap = backImage.ToDrawableBitmap()
 
         Try
             Using myGraphics As Graphics = Graphics.FromImage(resultBmp)

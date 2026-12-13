@@ -134,8 +134,8 @@ Public Module LoggerManager
             End Try
         End If
         ' Only enable the on-screen logger when explicitly requested by the caller.
-        SystemVariables.s_showLogger = show
-        If SystemVariables.s_showLogger Then
+        s_showLogger = show
+        If s_showLogger Then
             ' Show it on its own thread so it remains
             ' clickable/movable while modal dialogs are displayed on the main UI thread.
             Try
@@ -186,7 +186,7 @@ Public Module LoggerManager
             ' Always write to Debug output so developers can see messages when attached
             'Debug.WriteLine(output)
 
-            If SystemVariables.s_showLogger Then
+            If s_showLogger Then
                 If s_loggerForm IsNot Nothing AndAlso Not s_loggerForm.IsDisposed Then
                     s_loggerForm.LogMessage(message:=output)
                 End If

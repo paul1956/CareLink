@@ -180,7 +180,7 @@ Public Class LoginDialog
                 g.TextRenderingHint
             Try
                 g.TextRenderingHint =
-                    System.Drawing.Text.TextRenderingHint.ClearTypeGridFit
+                    Drawing.Text.TextRenderingHint.ClearTypeGridFit
             Catch
             End Try
 

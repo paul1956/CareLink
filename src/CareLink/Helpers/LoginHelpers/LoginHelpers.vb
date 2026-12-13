@@ -2,6 +2,7 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.ComponentModel
 Imports System.Globalization
 Imports System.IO
 Imports System.Runtime.CompilerServices
@@ -27,18 +28,6 @@ Friend Module LoginHelpers
     End Property
 
     Public Property CurrentPdf As PdfSettingsRecord
-
-    Friend Function RefreshDeviceSettingsReport(owner As Form) As Boolean
-        Using browser As New DeviceSettingsBrowserForm(serverRegion:=Form1.Client.ServerRegion,
-                                                       userName:=GetUserName(),
-                                                       destination:=GetUserPdfPath())
-            If browser.ShowDialog(owner) <> DialogResult.OK Then
-                Return False
-            End If
-            CurrentPdf = browser.DownloadedReport
-            Return True
-        End Using
-    End Function
 
     ''' <summary>
     '''  Deserializes the patient data element and updates related global variables.
@@ -72,6 +61,30 @@ Friend Module LoginHelpers
             s_timeWithoutMinuteFormat = TimeFormatMilitaryWithoutMinutes
         End If
     End Sub
+
+    Friend Function ImportDeviceSettingsReport(source As String,
+                                               destination As String,
+                                               confirmReport As Func(Of PdfSettingsRecord, Boolean)) As PdfSettingsRecord
+        Dim destinationDirectory As String = Path.GetDirectoryName(path:=destination)
+        Directory.CreateDirectory(path:=destinationDirectory)
+        Dim stagingPath As String = Path.Combine(destinationDirectory, $".{Guid.NewGuid():N}.pdf")
+        Try
+            File.Copy(sourceFileName:=source, destFileName:=stagingPath)
+            Dim report As New PdfSettingsRecord(pdfFilePath:=stagingPath)
+            If Not report.IsValid Then
+                Throw New InvalidDataException(message:=report.ParseError)
+            End If
+            If Not confirmReport(arg:=report) Then
+                Return Nothing
+            End If
+            File.Move(sourceFileName:=stagingPath,
+                      destFileName:=destination,
+                      overwrite:=True)
+            Return report
+        Finally
+            If File.Exists(path:=stagingPath) Then File.Delete(path:=stagingPath)
+        End Try
+    End Function
 
     ''' <summary>
     '''  Determines whether the network is unavailable.
@@ -176,7 +189,9 @@ Friend Module LoginHelpers
                 If String.IsNullOrEmpty(value:=lastErrorMessage) AndAlso Not IsPatientDataEmpty() Then
                     owner._livePolling.Observe(data:=PatientData,
                                                observationTicks:=Stopwatch.GetTimestamp())
-                    If Not My.Settings.CareLinkPartner Then
+                    If Not My.Settings.CareLinkPartner AndAlso
+                       DeviceSettingsReportNeedsRefresh(path:=GetUserPdfPath()) Then
+
                         RefreshDeviceSettingsReport(owner)
                     End If
                 End If
@@ -266,19 +281,132 @@ Friend Module LoginHelpers
                 fromFile = True
         End Select
         If Form1.Client IsNot Nothing Then
-            Form1.Client.PatientPersonalData.InsulinType = SystemVariables.CurrentUser.InsulinTypeName
+            Form1.Client.PatientPersonalData.InsulinType = CurrentUser.InsulinTypeName
             With owner.DgvCurrentUser
                 .InitializeDgv()
                 .DataSource = Form1.Client.UserElementDictionary.ToDataSource
             End With
         End If
 
-        owner.PumpAITLabel.Text = SystemVariables.CurrentUser.GetPumpAitString
-        owner.InsulinTypeLabel.Text = SystemVariables.CurrentUser.InsulinTypeName
+        owner.PumpAITLabel.Text = CurrentUser.GetPumpAitString
+        owner.InsulinTypeLabel.Text = CurrentUser.InsulinTypeName
         If updateAllTabs Then
             owner.UpdateAllTabPages(fromFile)
         End If
         Return True
+    End Function
+
+    ''' <summary>
+    '''  Determines whether the Device Settings report is missing or more than 30 days old.
+    ''' </summary>
+    ''' <param name="path">The path of the stored report.</param>
+    ''' <param name="now">The current time, or <see langword="Nothing"/> to use the system clock.</param>
+    ''' <returns>
+    '''  <see langword="True"/> if a new report should be requested;
+    '''  otherwise, <see langword="False"/>.
+    ''' </returns>
+    Friend Function DeviceSettingsReportNeedsRefresh(path As String, Optional now? As Date = Nothing) As Boolean
+        If Not File.Exists(path) Then Return True
+        Dim currentTime As Date = If(now, Date.Now)
+
+        Return currentTime - File.GetLastWriteTime(path) > TimeSpan.FromDays(value:=30)
+    End Function
+
+    Friend Function RefreshDeviceSettingsReport(owner As Form) As Boolean
+        Dim host As String
+        Select Case Form1.Client.ServerRegion
+            Case ServerLocation.US
+                host = "carelink.minimed.com"
+            Case ServerLocation.EU
+                host = "carelink.minimed.eu"
+            Case ServerLocation.CLINICAL
+                host = "carelink-trials.minimed.com"
+            Case Else
+                Throw New InvalidOperationException(
+                    message:=$"Unsupported CareLink server region: {Form1.Client.ServerRegion}.")
+        End Select
+
+        Dim answer As DialogResult = MessageBox.Show(
+            owner,
+            text:=$"Open Microsoft Edge to download a Device Settings report from {host}?" &
+                  Environment.NewLine & "Choose No to continue without refreshing the report.",
+            caption:="Refresh Device Settings Report",
+            buttons:=MessageBoxButtons.YesNo,
+            icon:=MessageBoxIcon.Question)
+        If answer <> DialogResult.Yes Then Return False
+
+        Try
+            Dim startInfo As New ProcessStartInfo(fileName:="msedge.exe") With {
+                .UseShellExecute = True}
+
+            startInfo.ArgumentList.Add(item:=$"https://{host}/app/login")
+            Using edge As Process = Process.Start(startInfo)
+            End Using
+        Catch ex As Win32Exception
+            MessageBox.Show(owner,
+                            text:=$"Could not open Microsoft Edge: {ex.Message}",
+                            caption:="Device Settings Report",
+                            buttons:=MessageBoxButtons.OK,
+                            icon:=MessageBoxIcon.Error)
+            Return False
+        End Try
+
+        Dim text As String =
+            "In Edge, sign in to CareLink Personal and open Reports. Select only Device Settings, " &
+            "click Generate Reports, and download the PDF." & Environment.NewLine & Environment.NewLine &
+            "Return here and click OK when the download is complete, then select the downloaded PDF. " &
+            "Click Cancel to continue without refreshing."
+        answer = MessageBox.Show(owner,
+                                 text,
+                                 caption:="Download Device Settings Report",
+                                 buttons:=MessageBoxButtons.OKCancel,
+                                 icon:=MessageBoxIcon.Information)
+        If answer <> DialogResult.OK Then Return False
+
+        Using fileDialog As New OpenFileDialog With {
+            .AddToRecent = False,
+            .CheckFileExists = True,
+            .DefaultExt = "pdf",
+            .Filter = "PDF files (*.pdf)|*.pdf",
+            .InitialDirectory = GetDownloadsDirectory(),
+            .Multiselect = False,
+            .RestoreDirectory = True,
+            .Title = "Select the downloaded Device Settings report"}
+            If fileDialog.ShowDialog(owner) <> DialogResult.OK Then Return False
+            Try
+                Dim confirmReport As Func(Of PdfSettingsRecord, Boolean) =
+                    Function(selectedReport As PdfSettingsRecord) As Boolean
+                        Dim text1 As String =
+                            $"The report identifies the patient as '{selectedReport.UserName}'. " &
+                            $"Is this the correct patient for CareLink user '{GetUserName()}'?"
+                        Return MessageBox.Show(owner,
+                                               text:=text1,
+                                               caption:="Confirm Device Settings Report",
+                                               buttons:=MessageBoxButtons.YesNo,
+                                               icon:=MessageBoxIcon.Question) = DialogResult.Yes
+                    End Function
+                Dim report As PdfSettingsRecord =
+                    ImportDeviceSettingsReport(source:=fileDialog.FileName,
+                                               destination:=GetUserPdfPath(),
+                                               confirmReport)
+                If report Is Nothing Then Return False
+                CurrentPdf = report
+                Return True
+            Catch ex As InvalidDataException
+                MessageBox.Show(owner, text:=ex.Message,
+                                caption:="Invalid Device Settings Report", buttons:=MessageBoxButtons.OK,
+                                icon:=MessageBoxIcon.Error)
+            Catch ex As IOException
+                MessageBox.Show(owner, text:=$"Could not import the report: {ex.Message}",
+                                caption:="Device Settings Report", buttons:=MessageBoxButtons.OK,
+                                icon:=MessageBoxIcon.Error)
+            Catch ex As UnauthorizedAccessException
+                MessageBox.Show(owner, text:=$"Could not import the report: {ex.Message}",
+                                caption:="Device Settings Report", buttons:=MessageBoxButtons.OK,
+                                icon:=MessageBoxIcon.Error)
+            End Try
+        End Using
+        Return False
     End Function
 
     ''' <summary>
@@ -411,25 +539,25 @@ Friend Module LoginHelpers
         Dim pdfFilePath As String = GetUserPdfPath()
         Dim userSettingsFileFullPath As String = GetUserSettingsPath()
         Try
-            Dim newUser As Boolean = SystemVariables.CurrentUser Is Nothing
+            Dim newUser As Boolean = CurrentUser Is Nothing
             If newUser Then
                 If IsFlex() Then
-                    If SystemVariables.CurrentUser Is Nothing Then
-                        SystemVariables.CurrentUser = New CurrentUserRecord(userName:=GetUserName(),
+                    If CurrentUser Is Nothing Then
+                        CurrentUser = New CurrentUserRecord(userName:=GetUserName(),
                                                             useAdvancedAitDecay:=CheckState.Checked)
                     End If
                     currentTarget = If(NativeMmolL,
                                        Target5mmol,
                                        Target90mgDl)
-                    SystemVariables.CurrentUser.CurrentTarget = currentTarget
-                    SystemVariables.CurrentUser.InsulinRealAit = 3
-                    SystemVariables.CurrentUser.PumpAit = ait
-                    SystemVariables.CurrentUser.InsulinTypeName = $"Lyumjev{RegisteredTrademark}"
+                    CurrentUser.CurrentTarget = currentTarget
+                    CurrentUser.InsulinRealAit = 3
+                    CurrentUser.PumpAit = ait
+                    CurrentUser.InsulinTypeName = $"Lyumjev{RegisteredTrademark}"
                     carbRatios.Add(item:=New CarbRatioRecord With {
                         .StartTime = New TimeOnly(hour:=0, minute:=0),
                         .CarbRatio = 5,
                         .EndTime = Eleven59})
-                    SystemVariables.CurrentUser.CarbRatios = carbRatios
+                    CurrentUser.CarbRatios = carbRatios
                 Else
                     Dim newPdfFile As Boolean = False
                     Dim pdfLoaded As Boolean = False
@@ -531,7 +659,7 @@ Friend Module LoginHelpers
             If currentUserUpdateNeeded OrElse Not File.Exists(path:=userSettingsFileFullPath) Then
                 Dim cuJson As String
                 Try
-                    cuJson = SystemVariables.CurrentUser.ToJson()
+                    cuJson = CurrentUser.ToJson()
                     File.WriteAllTextAsync(path:=userSettingsFileFullPath, contents:=cuJson)
                 Catch ex As Exception
                     Dim message As String =

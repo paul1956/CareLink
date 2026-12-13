@@ -27,7 +27,7 @@ Public Class PdfSectionParser
     End Function
 
     Private Function GetValueForSearchWord(searchWord As String, Optional endsWith As String = Nothing) As String
-        Dim line As String = _lines.FindLineContaining(searchWord)
+        Dim line As String = _lines.PdfFindLineContaining(searchWord)
         Return If(String.IsNullOrEmpty(value:=line),
                   String.Empty,
                   If(String.IsNullOrEmpty(value:=endsWith),
@@ -167,28 +167,32 @@ Public Class PdfSectionParser
         Dim highLimitNight As String =
             SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 2)).ElementAtOrDefault(index:=2)
 
+        Dim highRowOffset As Integer = 0
+        If Me.SafeLineAt(index:=baseIndex + 4).StartsWith(value:="Rise alert", ComparisonType) Then
+            highRowOffset = 1
+        End If
         Dim riseAlertDay As String =
-            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 3)).ElementAtOrDefault(index:=1)
+            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 3 + highRowOffset)).ElementAtOrDefault(index:=1)
         Dim riseAlertNight As String =
-            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 3)).ElementAtOrDefault(index:=2)
+            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 3 + highRowOffset)).ElementAtOrDefault(index:=2)
 
         Dim alertOnHighDay As String =
-            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 4)).ElementAtOrDefault(index:=1)
+            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 4 + highRowOffset)).ElementAtOrDefault(index:=1)
         Dim alertOnHighNight As String =
-            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 4)).ElementAtOrDefault(index:=2)
+            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 4 + highRowOffset)).ElementAtOrDefault(index:=2)
 
         Dim alertBeforeHighDay As String =
-            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 5)).ElementAtOrDefault(index:=1)
+            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 5 + highRowOffset)).ElementAtOrDefault(index:=1)
         Dim alertBeforeHighNight As String =
-            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 5)).ElementAtOrDefault(index:=2)
+            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 5 + highRowOffset)).ElementAtOrDefault(index:=2)
 
         maxVolumeAtNight =
-            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 6)).ElementAtOrDefault(index:=2)
+            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 6 + highRowOffset)).ElementAtOrDefault(index:=2)
 
         snoozeDurationDay =
-            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 7)).ElementAtOrDefault(index:=1)
+            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 7 + highRowOffset)).ElementAtOrDefault(index:=1)
         snoozeDurationNight =
-            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 7)).ElementAtOrDefault(index:=2)
+            SplitColumns(line:=Me.SafeLineAt(index:=baseIndex + 7 + highRowOffset)).ElementAtOrDefault(index:=2)
 
         Dim itemHigh As New HighAlertRecord With {
             .Name = nameDay,
@@ -233,7 +237,7 @@ Public Class PdfSectionParser
     Public Sub ParseBasal()
         ' Max Basal Rate (may be absent)
         Dim searchWord As String = "Max Basal Rate"
-        Dim result As String = _lines.FindLineContaining(searchWord)
+        Dim result As String = _lines.PdfFindLineContaining(searchWord)
         If result IsNot Nothing Then
             _record.Basal.MaximumBasalRate =
                 result.GetSingleLineValue(Of Single)(key:=searchWord, endsWith:="U/Hr")
@@ -243,7 +247,7 @@ Public Class PdfSectionParser
         ' Basal pattern settings table
         _record.Basal.NamedBasal = New Dictionary(Of String, NamedBasalRecord)(Comparer)
         searchWord = "Basal pattern settings"
-        Dim lineNumber As Integer = _lines.FindLineIndexContaining(searchWord)
+        Dim lineNumber As Integer = _lines.PdfFindLineIndexContaining(searchWord)
         If lineNumber >= 0 Then
             Dim predicate As Func(Of String, Boolean) =
                 Function(l As String) As Boolean
@@ -260,7 +264,7 @@ Public Class PdfSectionParser
     Public Sub ParseBolus()
         Dim bw As New BolusWizardRecord()
         Dim searchWord As String = "Active insulin time"
-        Dim line As String = _lines.FindLineContaining(searchWord)
+        Dim line As String = _lines.PdfFindLineContaining(searchWord)
         Dim extractWord As String
         Dim split As String()
         If line = String.Empty Then
@@ -290,7 +294,7 @@ Public Class PdfSectionParser
                          "mg/dL",
                          "mmol/L")}
 
-        line = _lines.FindLineContaining(searchWord:="Bolus increments")
+        line = _lines.PdfFindLineContaining(searchWord:="Bolus increments")
         split = If(String.IsNullOrEmpty(value:=line),
                    Array.Empty(Of String)(),
                    SplitColumns(line))

@@ -41,9 +41,53 @@ Public Class PdfSettingsValueTests
                         actual:=rates)
             Assert.Equal(expected:=expectedCount,
                          actual:=rates.Count)
-            Assert.All(collection:=rates, action:=Sub(rate As BasalRateRecord) Assert.True(condition:=rate.IsValid))
+            Assert.All(collection:=rates,
+                       action:=Sub(rate As BasalRateRecord)
+                                   Assert.True(condition:=rate.IsValid)
+                               End Sub)
         Finally
             CurrentPdf = previous
+        End Try
+    End Sub
+
+    <Fact>
+    Public Sub ConfirmedImportReplacesReportButDeclinedImportDoesNot()
+        Dim source As String = Path.Combine(GetTestDataPath(), "Test01.pdf")
+        RequirePdfFixture(filePath:=source)
+        Dim testDirectory As String = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))
+        Directory.CreateDirectory(path:=testDirectory)
+        Dim destination As String = Path.Combine(testDirectory, "saved.pdf")
+        Try
+            File.WriteAllText(path:=destination, contents:="Existing report")
+            Using patient As New TestPatientScope(modelNumber:="MMT-1884")
+                Dim decline As Func(Of PdfSettingsRecord, Boolean) = Function(report As PdfSettingsRecord) False
+                Dim result As PdfSettingsRecord =
+                    ImportDeviceSettingsReport(source,
+                                               destination,
+                                               confirmReport:=decline)
+                Assert.Null([object]:=result)
+                Assert.Equal(expected:="Existing report",
+                             actual:=File.ReadAllText(path:=destination))
+                Assert.Equal(expected:=1,
+                             actual:=Directory.GetFiles(path:=testDirectory).Length)
+
+                Dim confirmReport As Func(Of PdfSettingsRecord, Boolean) =
+                    Function(report As PdfSettingsRecord)
+                        Return True
+                    End Function
+                result = ImportDeviceSettingsReport(source,
+                                                    destination,
+                                                    confirmReport)
+                Assert.NotNull([object]:=result)
+                Assert.True(condition:=result.IsValid)
+                Assert.Equal(expected:=File.ReadAllBytes(path:=source),
+                             actual:=File.ReadAllBytes(path:=destination))
+                Assert.Equal(expected:=1,
+                             actual:=Directory.GetFiles(path:=testDirectory).Length)
+            End Using
+        Finally
+            File.Delete(path:=destination)
+            Directory.Delete(path:=testDirectory)
         End Try
     End Sub
 
@@ -64,7 +108,8 @@ Public Class PdfSettingsValueTests
                                                 expectedUserName As String,
                                                 expectedDeviceFamily As String,
                                                 expectedDeviceModel As String)
-        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:=expectedDeviceModel)
+        Dim record As PdfSettingsRecord = LoadFixture(fileName,
+                                                      modelNumber:=expectedDeviceModel)
 
         Assert.Equal(expected:=expectedUserName,
                      actual:=record.UserName)
@@ -78,7 +123,8 @@ Public Class PdfSettingsValueTests
     <InlineData("TestDataV201.pdf", False)>
     <InlineData("TestDataV202.pdf", True)>
     Public Sub FlexReportContainsOnlyReportedBasalNames(fileName As String, hasSick As Boolean)
-        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName,
+                                                      modelNumber:="MMT-8162")
         Dim expected As New HashSet(Of String)(Comparer) From {"Normal"}
         If hasSick Then expected.Add(item:="Sick")
         Assert.True(condition:=expected.SetEquals(other:=record.Basal.NamedBasal.Keys))
@@ -94,7 +140,8 @@ Public Class PdfSettingsValueTests
     <InlineData("TestDataV201.pdf")>
     <InlineData("TestDataV202.pdf")>
     Public Sub FlexReportPreservesCarbohydrateRatio(fileName As String)
-        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName,
+                                                      modelNumber:="MMT-8162")
         Assert.Single(collection:=record.Bolus.DeviceCarbohydrateRatios)
         Assert.Equal(expected:=5.0F,
                      actual:=record.Bolus.DeviceCarbohydrateRatios(index:=0).Ratio)
@@ -104,14 +151,16 @@ Public Class PdfSettingsValueTests
     <InlineData("TestDataV201.pdf")>
     <InlineData("TestDataV202.pdf")>
     Public Sub FlexReportPreservesGlucoseUnits(fileName As String)
-        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName,
+                                                      modelNumber:="MMT-8162")
         Assert.Equal(expected:="mg/dL",
                      actual:=record.Bolus.BolusWizard.Units.BgUnits)
     End Sub
 
     <Fact>
     Public Sub FlexReportPreservesInactiveSickSchedule()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV202.pdf", modelNumber:="MMT-8162")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="TestDataV202.pdf",
+                                                      modelNumber:="MMT-8162")
         Dim sick As NamedBasalRecord = record.Basal.NamedBasal(key:="Sick")
 
         Assert.True(condition:=sick.IsValid)
@@ -132,7 +181,8 @@ Public Class PdfSettingsValueTests
     <InlineData("TestDataV201.pdf")>
     <InlineData("TestDataV202.pdf")>
     Public Sub FlexReportPreservesSettings(fileName As String)
-        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName,
+                                                      modelNumber:="MMT-8162")
 
         Assert.True(condition:=record.IsValid)
         Assert.True(condition:=record.IsFlex)
@@ -239,25 +289,30 @@ Public Class PdfSettingsValueTests
     <InlineData("TestDataV201.pdf")>
     <InlineData("TestDataV202.pdf")>
     Public Sub FlexReportPreservesSmartGuardTarget(fileName As String)
-        Dim record As PdfSettingsRecord = LoadFixture(fileName, modelNumber:="MMT-8162")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName,
+                                                      modelNumber:="MMT-8162")
         Assert.Equal(expected:=90.0F,
                      actual:=record.SmartGuard.Target)
     End Sub
 
     <Fact>
     Public Sub FlexReportsPreserveBolusIncrements()
-        Dim first As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf", modelNumber:="MMT-8162")
-        Dim second As PdfSettingsRecord = LoadFixture(fileName:="TestDataV202.pdf", modelNumber:="MMT-8162")
+        Dim first As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf",
+                                                     modelNumber:="MMT-8162")
+        Dim second As PdfSettingsRecord = LoadFixture(fileName:="TestDataV202.pdf",
+                                                      modelNumber:="MMT-8162")
 
-        Assert.True(condition:=Single.IsNaN(first.Bolus.EasyBolus.BolusIncrement))
+        Assert.True(condition:=Single.IsNaN(f:=first.Bolus.EasyBolus.BolusIncrement))
         Assert.Equal(expected:=0.01F,
                      actual:=second.Bolus.EasyBolus.BolusIncrement)
     End Sub
 
     <Fact>
     Public Sub FlexReportsPreserveDifferentSmartGuardStates()
-        Dim first As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf", modelNumber:="MMT-8162")
-        Dim second As PdfSettingsRecord = LoadFixture(fileName:="TestDataV202.pdf", modelNumber:="MMT-8162")
+        Dim first As PdfSettingsRecord = LoadFixture(fileName:="TestDataV201.pdf",
+                                                     modelNumber:="MMT-8162")
+        Dim second As PdfSettingsRecord = LoadFixture(fileName:="TestDataV202.pdf",
+                                                      modelNumber:="MMT-8162")
 
         Assert.Equal(expected:="--",
                      actual:=first.SmartGuard.SmartGuard)
@@ -271,7 +326,8 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub LegacyCommaDecimalReportPreservesAllBolusScheduleRows()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test03.pdf", modelNumber:="MMT-1812")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test03.pdf",
+                                                      modelNumber:="MMT-1812")
         Dim ratioTimes As TimeOnly() = {
             New TimeOnly(hour:=0, minute:=0), New TimeOnly(hour:=6, minute:=0),
             New TimeOnly(hour:=9, minute:=0), New TimeOnly(hour:=12, minute:=0),
@@ -305,7 +361,8 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub LegacyCommaDecimalReportPreservesPresetTemps()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test03.pdf", modelNumber:="MMT-1812")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test03.pdf",
+                                                      modelNumber:="MMT-1812")
         Dim highActivity As PresetTempRecord = record.PresetTemp(key:="High Activity")
         Dim temp1 As PresetTempRecord = record.PresetTemp(key:="Temp 1")
 
@@ -384,9 +441,12 @@ Public Class PdfSettingsValueTests
         Assert.NotEmpty(collection:=record.Bolus.DeviceCarbohydrateRatios)
         Assert.NotEmpty(collection:=record.Bolus.InsulinSensitivity)
         Assert.NotEmpty(collection:=record.Bolus.BloodGlucoseTarget)
-        Dim firstRatio As DeviceCarbRatioRecord = record.Bolus.DeviceCarbohydrateRatios(index:=0)
-        Dim firstSensitivity As InsulinSensitivityRecord = record.Bolus.InsulinSensitivity(index:=0)
-        Dim firstTarget As BloodGlucoseTargetRecord = record.Bolus.BloodGlucoseTarget(index:=0)
+        Dim firstRatio As DeviceCarbRatioRecord =
+            record.Bolus.DeviceCarbohydrateRatios(index:=0)
+        Dim firstSensitivity As InsulinSensitivityRecord =
+            record.Bolus.InsulinSensitivity(index:=0)
+        Dim firstTarget As BloodGlucoseTargetRecord =
+            record.Bolus.BloodGlucoseTarget(index:=0)
         Assert.True(condition:=firstRatio.IsValid)
         Assert.True(condition:=firstSensitivity.IsValid)
         Assert.True(condition:=firstTarget.IsValid)
@@ -719,7 +779,8 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub LegacyMmolReportPreservesCompleteSchedules()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test02.pdf", modelNumber:="MMT-1885")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test02.pdf",
+                                                      modelNumber:="MMT-1885")
         Dim basal As NamedBasalRecord = record.Basal.NamedBasal(key:="Basal 1")
         Dim expectedBasal As (Time As TimeOnly, Rate As Single)() = {
             (New TimeOnly(hour:=0, minute:=0), 0.425F), (New TimeOnly(hour:=1, minute:=0), 0.4F),
@@ -800,7 +861,8 @@ Public Class PdfSettingsValueTests
     <Fact>
     Public Sub LegacyReportAssociatesReorderedPatternsWithTheirSchedules()
         Dim record As PdfSettingsRecord =
-            LoadFixture(fileName:="Test03.pdf", modelNumber:="MMT-1812")
+            LoadFixture(fileName:="Test03.pdf",
+                        modelNumber:="MMT-1812")
 
         Dim active As NamedBasalRecord =
             record.Basal.NamedBasal(key:="Basal 2")
@@ -866,7 +928,8 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub LegacyReportPreservesAllBolusScheduleRows()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test07.pdf", modelNumber:="MMT-1886")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test07.pdf",
+                                                      modelNumber:="MMT-1886")
         Dim expectedRatios As (Time As TimeOnly, Value As Single)() = {
             (New TimeOnly(hour:=0, minute:=0), 9.6F), (New TimeOnly(hour:=6, minute:=0), 8.7F),
             (New TimeOnly(hour:=12, minute:=0), 8.8F), (New TimeOnly(hour:=19, minute:=0), 8.8F)}
@@ -914,7 +977,8 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub LegacyReportPreservesMultipleHighAlerts()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test09.pdf", modelNumber:="MMT-1884")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test09.pdf",
+                                                      modelNumber:="MMT-1884")
         Dim alerts As List(Of HighAlertRecord) = record.HighAlerts.HighAlert
 
         Assert.Equal(expected:=3,
@@ -950,7 +1014,8 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub LegacyReportPreservesMultipleLowAlerts()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test07.pdf", modelNumber:="MMT-1886")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test07.pdf",
+                                                      modelNumber:="MMT-1886")
         Dim alerts As List(Of LowAlertRecord) = record.LowAlerts.LowAlert
 
         Assert.Equal(expected:=2,
@@ -977,7 +1042,8 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub LegacyReportPreservesSettings()
-        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test01.pdf", modelNumber:="MMT-1884")
+        Dim record As PdfSettingsRecord = LoadFixture(fileName:="Test01.pdf",
+                                                      modelNumber:="MMT-1884")
 
         Assert.True(condition:=record.IsValid)
         Assert.False(condition:=record.IsFlex)

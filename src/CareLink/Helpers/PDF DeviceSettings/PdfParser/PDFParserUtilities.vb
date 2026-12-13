@@ -10,23 +10,13 @@ Imports System.Runtime.CompilerServices
 ''' </summary>
 Public Module PDFParserUtilities
 
-    <Extension>
-    Friend Function PdfTableToStringTable(table As StringTable, tableHeader As String) As StringTable
-        ArgumentNullException.ThrowIfNull(argument:=table)
-        If Not table.IsValid OrElse table.Rows(index:=0).Columns.Count = 0 OrElse
-           Not table.Rows(index:=0).Columns(index:=0).StartsWith(value:=tableHeader) Then
-            Throw New InvalidDataException(message:=$"Expected table header: {tableHeader}.")
-        End If
-        Return table
-    End Function
-
     ''' <summary>
     '''  Extracts an <see langword="Integer"/> index from itemKey in the form
     '''  of "24 Hour Total({index})"
     ''' </summary>
     ''' <param name="itemKey"></param>
     ''' <returns>index</returns>
-    Public Function ExtractIndex(itemKey As String) As Integer
+    Friend Function PdfExtractIndex(itemKey As String) As Integer
         Dim startIndex As Integer = itemKey.IndexOf(value:="("c) + 1
         Return CInt(itemKey.Substring(startIndex).Replace(oldValue:=")", newValue:=String.Empty))
     End Function
@@ -36,7 +26,7 @@ Public Module PDFParserUtilities
     '''  using the supplied string-comparison. Returns Nothing if not found.
     ''' </summary>
     <Extension>
-    Public Function FindLineContaining(allTextLines As List(Of String), searchWord As String) As String
+    Friend Function PdfFindLineContaining(allTextLines As List(Of String), searchWord As String) As String
         If allTextLines Is Nothing OrElse String.IsNullOrEmpty(value:=searchWord) Then
             Return Nothing
         End If
@@ -56,7 +46,7 @@ Public Module PDFParserUtilities
     ''' using the supplied string-comparison. Returns -1 if not found.
     ''' </summary>
     <Extension>
-    Public Function FindLineIndexContaining(allLines As List(Of String), searchWord As String) As Integer
+    Friend Function PdfFindLineIndexContaining(allLines As List(Of String), searchWord As String) As Integer
         If allLines Is Nothing OrElse String.IsNullOrEmpty(value:=searchWord) Then
             Return -1
         End If
@@ -68,6 +58,17 @@ Public Module PDFParserUtilities
             End If
         Next
         Return -1
+    End Function
+
+    <Extension>
+    Friend Function PdfTableToStringTable(table As StringTable, tableHeader As String) As StringTable
+        ArgumentNullException.ThrowIfNull(argument:=table)
+        If Not table.IsValid OrElse table.Rows(index:=0).Columns.Count = 0 OrElse
+           Not table.Rows(index:=0).Columns(index:=0).StartsWith(value:=tableHeader) Then
+
+            Throw New InvalidDataException(message:=$"Expected table header: {tableHeader}.")
+        End If
+        Return table
     End Function
 
 End Module

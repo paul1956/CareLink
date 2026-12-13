@@ -206,9 +206,12 @@ Public Class PersistentLookupsTests
                      actual:=template.Placeholders)
         Assert.Equal(expected:=s_expectedPrompts,
                      actual:=prompts)
-        Assert.Equal(expected:=2, actual:=promptTexts.Count)
-        Assert.Equal(expected:=promptTexts(0), actual:=promptTexts(1))
-        Assert.Contains(expectedSubstring:="2026-11-10 14:45", actualString:=promptTexts(1))
+        Assert.Equal(expected:=2,
+                     actual:=promptTexts.Count)
+        Assert.Equal(expected:=promptTexts(index:=0),
+                     actual:=promptTexts(index:=1))
+        Assert.Contains(expectedSubstring:="2026-11-10 14:45",
+                        actualString:=promptTexts(index:=1))
         Assert.Single(collection:=warnings)
         Assert.Contains(expectedSubstring:="futureValue",
                         actualString:=warnings(index:=0))
@@ -260,21 +263,30 @@ Public Class PersistentLookupsTests
         End If
         Dim message As String = Nothing
 
-        Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data, faultId, message, lookups))
+        Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data,
+                                                              faultId,
+                                                              message,
+                                                              lookups))
         Assert.Equal(expected:=$"Notification date/time: {expectedTime}{vbCrLf}{vbCrLf}" &
                               $"Enter a description for error {faultId}:",
                      actual:=Assert.Single(collection:=prompts))
-        Assert.Equal(expected:="Saved message", actual:=message)
+        Assert.Equal(expected:="Saved message",
+                     actual:=message)
 
         data(key:="dateTime") = "another time"
-        Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data, faultId, message, lookups))
-        Assert.Equal(expected:="Saved message", actual:=message)
+        Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data,
+                                                              faultId,
+                                                              message,
+                                                              lookups))
+        Assert.Equal(expected:="Saved message",
+                     actual:=message)
         Assert.Single(collection:=prompts)
         Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data,
                                                               faultId,
                                                               message,
                                                               lookups:=Me.CreateLookups()))
-        Assert.Equal(expected:="Saved message", actual:=message)
+        Assert.Equal(expected:="Saved message",
+                     actual:=message)
     End Sub
 
     <Fact>

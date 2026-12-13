@@ -171,7 +171,7 @@ Public Module BitmapCache
                 Return CType(value.Clone(), Bitmap)
             Catch
                 ' Fallback: attempt ToDrawableBitmap if clone fails for any reason
-                Return ToDrawableBitmap(src:=value)
+                Return value.ToDrawableBitmap()
             End Try
         Else
             Return Nothing
@@ -434,6 +434,7 @@ Public Module BitmapCache
     ''' Return a new drawable 32bpp ARGB bitmap based on the provided source.
     ''' The returned bitmap is always a new instance and the source is not disposed.
     ''' </summary>
+    <Extension>
     Friend Function ToDrawableBitmap(src As Bitmap) As Bitmap
         If src Is Nothing Then
             Return Nothing
@@ -472,7 +473,7 @@ Public Module BitmapCache
     Public Sub CleanUp()
         ' Allow charting/plotting helpers to dispose their module-level caches first.
         Try
-            PlotMarkers.CleanUpMarkers()
+            CleanUpMarkers()
         Catch
         End Try
 
@@ -551,7 +552,7 @@ Public Module BitmapCache
                             Dim bmpLoaded As Bitmap = LoadBitmapFromBytes(buffer)
                             If bmpLoaded IsNot Nothing Then
                                 ' Normalize to drawable 32bpp and trim transparent borders before caching.
-                                Dim drawable As Bitmap = ToDrawableBitmap(src:=bmpLoaded)
+                                Dim drawable As Bitmap = bmpLoaded.ToDrawableBitmap()
                                 Try
                                     If drawable IsNot bmpLoaded Then
                                         Try
@@ -585,7 +586,7 @@ Public Module BitmapCache
                                 Dim buffer As Byte() = File.ReadAllBytes(path:=pair.Value)
                                 Dim bmpLoaded As Bitmap = LoadBitmapFromBytes(buffer)
                                 If bmpLoaded IsNot Nothing Then
-                                    Dim drawable As Bitmap = ToDrawableBitmap(src:=bmpLoaded)
+                                    Dim drawable As Bitmap = bmpLoaded.ToDrawableBitmap()
                                     Try
                                         If drawable IsNot bmpLoaded Then
                                             Try
@@ -624,7 +625,7 @@ Public Module BitmapCache
                         Dim buffer As Byte() = File.ReadAllBytes(path:=fallbackPath)
                         Dim bmpLoaded As Bitmap = LoadBitmapFromBytes(buffer)
                         If bmpLoaded IsNot Nothing Then
-                            Dim drawable As Bitmap = ToDrawableBitmap(src:=bmpLoaded)
+                            Dim drawable As Bitmap = bmpLoaded.ToDrawableBitmap()
                             Try
                                 If drawable IsNot bmpLoaded Then
                                     Try

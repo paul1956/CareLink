@@ -36,6 +36,44 @@ Public Class ParserSectionTests
     End Sub
 
     <Fact>
+    Public Sub FlexBasalParsesScheduleFollowingItsHeading()
+        Dim lines As New List(Of String) From {
+            "Normal (active) (U/h)  24h total 22.4 U",
+            "12:00 AM - 8:00 AM  0.8",
+            "8:00 AM - 12:00 AM  1.0"}
+        Dim patterns As Dictionary(Of String, NamedBasalRecord) = ParseNamedBasals(lines)
+        patterns.Should().ContainKey(expected:="Normal")
+        Dim normal As NamedBasalRecord = patterns(key:="Normal")
+        normal.Active.Should().BeTrue()
+        normal.IsValid.Should().BeTrue()
+        normal.BasalRates.Should().HaveCount(expected:=2)
+        normal.BasalRates(index:=0).UnitsPerHr.Should().BeApproximately(expectedValue:=0.8F, precision:=0.001F)
+        normal.BasalRates(index:=1).Time.Should().Be(expected:=New TimeOnly(hour:=8, minute:=0))
+        normal.BasalRates(index:=1).UnitsPerHr.Should().BeApproximately(expectedValue:=1.0F, precision:=0.001F)
+        normal.Total24Hour.Should().Be(expected:="22.4")
+    End Sub
+
+    <Theory>
+    <InlineData("12:00 AM - 8:00 AM 0.8", "")>
+    <InlineData("12:00 AM - 8:00 AM 0.8", "9:00 AM - 12:00 AM 1.0")>
+    Public Sub FlexBasalRejectsIncompleteSplitSchedules(first As String, second As String)
+        Dim lines As New List(Of String) From {"Normal (active) (U/h)  24h total 22.4 U", first}
+        If second.Length > 0 Then lines.Add(item:=second)
+        Dim parse As Action = Sub() ParseNamedBasals(lines)
+        parse.Should().Throw(Of InvalidDataException)()
+    End Sub
+
+    <Fact>
+    Public Sub FlexBasalRejectsUnrecognizedSplitScheduleRows()
+        Dim lines As New List(Of String) From {
+            "Normal (active) (U/h)  24h total 19.2 U",
+            "12:00 AM - 12:00 AM  0.8",
+            "unrecognized continuation"}
+        Dim parse As Action = Sub() ParseNamedBasals(lines)
+        parse.Should().Throw(Of InvalidDataException)()
+    End Sub
+
+    <Fact>
     Public Sub FlexBasalRetainsUnavailableNamedPattern()
         Dim lines As New List(Of String) From {
             "Day (active) (U/Hr) 12:00 AM - 12:00 AM 0.8  Travel-plan (U/Hr) --"}
@@ -206,6 +244,33 @@ Public Class ParserSectionTests
                      actual:=record.Bolus.BloodGlucoseTarget(index:=0).Low)
         Assert.Equal(expected:=110.0F,
                      actual:=record.Bolus.BloodGlucoseTarget(index:=0).High)
+    End Sub
+
+    <Fact>
+    Public Sub ParseHighAlertsSkipsInterleavedUnrelatedRow()
+        Dim allLines As New List(Of String) From {"Glucose settings - lows  Day  Night"}
+        For index As Integer = 1 To 11
+            allLines.Add(item:="Field  --  --")
+        Next
+#Disable Warning CA1861 ' Avoid constant arrays as arguments
+        allLines.AddRange(collection:={"Glucose settings - highs  Day  Night",
+                                    "Start at  12:00 AM  8:00 PM",
+                                    "High limit  180  200",
+                                    "Other section  Off",
+                                    "Rise alert  On  Off",
+                                    "Alert on high  Off  On",
+                                    "Alert before high  On  Off",
+                                    "Max volume at night  N/A  On",
+                                    "Snooze duration  30  60"})
+#Enable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim record As New PdfSettingsRecord()
+        Dim parser As New PdfSectionParser(allLines, record)
+        parser.ParseAlertsAndUtilities()
+        record.HighAlerts.HighAlert.Should().HaveCount(expected:=2)
+        record.HighAlerts.HighAlert(index:=0).RiseAlert.Should().Be(expected:="On")
+        record.HighAlerts.HighAlert(index:=0).AlertOnHigh.Should().Be(expected:="Off")
+        record.HighAlerts.HighAlert(index:=0).AlertBeforeHigh.Should().Be(expected:="On")
+        record.HighAlerts.HighAlert(index:=1).SnoozeTime.Should().Be(expected:="60")
     End Sub
 
     <Fact>

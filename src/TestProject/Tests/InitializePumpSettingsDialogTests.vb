@@ -40,7 +40,7 @@ Public Class InitializePumpSettingsDialogTests
     Public Sub DisabledButtons_DoNotChangeSchedule()
         Dim action As Action =
             Sub()
-                Dim originalUser As CurrentUserRecord = SystemVariables.CurrentUser
+                Dim originalUser As CurrentUserRecord = CurrentUser
                 Try
                     Dim user As New CurrentUserRecord(userName:="Test", useAdvancedAitDecay:=CheckState.Unchecked)
                     user.CarbRatios.Add(item:=New CarbRatioRecord With {
@@ -49,7 +49,7 @@ Public Class InitializePumpSettingsDialogTests
                     user.CarbRatios.Add(item:=New CarbRatioRecord With {
                                            .StartTime = New TimeOnly(hour:=7, minute:=30),
                                            .EndTime = Eleven59, .CarbRatio = 8.0F})
-                    SystemVariables.CurrentUser = user
+                    CurrentUser = user
                     Using dialog As New InitializePumpSettingsDialog(CurrentUserRecord:=user, newUser:=False)
                         dialog.Show()
                         Dim grid As DataGridView = dialog.InitializeDataGridView
@@ -104,7 +104,7 @@ Public Class InitializePumpSettingsDialogTests
                                      actual:=grid.RowCount)
                     End Using
                 Finally
-                    SystemVariables.CurrentUser = originalUser
+                    CurrentUser = originalUser
                 End Try
             End Sub
 
@@ -118,7 +118,7 @@ Public Class InitializePumpSettingsDialogTests
     Public Sub Load_FormatsSavedScheduleWithoutDataErrors(endHour As Integer, endMinute As Integer)
         Dim action As Action =
             Sub()
-                Dim originalUser As CurrentUserRecord = SystemVariables.CurrentUser
+                Dim originalUser As CurrentUserRecord = CurrentUser
                 Try
                     Dim user As New CurrentUserRecord(userName:="Test", useAdvancedAitDecay:=CheckState.Unchecked)
                     If endHour <> 0 OrElse endMinute <> 0 Then
@@ -128,7 +128,7 @@ Public Class InitializePumpSettingsDialogTests
                             .EndTime = New TimeOnly(hour:=endHour, minute:=endMinute),
                             .CarbRatio = 12.5F})
                     End If
-                    SystemVariables.CurrentUser = user
+                    CurrentUser = user
                     Using dialog As New InitializePumpSettingsDialog(CurrentUserRecord:=user, newUser:=False)
                         Dim grid As DataGridView = dialog.InitializeDataGridView
                         AddHandler grid.DataError, Sub(sender As Object, e As DataGridViewDataErrorEventArgs)
@@ -165,7 +165,7 @@ Public Class InitializePumpSettingsDialogTests
                         Assert.False(condition:=String.IsNullOrEmpty(value:=CStr(ratioCell.FormattedValue)))
                     End Using
                 Finally
-                    SystemVariables.CurrentUser = originalUser
+                    CurrentUser = originalUser
                 End Try
             End Sub
 
@@ -214,10 +214,10 @@ Public Class InitializePumpSettingsDialogTests
     <Fact>
     Public Sub SaveRow_AddsNextPeriodAndCompletesAtEndOfDay()
         RunOnSta(Sub()
-                     Dim originalUser As CurrentUserRecord = SystemVariables.CurrentUser
+                     Dim originalUser As CurrentUserRecord = CurrentUser
                      Try
                          Dim user As New CurrentUserRecord(userName:="Test", useAdvancedAitDecay:=CheckState.Unchecked)
-                         SystemVariables.CurrentUser = user
+                         CurrentUser = user
                          Using dialog As New InitializePumpSettingsDialog(CurrentUserRecord:=user, newUser:=False)
                              Dim grid As DataGridView = dialog.InitializeDataGridView
                              AddHandler grid.DataError, Sub(sender As Object, e As DataGridViewDataErrorEventArgs)
@@ -259,7 +259,7 @@ Public Class InitializePumpSettingsDialogTests
                              Assert.False(condition:=grid.Enabled)
                          End Using
                      Finally
-                         SystemVariables.CurrentUser = originalUser
+                         CurrentUser = originalUser
                      End Try
                  End Sub)
     End Sub
