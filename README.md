@@ -111,7 +111,7 @@ Both formats require at least one active basal pattern with valid rates for the 
 New in 6.2.1.0
 - Fix crash when Sensor Messages are missing
 - Support more Settings PDF layouts and improve parsing of some existing layouts.
-
+- Update application image
 
 New in 6.2.0.1
 - Improve user prompt for new error messages to include time
