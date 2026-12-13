@@ -163,7 +163,7 @@ Friend Module UpdateSensorHelpers
         sensorProductModel = PatientData.CgmInfo.SensorProductModel?.Trim
         If haveCGM Then
             If sensorProductModel Is Nothing Then
-                If PatientData.CgmInfo.SensorType = "DISPOSIBLE" Then
+                If PatientData.CgmInfo.SensorType = "DISPOSABLE" Then
                     f.UpdateSensorLifeSimplera()
                 Else
                     ' Instinct

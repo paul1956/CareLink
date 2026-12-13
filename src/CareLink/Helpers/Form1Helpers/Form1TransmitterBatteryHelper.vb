@@ -13,7 +13,7 @@ Friend Module Form1TransmitterBatteryHelper
                 Form1.TransmitterBatteryPercentLabel.Text = $"{PatientData.GstBatteryLevel}%"
             Else
                 Select Case $"{PatientData.CgmInfo?.SensorType}".TrimEnd
-                    Case "MMT-5120", "DISPOSIBLE"
+                    Case "MMT-5120", "DISPOSABLE"
                         Const imageId As ImageEnum = ImageEnum.PumpConnectivityToSimpleraOK
                         Form1.TransmitterBatteryPictureBox.UpdatePictureBox(imageId)
                         Form1.TransmitterBatteryPercentLabel.Text =
@@ -26,7 +26,7 @@ Friend Module Form1TransmitterBatteryHelper
                             $"Instinct{vbCrLf}Connected"
 
                     Case Else
-                        ' default for Disposible sensor
+                        ' default for Disposable sensor
                         Const imageId As ImageEnum = ImageEnum.PumpConnectivityToSimpleraOK
                         Form1.TransmitterBatteryPictureBox.UpdatePictureBox(imageId)
                         Form1.TransmitterBatteryPercentLabel.Text =
