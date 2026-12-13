@@ -105,9 +105,14 @@ Legacy reports retain all eight fixed basal names; Flex reports retain the names
 Both formats require at least one active basal pattern with valid rates for the report to be valid.
 
 ## Updated
-12/12/2026
+12/13/2026
 
 ## What's New
+New in 6.2.1.1
+- Fix IsFlex (now IsFlexFit) which was always returning false for FlexFit pumps. 
+- This caused the FlexFit pump to be treated as a Legacy pump and prevented the Flex PDF
+report from being parsed correctly.
+
 New in 6.2.1.0
 - Fix crash when Sensor Messages are missing
 - Support more Settings PDF layouts and improve parsing of some existing layouts.
