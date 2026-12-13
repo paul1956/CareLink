@@ -185,7 +185,9 @@ Public Class SG
                     buttonStyle:=MsgBoxStyle.OkOnly Or MsgBoxStyle.Exclamation,
                     title:=GetTitleFromStack(stackFrame))
             End If
-            Return value.ToTitle
+            Return If(value Is Nothing,
+                      "Unknown",
+                      value.ToTitle)
         End If
 
     End Function
