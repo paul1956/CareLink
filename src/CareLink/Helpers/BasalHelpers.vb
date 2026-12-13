@@ -11,7 +11,7 @@ Public Module BasalHelpers
     ''' </summary>
     ''' <returns>The minimum basal rate.</returns>
     Public Function GetMinBasal() As Single
-        Return If(IsFlex(),
+        Return If(IsFlexFit(),
                   0.05F,
                   0.025F)
     End Function
@@ -75,7 +75,7 @@ Public Module BasalHelpers
     <Extension>
     Public Function RoundToStep(value As Double, Optional flex As Boolean? = Nothing) As Single
         ' Handle NaN or Infinity
-        If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then
+        If Double.IsNaN(d:=value) OrElse Double.IsInfinity(d:=value) Then
             Return Double.NaN
         End If
         ' Determine step size using a conditional expression
@@ -83,7 +83,7 @@ Public Module BasalHelpers
         Dim stepSize As Double
 
         If Not flex.HasValue Then
-            flex = IsFlex()
+            flex = IsFlexFit()
         End If
 
         stepSize = If(flex.Value,

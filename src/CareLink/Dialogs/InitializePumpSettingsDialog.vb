@@ -371,7 +371,7 @@ Public Class InitializePumpSettingsDialog
         If Is700Series() Then
             Me.UseAITAdvancedDecayCheckBox.CheckState = Me.CurrentUser.UseAdvancedAitDecay
             Me.UseAITAdvancedDecayCheckBox.Enabled = True
-        ElseIf IsFlex() Then
+        ElseIf IsFlexFit() Then
             Me.UseAITAdvancedDecayCheckBox.CheckState = CheckState.Unchecked
             Me.UseAITAdvancedDecayCheckBox.Enabled = False
         Else

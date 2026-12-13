@@ -212,10 +212,10 @@ Public Class MathExtensionsTests
         d.RoundToStep(flex:=False).Should().BeApproximately(expectedValue, precision:=0.0001F)
 
         Dim nanS As Single = Single.NaN
-        Assert.True(condition:=Single.IsNaN(nanS.RoundToStep(flex:=False)))
+        Assert.True(condition:=Single.IsNaN(f:=nanS.RoundToStep(flex:=False)))
 
         Dim nanD As Double = Double.NaN
-        Assert.True(condition:=Double.IsNaN(nanD.RoundToStep(flex:=False)))
+        Assert.True(condition:=Double.IsNaN(d:=nanD.RoundToStep(flex:=False)))
     End Sub
 
     <Fact>

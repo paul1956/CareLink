@@ -1187,7 +1187,6 @@ Friend Class Client2
         End Try
 
         Try
-            IsFlex = Nothing
             PatientDataElement = data.Values(index:=1)
             DeserializePatientElement()
             WriteTokenFile(token:=PatientDataElement, path:=GetLastDownloadFileWithPath())

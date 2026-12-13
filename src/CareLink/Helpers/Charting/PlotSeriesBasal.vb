@@ -84,9 +84,10 @@ Friend Module PlotSeriesBasal
 
         Dim xValue As OADate
         Dim yValue As Double
-        Dim lineColor As Color = If(amount.IsMinBasal(),
-                                    GetGraphLineColor(key:="Min Basal"),
-                                    GetGraphLineColor(key:=legendText))
+        Dim lineColor As Color =
+            If(amount.IsMinBasal(),
+               GetGraphLineColor(key:="Min Basal"),
+               GetGraphLineColor(key:=legendText))
 
         xValue = markerOADateTime + TwoMinutes30SecondsOADate
         If DrawFromBottom Then

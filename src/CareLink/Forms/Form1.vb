@@ -412,10 +412,10 @@ Public Class Form1
     ''' </summary>
     ''' <param name="sender">The source of the event, a <see cref="Chart"/> control.</param>
     ''' <param name="e">A <see cref="MouseEventArgs"/> that contains the event data.</param>
-    Private Sub Chart_MouseMove(sender As Object, e As MouseEventArgs) Handles _
-                    ActiveInsulinChart.MouseMove,
-                    SummaryChart.MouseMove,
-                    TreatmentMarkersChart.MouseMove
+    Private Sub Chart_MouseMove(sender As Object, e As MouseEventArgs) _
+        Handles ActiveInsulinChart.MouseMove,
+                SummaryChart.MouseMove,
+                TreatmentMarkersChart.MouseMove
 
         If Not ProgramInitialized Then
             Exit Sub
@@ -2986,16 +2986,18 @@ Public Class Form1
         Dim width As Integer = CInt(Math.Ceiling(a:=9.0 * scale))
         Dim height As Integer = CInt(Math.Ceiling(a:=7.0 * scale))
         Dim margin As Integer = CInt(Math.Ceiling(a:=5.0 * scale))
-        Dim x As Integer = If(dgv.RightToLeft = RightToLeft.Yes,
-                              e.CellBounds.Left + e.CellStyle.Padding.Left + margin,
-                              e.CellBounds.Right - e.CellStyle.Padding.Right - margin - width)
+        Dim x As Integer =
+            If(dgv.RightToLeft = RightToLeft.Yes,
+               e.CellBounds.Left + e.CellStyle.Padding.Left + margin,
+               e.CellBounds.Right - e.CellStyle.Padding.Right - margin - width)
         Dim y As Integer = e.CellBounds.Top + ((e.CellBounds.Height - height) \ 2)
-        Dim points As Point() = If(direction = SortOrder.Ascending,
-                                   {New Point(x, y:=y + height - 1),
-                                    New Point(x:=x + width - 1, y:=y + height - 1),
-                                    New Point(x:=x + (width \ 2), y)},
-                                   {New Point(x, y), New Point(x:=x + width - 1, y),
-                                    New Point(x:=x + (width \ 2), y:=y + height - 1)})
+        Dim points As Point() =
+                If(direction = SortOrder.Ascending,
+                   {New Point(x, y:=y + height - 1),
+                    New Point(x:=x + width - 1, y:=y + height - 1),
+                    New Point(x:=x + (width \ 2), y)},
+                   {New Point(x, y), New Point(x:=x + width - 1, y),
+                    New Point(x:=x + (width \ 2), y:=y + height - 1)})
         Dim gState As Drawing2D.GraphicsState = e.Graphics.Save()
         Try
             e.Graphics.SetClip(rect:=e.ClipBounds, combineMode:=Drawing2D.CombineMode.Intersect)
@@ -3976,7 +3978,6 @@ Public Class Form1
                                     Throw New ApplicationException(message)
                                 End Try
                                 s_circularOADateBuffer.Clear()
-                                IsFlex = Nothing
                                 PatientDataElement = pde
                                 DeserializePatientElement()
                                 _livePollingEnabled = False
@@ -5120,9 +5121,10 @@ Public Class Form1
 
         Try
             ' Retrieve recent data asynchronously
-            lastErrorMessage = If(Client IsNot Nothing,
-                                  Await Client.GetRecentDataAsync(retryTransientErrors:=False),
-                                  String.Empty)
+            lastErrorMessage =
+                If(Client IsNot Nothing,
+                   Await Client.GetRecentDataAsync(retryTransientErrors:=False),
+                   String.Empty)
 
             If IsPatientDataEmpty() Then
                 If Client Is Nothing OrElse Not String.IsNullOrWhiteSpace(value:=lastErrorMessage) Then
@@ -5706,11 +5708,13 @@ Public Class Form1
                               _formScale.Height)
 
         If sp.FixedPanel = FixedPanel.Panel1 Then
-            sp.SplitterDistance = CInt(Math.Truncate(Math.Round(sp.SplitterDistance * sc)))
+            sp.SplitterDistance =
+                CInt(Math.Truncate(d:=Math.Round(a:=sp.SplitterDistance * sc)))
         ElseIf sp.FixedPanel = FixedPanel.Panel2 Then
-            Dim cs As Integer = If(sp.Orientation = Orientation.Vertical,
-                                   sp.Panel2.ClientSize.Width,
-                                   sp.Panel2.ClientSize.Height)
+            Dim cs As Integer =
+                If(sp.Orientation = Orientation.Vertical,
+                   sp.Panel2.ClientSize.Width,
+                   sp.Panel2.ClientSize.Height)
 
             sp.SplitterDistance -= CInt(Math.Truncate(cs * sc)) - cs
         End If
@@ -5727,10 +5731,10 @@ Public Class Form1
             If TypeOf child Is SplitContainer Then
                 Dim sp As SplitContainer = CType(child, SplitContainer)
                 Me.Fix(sp)
-                Me.Fix(sp.Panel1)
-                Me.Fix(sp.Panel2)
+                Me.Fix(c:=sp.Panel1)
+                Me.Fix(c:=sp.Panel2)
             Else
-                Me.Fix(child)
+                Me.Fix(c:=child)
             End If
         Next child
     End Sub
@@ -5802,7 +5806,9 @@ Public Class Form1
     ''' </returns>
     Private Shared Function ShouldUseAdvancedAitDecay() As Boolean
         ' Advanced AIT decay is not supported for Flex configurations
-        If IsFlex() Then Return False
+        If IsFlexFit() Then
+            Return False
+        End If
 
         ' Otherwise, follow the current user's setting
         Return CurrentUser.UseAdvancedAitDecay = CheckState.Checked
@@ -5876,7 +5882,7 @@ Public Class Form1
             Dim activeInsulinStr As String
             If s_activeInsulin IsNot Nothing AndAlso s_activeInsulin.Amount >= 0 Then
                 activeInsulinStr = $"Active Insulin {$"{s_activeInsulin.Amount.FormatWithTrailingZero}"} U"
-            ElseIf IsFlex() AndAlso _latestActiveInsulin >= 0 Then
+            ElseIf IsFlexFit() AndAlso _latestActiveInsulin >= 0 Then
                 activeInsulinStr = $"Active Insulin Est. {_latestActiveInsulin.FormatWithTrailingZero} U"
             Else
                 activeInsulinStr = $"Active Insulin --- U"
@@ -6424,12 +6430,15 @@ Public Class Form1
                     For Each e As IndexClass(Of BasalRateRecord) In activeBasalRecords.WithIndex
                         Dim basalRate As BasalRateRecord = e.Value
                         startTime = basalRate.Time
-                        endTime = If(e.IsLast,
-                                     New TimeOnly(hour:=23, minute:=59, second:=59, millisecond:=999),
-                                     activeBasalRecords(index:=e.Index + 1).Time)
+                        endTime =
+                            If(e.IsLast,
+                               New TimeOnly(hour:=23, minute:=59, second:=59, millisecond:=999),
+                               activeBasalRecords(index:=e.Index + 1).Time)
 
                         Dim theTS As TimeSpan = endTime - startTime
-                        Dim periodInHours As Double = theTS.Hours + (theTS.Minutes / 60) + (theTS.Seconds / 3600)
+                        Dim periodInHours As Double =
+                            theTS.Hours + (theTS.Minutes / 60) + (theTS.Seconds / 3600)
+
                         s_totalBasal += CSng(periodInHours * basalRate.UnitsPerHr)
                     Next
                     s_totalDailyDose += s_totalBasal
@@ -6542,7 +6551,7 @@ Public Class Form1
     Private Sub UpdatePumpBattery()
         If Not PatientData.ConduitInRange Then
             Dim id As ImageEnum =
-                If(IsFlex(),
+                If(IsFlexFit(),
                    ImageEnum.PumpBatteryFlexUnknown,
                    ImageEnum.PumpConnectivityToPhoneNotOK)
 
@@ -6553,7 +6562,7 @@ Public Class Form1
             Exit Sub
         End If
 
-        If IsFlex() Then
+        If IsFlexFit() Then
             ' Ensure cached composed image is updated for flex battery state
             Me.SchedulePumpBatteryRefresh(pictureBox:=Me.PumpBatteryPictureBox)
         Else
@@ -6677,7 +6686,7 @@ Public Class Form1
 
         ' Calculate Time in AutoMode
 
-        If AutoModeStatusMarkers.Count = 0 AndAlso Not IsFlex() Then
+        If AutoModeStatusMarkers.Count = 0 AndAlso Not IsFlexFit() Then
             Me.SmartGuardLabel.Text = "SmartGuard 0%"
         ElseIf AutoModeStatusMarkers.Count = 1 Then
             Me.SmartGuardLabel.Text = "SmartGuard 100%"
@@ -6709,7 +6718,7 @@ Public Class Form1
                     End If
                 Next
                 Me.SmartGuardLabel.Text =
-                    If(timeInAutoMode >= OneDaySpan OrElse (AutoModeStatusMarkers.Count = 0 AndAlso IsFlex()),
+                    If(timeInAutoMode >= OneDaySpan OrElse (AutoModeStatusMarkers.Count = 0 AndAlso IsFlexFit()),
                        "SmartGuard 100%",
                        $"SmartGuard {CInt(timeInAutoMode / OneDaySpan * 100)}%")
             Catch ex As Exception
@@ -6803,7 +6812,7 @@ Public Class Form1
         s_lastMedicalDeviceDataUpdateServerEpoch = PatientData.LastMedicalDeviceDataUpdateServerTime
         CheckForUpdatesAsync(reportSuccessfulResult:=False)
         SyncLock _updatingLock
-            IsFlex = Nothing
+            IsFlexFitReset()
             _updating = True ' prevent paint
             Me.MenuStartHere.Enabled = False
             If fromFile Then

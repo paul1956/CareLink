@@ -45,6 +45,7 @@ Friend Module LoginHelpers
                 Stop
             End Try
             PatientData = pd
+            IsFlexFitReset()
         Catch ex As Exception
             MessageBox.Show(text:=$"Error deserializing patient data: {ex.Message}",
                             caption:="Deserialization Error",
@@ -117,7 +118,7 @@ Friend Module LoginHelpers
         Dim serverTimerEnabled As Boolean = SetServerUpdateTimer(Start:=False)
         owner._livePolling.Reset()
         AutoBasalDeliveryMarkers.Clear()
-        IsFlex = Nothing
+        IsFlexFitReset()
         ProgramInitialized = False
         Dim fromFile As Boolean
         Select Case fileToLoad
@@ -530,7 +531,7 @@ Friend Module LoginHelpers
         Select Case True
             Case Is700Series()
                 useAdvancedAitDecay = CheckState.Indeterminate
-            Case IsFlex()
+            Case IsFlexFit()
                 useAdvancedAitDecay = CheckState.Unchecked
             Case Else
                 useAdvancedAitDecay = CheckState.Checked
@@ -541,7 +542,7 @@ Friend Module LoginHelpers
         Try
             Dim newUser As Boolean = CurrentUser Is Nothing
             If newUser Then
-                If IsFlex() Then
+                If IsFlexFit() Then
                     If CurrentUser Is Nothing Then
                         CurrentUser = New CurrentUserRecord(userName:=GetUserName(),
                                                             useAdvancedAitDecay:=CheckState.Checked)

@@ -7,7 +7,7 @@ Public Class CurrentUserRecord
 
     Public Sub New(userName As String, useAdvancedAitDecay As CheckState)
         Me.UserName = userName
-        If IsFlex() Then
+        If IsFlexFit() Then
             Me.UseAdvancedAitDecay = CheckState.Unchecked
             Form1.UseAdvanceAITDecayCheckBox.Enabled = False
         Else
