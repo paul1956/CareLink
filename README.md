@@ -108,7 +108,8 @@ Both formats require at least one active basal pattern with valid rates for the 
 12/12/2026
 
 ## What's New
-New in 6.2.0.2
+New in 6.2.1.0
+- Fix crash when Sensor Messages are missing
 - Support more Settings PDF layouts and improve parsing of some existing layouts.
 
 
