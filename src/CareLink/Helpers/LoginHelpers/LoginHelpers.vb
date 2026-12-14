@@ -138,6 +138,7 @@ Friend Module LoginHelpers
                 fromFile = True
                 owner.TabControlPage1.Visible = True
                 owner.TabControlPage2.Visible = True
+
             Case FileToLoadOptions.Login, FileToLoadOptions.NewUser
                 owner.Text = SavedTitle
                 Dim retryCount As Integer = 2
@@ -210,7 +211,10 @@ Friend Module LoginHelpers
                 fromFile = False
                 owner.TabControlPage1.Visible = True
                 owner.TabControlPage2.Visible = True
-            Case FileToLoadOptions.LastSaved, FileToLoadOptions.Snapshot
+
+            Case FileToLoadOptions.LastSaved,
+                 FileToLoadOptions.Snapshot
+
                 Dim lastDownloadFileWithPath As String = String.Empty
                 Dim fixedPart As String = String.Empty
 
@@ -219,6 +223,7 @@ Friend Module LoginHelpers
                         owner.Text = $"{SavedTitle} Using Last Saved Data"
                         fixedPart = BaseDownloadName
                         lastDownloadFileWithPath = GetLastDownloadFileWithPath()
+
                     Case FileToLoadOptions.Snapshot
                         fixedPart = "CareLink"
                         owner.Text = $"{SavedTitle} Using Snapshot Data"
@@ -264,7 +269,7 @@ Friend Module LoginHelpers
                                 Return False
                             End If
                         End Using
-                    Case FileToLoadOptions.Snapshot
+
                 End Select
                 owner.TabControlPage1.Visible = True
                 owner.TabControlPage2.Visible = True

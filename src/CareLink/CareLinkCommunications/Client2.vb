@@ -1090,7 +1090,7 @@ Friend Class Client2
 
             If data Is Nothing OrElse data.Count = DataKeyCount.NoData OrElse
                (data.Count = DataKeyCount.RecentData AndAlso
-                CType(data("patientData"), JsonElement).ValueKind = JsonValueKind.Array) Then
+                CType(data(key:="patientData"), JsonElement).ValueKind = JsonValueKind.Array) Then
 
                 PatientData = Nothing
                 Const messageDetails As String = "No nameValueCollection received from server"
