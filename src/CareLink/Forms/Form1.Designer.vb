@@ -1527,7 +1527,7 @@ Partial Class Form1
         ' SensorDaysLeftLabel
         ' 
         SensorDaysLeftLabel.BackColor = Color.Transparent
-        SensorDaysLeftLabel.Font = New Font("Segoe UI", 21.75F, FontStyle.Bold)
+        SensorDaysLeftLabel.Font = New Font("Segoe UI", 19.5F, FontStyle.Bold)
         SensorDaysLeftLabel.ForeColor = Color.Black
         SensorDaysLeftLabel.Location = New Point(0, 16)
         SensorDaysLeftLabel.Name = "SensorDaysLeftLabel"

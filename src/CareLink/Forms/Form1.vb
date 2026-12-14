@@ -3757,6 +3757,8 @@ Public Class Form1
         Me.SensorMessageLabel.CenterLabelOnParent
         Me.SensorDaysLeftLabel.BackColor = Color.Transparent
         Me.SensorDaysLeftLabel.Parent = Me.SensorTimeLeftPictureBox
+        Me.SensorDaysLeftLabel.ForeColor = Color.Black
+        Me.PositionSensorDaysLabel()
         Me.SensorTimeLeftPictureBox.CenterXOnParent()
 
         Me.InfusionSetInitialize()
@@ -4819,6 +4821,23 @@ Public Class Form1
 #End Region ' Settings Events
 
 #Region "Summary Events"
+
+    Private Sub PositionSensorDaysLabel()
+        Dim size As Size = Me.SensorTimeLeftPictureBox.ClientSize
+        Me.SensorDaysLeftLabel.SetBounds(x:=CInt(size.Width * 0.06),
+                                        y:=CInt(size.Height * 0.27),
+                                        width:=CInt(size.Width * 0.7),
+                                        height:=CInt(size.Height * 0.5))
+    End Sub
+
+    Private Sub SensorTimeLeftPictureBox_Resize(sender As Object, e As EventArgs) _
+        Handles SensorTimeLeftPictureBox.Resize
+
+        If Me.SensorDaysLeftLabel IsNot Nothing AndAlso
+           Me.SensorDaysLeftLabel.Parent Is Me.SensorTimeLeftPictureBox Then
+            Me.PositionSensorDaysLabel()
+        End If
+    End Sub
 
     ''' <summary>
     '''  Handles the <see cref="MouseHover"/> event for the CalibrationDueImage control.
