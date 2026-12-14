@@ -76,7 +76,7 @@ Public Class ParserSmokeTests
             "Lost communication  On"
         }
 
-        Dim pageText As String = String.Join(separator:=Environment.NewLine, values:=lines)
+        Dim pageText As String = String.Join(separator:=vbCrLf, values:=lines)
 
         Dim record As New PdfSettingsRecord()
         Using patient As New TestPatientScope(modelNumber:="MMT-8162")

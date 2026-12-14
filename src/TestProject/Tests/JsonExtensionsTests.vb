@@ -107,7 +107,7 @@ Public Class JsonExtensionsTests
         Dim json As String = New Dictionary(Of String, Integer) From {{"a", 1}}.ToJson()
 
         json.Should().Contain(expected:="""a"": 1")
-        json.Should().Contain(expected:=Environment.NewLine)
+        json.Should().Contain(expected:=vbCrLf)
     End Sub
 
     <Fact>

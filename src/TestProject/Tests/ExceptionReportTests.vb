@@ -47,7 +47,7 @@ Public Class ExceptionReportTests
                     End Using
 
                     Const exceptionText As String = "Sample exception"
-                    Dim stackTraceText As String = $"First stack frame{Environment.NewLine}Second stack frame"
+                    Dim stackTraceText As String = $"First stack frame{vbCrLf}Second stack frame"
                     Dim expected As JsonNode = JsonNode.Parse(json:=sample)
                     expected(propertyName:="firstName") = JsonValue.Create(value:="First")
                     expected(propertyName:="lastName") = JsonValue.Create(value:="Last")
@@ -68,7 +68,7 @@ Public Class ExceptionReportTests
                                                                     reportNameWithPath:=path)
                         Assert.Equal(expected:=exceptionText,
                                      actual:=exceptionBox.Text)
-                        Assert.Equal(expected:=$"{stackTraceText}{Environment.NewLine}",
+                        Assert.Equal(expected:=$"{stackTraceText}{vbCrLf}",
                                      actual:=traceBox.Text)
                         Assert.Equal(expected:=expectedJson,
                                      actual:=actualJson)

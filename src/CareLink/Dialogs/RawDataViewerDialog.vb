@@ -466,7 +466,7 @@ Public Class RawDataViewerDialog
                                           Return r.CurrentLine
                                       End Function).ToList()
 
-            Dim separator As String = Environment.NewLine
+            Dim separator As String = vbCrLf
             _previousDifferences = AnnotateTimestamps(text:=String.Join(separator, values:=previousLines))
             _currentDifferences = AnnotateTimestamps(text:=String.Join(separator, values:=currentLines))
             _hasDifferences = previousLines.Count > 0

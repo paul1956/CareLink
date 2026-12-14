@@ -329,12 +329,14 @@ Friend Module LoginHelpers
 
         Dim answer As DialogResult = MessageBox.Show(
             owner,
-            text:=$"Open Microsoft Edge to download a Device Settings report from {host}?" &
-                  Environment.NewLine & "Choose No to continue without refreshing the report.",
+            text:=$"Open Microsoft Edge to download a Device Settings report from {host}?" & vbCrLf &
+                  "Choose No to continue without refreshing the report.",
             caption:="Refresh Device Settings Report",
             buttons:=MessageBoxButtons.YesNo,
             icon:=MessageBoxIcon.Question)
-        If answer <> DialogResult.Yes Then Return False
+        If answer <> DialogResult.Yes Then
+            Return False
+        End If
 
         Try
             Dim startInfo As New ProcessStartInfo(fileName:="msedge.exe") With {
@@ -353,8 +355,8 @@ Friend Module LoginHelpers
         End Try
 
         Dim text As String =
-            "In Edge, sign in to CareLink Personal and open Reports. Select only Device Settings, " &
-            "click Generate Reports, and download the PDF." & Environment.NewLine & Environment.NewLine &
+            "In Edge, sign in to CareLink Personal and open Reports. Select only Device Settings." & vbCrLf &
+            "Click Generate Reports, and download the PDF." & vbCrLf &
             "Return here and click OK when the download is complete, then select the downloaded PDF. " &
             "Click Cancel to continue without refreshing."
         answer = MessageBox.Show(owner,
@@ -362,7 +364,9 @@ Friend Module LoginHelpers
                                  caption:="Download Device Settings Report",
                                  buttons:=MessageBoxButtons.OKCancel,
                                  icon:=MessageBoxIcon.Information)
-        If answer <> DialogResult.OK Then Return False
+        If answer <> DialogResult.OK Then
+            Return False
+        End If
 
         Using fileDialog As New OpenFileDialog With {
             .AddToRecent = False,
@@ -373,7 +377,9 @@ Friend Module LoginHelpers
             .Multiselect = False,
             .RestoreDirectory = True,
             .Title = "Select the downloaded Device Settings report"}
-            If fileDialog.ShowDialog(owner) <> DialogResult.OK Then Return False
+            If fileDialog.ShowDialog(owner) <> DialogResult.OK Then
+                Return False
+            End If
             Try
                 Dim confirmReport As Func(Of PdfSettingsRecord, Boolean) =
                     Function(selectedReport As PdfSettingsRecord) As Boolean
@@ -390,7 +396,9 @@ Friend Module LoginHelpers
                     ImportDeviceSettingsReport(source:=fileDialog.FileName,
                                                destination:=GetUserPdfPath(),
                                                confirmReport)
-                If report Is Nothing Then Return False
+                If report Is Nothing Then
+                    Return False
+                End If
                 CurrentPdf = report
                 Return True
             Catch ex As InvalidDataException

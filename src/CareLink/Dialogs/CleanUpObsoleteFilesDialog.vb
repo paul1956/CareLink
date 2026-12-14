@@ -3,6 +3,7 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.IO
+Imports Microsoft.VisualBasic.FileIO
 
 Public Class CleanupStaleFilesDialog
 
@@ -86,8 +87,8 @@ Public Class CleanupStaleFilesDialog
                     Select Case msgBoxResult
                         Case MsgBoxResult.Yes
                             Dim file As String = Path.Join(GetProjectDataDirectory(), node.Text)
-                            Dim showUI As FileIO.UIOption = FileIO.UIOption.OnlyErrorDialogs
-                            Dim recycle As FileIO.RecycleOption = FileIO.RecycleOption.SendToRecycleBin
+                            Dim showUI As UIOption = UIOption.OnlyErrorDialogs
+                            Dim recycle As RecycleOption = RecycleOption.SendToRecycleBin
                             My.Computer.FileSystem.DeleteFile(file, showUI, recycle)
                         Case MsgBoxResult.Cancel
                             result = DialogResult.Cancel
