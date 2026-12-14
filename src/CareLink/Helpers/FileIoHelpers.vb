@@ -77,6 +77,73 @@ Public Module FileIoHelpers
     End Function
 
     ''' <summary>
+    '''  Generates a possibly unique file name for data export,
+    '''  based on the specified base name, culture, and extension.
+    ''' </summary>
+    ''' <param name="baseName">The first part of the file name.</param>
+    ''' <param name="cultureName">
+    '''  A valid culture name in the form of language-CountryCode.
+    ''' </param>
+    ''' <param name="extension">The extension for the file.</param>
+    ''' <param name="mustBeUnique">
+    '''  If <see langword="True"/>, ensures the file name is unique.
+    ''' </param>
+    ''' <returns>
+    '''  A <see cref="FileNameStruct"/> containing the full and short file name,
+    '''  or an empty struct on error.
+    ''' </returns>
+    ''' <example>
+    '''  GetUniqueDataFileName("MyFile", "en-US", "txt", mustBeUnique:=True)
+    ''' </example>
+    Friend Function GetUniqueDataFileName(baseName As String,
+                                          cultureName As String,
+                                          extension As String,
+                                          mustBeUnique As Boolean) As FileNameStruct
+        Dim message As String
+        If String.IsNullOrWhiteSpace(value:=baseName) Then
+            message = $"'{NameOf(baseName)}' cannot be null or whitespace."
+            Throw New ArgumentException(message, paramName:=NameOf(baseName))
+        End If
+
+        If String.IsNullOrWhiteSpace(value:=cultureName) Then
+            message = $"'{NameOf(cultureName)}' cannot be null or whitespace."
+            Throw New ArgumentException(message, paramName:=NameOf(cultureName))
+        End If
+
+        If String.IsNullOrWhiteSpace(value:=extension) Then
+            message = $"'{NameOf(extension)}' cannot be null or whitespace."
+            Throw New ArgumentException(message, paramName:=NameOf(extension))
+        End If
+
+        Try
+            Dim filenameWithoutExtension As String =
+                $"{baseName}({cultureName}){GetUserName()}"
+
+            Dim filenameWithExtension As String =
+                $"{filenameWithoutExtension}.{extension}"
+
+            Dim withPath As String =
+                Path.Join(GetProjectDataDirectory(), filenameWithExtension)
+
+            If mustBeUnique AndAlso File.Exists(path:=withPath) Then
+                'Get unique file name
+                Dim count As Long
+                Do
+                    count += 1
+                    Dim filename As String = $"{filenameWithoutExtension}{count}.{extension}"
+                    withPath = Path.Join(GetProjectDataDirectory(), filename)
+                    filenameWithExtension = Path.GetFileName(path:=withPath)
+                Loop While File.Exists(path:=withPath)
+            End If
+
+            Return New FileNameStruct(withPath, withoutPath:=filenameWithExtension)
+        Catch ex As Exception
+            Stop
+        End Try
+        Return New FileNameStruct
+    End Function
+
+    ''' <summary>
     '''  Gets the full path to the current user's settings PDF file.
     ''' </summary>
     ''' <returns>The full path to the user's settings PDF file.</returns>

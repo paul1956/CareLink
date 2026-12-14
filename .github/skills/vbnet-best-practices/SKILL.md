@@ -11,6 +11,7 @@ description: Language semantics, compatibility, correctness, and code review for
 - Preserve supported target frameworks, including .NET Framework 4.x, unless migration is explicitly requested. SDK-style project format alone does not imply a modern runtime.
 - Respect the project's root namespace, default imports, conditional compilation and platform targets. Do not duplicate the root namespace in source declarations unintentionally.
 - Use Visual Basic syntax and idioms rather than translating C# mechanically. Verify API availability for every target in a multi-targeted project.
+- Use named arguments when the argument expression differs from the parameter name. If the argument is a simple variable with the same name as the parameter, ignoring case, do not add or suggest a redundant name:= prefix. Name Boolean literals as required by the existing Boolean rule. Preserve valid VB argument ordering and syntax.
 
 ## Type safety and semantics
 

@@ -24,7 +24,7 @@ Public Class PdfBaselineTests
     <InlineData("TestDataV201.pdf")>
     <InlineData("TestDataV202.pdf")>
     Public Sub ProductionReaderMatchesRecordedSettings(fileName As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
         Dim baselinePath As String = Path.Combine(GetTestDataPath(),
                                                   "PdfBaselines",

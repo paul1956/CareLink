@@ -29,7 +29,7 @@ Public Class PdfPigTextExtractorTests
                                                   reportName As String,
                                                   family As String,
                                                   model As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
 
         Dim pigText As String =
@@ -100,7 +100,8 @@ Public Class PdfPigTextExtractorTests
 
     <Fact>
     Public Sub PageRangesAreInclusiveAndPreservePageOrder()
-        Dim path As String = IO.Path.Combine(IO.Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf")
+        Dim path As String =
+          IO.Path.Combine(IO.Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf")
         Try
             Using builder As New PdfDocumentBuilder()
                 Dim font As PdfDocumentBuilder.AddedFont =
@@ -146,7 +147,9 @@ Public Class PdfPigTextExtractorTests
                 End Sub
             Assert.Throws(Of ArgumentOutOfRangeException)(testCode)
         Finally
-            If File.Exists(path) Then File.Delete(path)
+            If File.Exists(path) Then
+                File.Delete(path)
+            End If
         End Try
     End Sub
 

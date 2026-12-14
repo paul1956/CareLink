@@ -2,24 +2,24 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
-Friend Module TextComparisonConstants
+Public Module TextComparisonConstants
 
     ''' <summary>
     '''  Centralized comparer for case-insensitive text lookups.
     ''' </summary>
-    Friend ReadOnly Property Comparer As StringComparer =
+    Public ReadOnly Property Comparer As StringComparer =
         StringComparer.OrdinalIgnoreCase
 
     ''' <summary>
     '''  Centralized string comparison type used across the repo.
     ''' </summary>
-    Friend ReadOnly Property ComparisonType As StringComparison =
+    Public ReadOnly Property ComparisonType As StringComparison =
         StringComparison.OrdinalIgnoreCase
 
     ''' <summary>
     '''  Centralized default string-split options used across the repo.
     ''' </summary>
-    Friend ReadOnly Property Options As StringSplitOptions =
+    Public ReadOnly Property Options As StringSplitOptions =
         StringSplitOptions.RemoveEmptyEntries
 
 End Module

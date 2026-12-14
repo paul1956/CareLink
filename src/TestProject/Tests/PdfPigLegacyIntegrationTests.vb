@@ -22,7 +22,7 @@ Public Class PdfPigLegacyIntegrationTests
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
     Public Sub PdfPigLegacyTablesPreserveParsedRecords(fileName As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
         Dim expectedTables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         Dim pigTables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(filePath)
@@ -80,7 +80,7 @@ Public Class PdfPigLegacyIntegrationTests
 
     <Fact>
     Public Sub StrictLegacyParsingRejectsInvalidTableHeaders()
-        Dim filePath As String = Path.Combine(GetTestDataPath(), "Test01.pdf")
+        Dim filePath As String = GetPdfFixturePath("Test01.pdf")
         RequirePdfFixture(filePath)
         Dim tables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(filePath)
         tables(key:="Bolus Wizard").Rows(index:=0).Columns(index:=0) = "Unexpected header"

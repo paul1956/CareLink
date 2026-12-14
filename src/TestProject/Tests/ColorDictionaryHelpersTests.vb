@@ -87,7 +87,7 @@ Public Class ColorDictionaryHelpersTests
     <Fact>
     Public Sub UpdateColorDictionary_And_GetColorDictionaryFromFile_WriteToFile_Workflow()
         ' Arrange - create a minimal CSV that changes one color
-        Directory.CreateDirectory(path:=Path.GetDirectoryName(_graphColorsPath))
+        Directory.CreateDirectory(path:=Path.GetDirectoryName(path:=_graphColorsPath))
         Using sw As New StreamWriter(path:=_graphColorsPath, append:=False)
             sw.WriteLine(value:="Key,ForegroundColor,BackgroundColor")
             sw.WriteLine(value:="Active Insulin,Black,White")

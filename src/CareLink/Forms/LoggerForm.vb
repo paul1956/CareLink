@@ -2,6 +2,8 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.IO
+
 Public Class LoggerForm
 
     Private Sub ClearToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles ClearToolStripMenuItem.Click
@@ -107,7 +109,7 @@ Public Class LoggerForm
                     contents = Me.txtLog.SelectedText
                 End If
 
-                IO.File.WriteAllText(path:=dlg.FileName, contents)
+                File.WriteAllText(path:=dlg.FileName, contents)
             End If
         End Using
     End Sub

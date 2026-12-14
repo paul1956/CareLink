@@ -127,7 +127,7 @@ Public Class ExceptionHandlerDialog
                 End If
                 .Text = $"Clicking OK will rerun the data file that caused the error{vbCrLf}"
                 Dim path As String =
-                IO.Path.GetFileName(path:=Me.ReportNameWithPath)
+                  IO.Path.GetFileName(path:=Me.ReportNameWithPath)
                 Dim fileLink As String =
                 $"{path}: file://{Me.ReportNameWithPath}"
                 .AppendTextNewFont(text:=fileLink,

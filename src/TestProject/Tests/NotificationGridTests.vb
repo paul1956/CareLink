@@ -45,10 +45,12 @@ Public Class NotificationGridTests
                         Dim size As New Size(width:=1384, height:=800)
                         owner.ClientSize = size
                         owner.Show()
-                        owner.DeviceDpi.Should().Be(expected:=96, because:="the application currently supports 96 DPI")
+                        owner.DeviceDpi.Should().Be(expected:=96,
+                                                    because:="the application currently supports 96 DPI")
 
                         Const because As String = "the test uses the supported fixed client size"
-                        owner.ClientSize.Should().Be(expected:=size, because)
+                        owner.ClientSize.Should().Be(expected:=size,
+                                                     because)
                         owner.TabControlPage1.Visible = True
                         If visibleBeforeLoading Then
                             owner.TabControlPage1.SelectedTab = owner.TabPage11NotificationsCleared
@@ -59,13 +61,13 @@ Public Class NotificationGridTests
                             owner.TabControlPage1.SelectedTab = owner.TabPage11NotificationsCleared
                             Application.DoEvents()
                             Dim panel As TableLayoutPanel = owner.TlpNotificationsCleared
-                            Dim scenario As String = $"visibleBeforeLoading={visibleBeforeLoading}, refresh={refresh}"
+                            Dim becauseArgs As String = $"visibleBeforeLoading={visibleBeforeLoading}, refresh={refresh}"
                             panel.Visible.Should().BeTrue(because:=$"the cleared tab must be visible ({{0}})",
-                                                          scenario)
+                                                          becauseArgs)
                             Dim grids As DataGridView() = panel.Controls.OfType(Of DataGridView)().ToArray()
                             grids.Should().HaveCount(expected:=7,
                                                      because:=$"the sample has seven notifications ({{0}})",
-                                                     scenario)
+                                                     becauseArgs)
                             For Each grid As DataGridView In grids
                                 Dim scrollY As Integer = Math.Max(0, grid.Top - panel.AutoScrollPosition.Y)
                                 panel.AutoScrollPosition = New Point(x:=0, y:=scrollY)
@@ -79,7 +81,7 @@ Public Class NotificationGridTests
                                     grid.GetRowDisplayRectangle(rowIndex:=lastRow, cutOverflow:=False)
                                 Dim rowHeight As Integer = panel.GetRowHeights()(rowIndex)
                                 Dim details As String =
-                                    $"{scenario}, size={size}, row={rowIndex}, grid={grid.Bounds}, " &
+                                    $"{becauseArgs}, size={size}, row={rowIndex}, grid={grid.Bounds}, " &
                                     $"client={grid.ClientRectangle}, rowsHeight={rowsHeight}, " &
                                     $"lastRow={lastRowBounds}, " &
                                     $"panelRowHeight={rowHeight}, scroll={panel.AutoScrollPosition}"
@@ -108,7 +110,7 @@ Public Class NotificationGridTests
                                 "the seven notifications must be scrollable ({0}, size={1}, client={2})"
                             panel.VerticalScroll.Visible.Should().BeTrue(
                                 because:=because3,
-                                scenario, size, panel.ClientSize)
+                                becauseArgs, size, panel.ClientSize)
                             panel.AutoScrollPosition = New Point(x:=0, y:=Integer.MaxValue)
                             Application.DoEvents()
                             Dim keySelector As Func(Of DataGridView, Integer) =
@@ -119,7 +121,7 @@ Public Class NotificationGridTests
                             Dim lastGrid As DataGridView = grids.OrderBy(keySelector).Last()
                             Dim gap As Integer = panel.ClientSize.Height - lastGrid.Bottom
                             Dim bottomDetails As String =
-                                $"{scenario}, size={size}, client={panel.ClientSize}, " &
+                                $"{becauseArgs}, size={size}, client={panel.ClientSize}, " &
                                 $"display={panel.DisplayRectangle}, scroll={panel.AutoScrollPosition}, " &
                                 $"last={lastGrid.Bounds}, " &
                                 $"rows={String.Join(separator:=",", values:=panel.GetRowHeights())}"
@@ -249,9 +251,11 @@ Public Class NotificationGridTests
                 Dim previousHistory As Dictionary(Of String, String) = s_notificationHistoryValue
                 Try
                     s_notificationHistoryValue = New Dictionary(Of String, String) From {
-                        {"clearedNotifications", "[{""type"":""sample"",""value"":""one"",""status"":""ok""}," &
-                            "{""type"":""sample"",""value"":""two"",""status"":""ok""}]"},
-                        {"activeNotifications", "[{""type"":""sample"",""value"":""active""}]"}}
+                        {"clearedNotifications",
+                         "[{""type"":""sample"",""value"":""one"",""status"":""ok""}," &
+                          "{""type"":""sample"",""value"":""two"",""status"":""ok""}]"},
+                        {"activeNotifications",
+                         "[{""type"":""sample"",""value"":""active""}]"}}
                     Using owner As New Form1(), host As New Form()
                         Dim panel As TableLayoutPanel = owner.TlpNotificationsCleared
                         host.ClientSize = New Size(width:=900, height:=600)
@@ -261,12 +265,13 @@ Public Class NotificationGridTests
                         For refresh As Integer = 1 To 2
                             owner.UpdateNotificationTabs()
                             Application.DoEvents()
-                            Dim grids As DataGridView() = panel.Controls.OfType(Of DataGridView)().ToArray()
+                            Dim grids As DataGridView() =
+                                panel.Controls.OfType(Of DataGridView)().ToArray()
                             Assert.Equal(expected:=2,
                                          actual:=grids.Length)
 
                             Dim collection As IEnumerable(Of DataGridView) =
-                            owner.TlpNotificationActive.Controls.OfType(Of DataGridView)()
+                                owner.TlpNotificationActive.Controls.OfType(Of DataGridView)()
 
                             Dim activeGrid As DataGridView = Assert.Single(collection)
                             Assert.Equal(expected:=BorderStyle.FixedSingle,

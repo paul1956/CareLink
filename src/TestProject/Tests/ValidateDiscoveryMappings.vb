@@ -128,7 +128,8 @@ Public Class ValidateDiscoveryMappings
                     s_countryToCodeList.ContainsKey(key:=countryDisplayName).Should().BeTrue(because:=because1)
                     Dim because2 As String =
                         $"s_countryToCodeList('{countryDisplayName}') should map to code '{countryCode}'"
-                    s_countryToCodeList(key:=countryDisplayName).Should().Be(expected:=countryCode, because:=because2)
+                    s_countryToCodeList(key:=countryDisplayName).Should().Be(expected:=countryCode,
+                                                                             because:=because2)
 
                     ' Use the helper to get the region display name string from the ISO code and
                     ' verify server mapping exists

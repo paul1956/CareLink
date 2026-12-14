@@ -15,6 +15,20 @@ Friend Module KnownColors
     Private ReadOnly s_allKnownColors As New SortedDictionary(Of String, KnownColor)
 
     ''' <summary>
+    '''  Returns the index of the value in the <see cref="SortedDictionary"/>.
+    ''' </summary>
+    ''' <param name="dic">The SortedDictionary to search.</param>
+    ''' <param name="item">The <see cref="KnownColor"/> to find.</param>
+    ''' <returns>
+    '''  The index of the item in the <see cref="SortedDictionary"/>;
+    '''  otherwise -1 if not found.
+    ''' </returns>
+    <Extension>
+    Private Function IndexOfValue(dic As SortedDictionary(Of String, KnownColor), item As KnownColor) As Integer
+        Return dic.Values.ToList.IndexOf(item)
+    End Function
+
+    ''' <summary>
     '''  Gets a sorted dictionary of all known colors,
     '''  excluding system and transparent colors.
     ''' </summary>
@@ -90,7 +104,7 @@ Friend Module KnownColors
     ''' </returns>
     <Extension>
     Public Function ToColor(c As KnownColor) As Color
-        Return Color.FromKnownColor(c)
+        Return Color.FromKnownColor(color:=c)
     End Function
 
 End Module

@@ -2,6 +2,7 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.IO
 Imports System.Net
 Imports System.Net.Http
 Imports System.Text
@@ -82,7 +83,7 @@ Public Class CareLinkService
     End Function
 
     Private Shared Function ParseAndValidateSsoJson(ssoJson As String) As SsoConfig
-        Dim normalized As String = NormalizeSsoJson(ssoJson)
+        Dim normalized As String = NormalizeSsoJson(s:=ssoJson)
         Dim sso As SsoConfig
         Try
             sso = normalized.FromJson(Of SsoConfig)()
@@ -339,12 +340,12 @@ Public Class CareLinkService
 
                     Dim parsed As Boolean = False
                     If rawBytes IsNot Nothing Then
-                        Dim encodings As Encoding() = New Encoding() {
-                            Encoding.UTF8,
-                            Encoding.Unicode,
-                            Encoding.BigEndianUnicode,
-                            Encoding.UTF32,
-                            Encoding.GetEncoding(codepage:=28591)} ' ISO-8859-1
+                        Dim encodings As Encoding() =
+                            New Encoding() {Encoding.UTF8,
+                                            Encoding.Unicode,
+                                            Encoding.BigEndianUnicode,
+                                            Encoding.UTF32,
+                                            Encoding.GetEncoding(codepage:=28591)} ' ISO-8859-1
 
                         For Each enc As Encoding In encodings
                             Try
@@ -362,12 +363,12 @@ Public Class CareLinkService
                         ' Persist raw bytes and text to temp files for offline inspection then throw
                         Try
                             Dim dumpBase As String =
-                                IO.Path.Combine(IO.Path.GetTempPath(),
+                                Path.Combine(Path.GetTempPath(),
                                                 $"carelink_token_raw_{Date.UtcNow:yyyyMMddHHmmss}")
                             If rawBytes IsNot Nothing Then
-                                IO.File.WriteAllBytes(path:=$"{dumpBase}.bin", bytes:=rawBytes)
+                                File.WriteAllBytes(path:=$"{dumpBase}.bin", bytes:=rawBytes)
                             End If
-                            IO.File.WriteAllText(path:=$"{dumpBase}.txt", contents:=body)
+                            File.WriteAllText(path:=$"{dumpBase}.txt", contents:=body)
                         Catch
                         End Try
 

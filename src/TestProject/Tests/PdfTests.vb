@@ -11,7 +11,7 @@ Imports Xunit
 Public Class PdfTests
 
     ''' <summary>
-    '''  Gets the list of PDF files in the TestData directory for testing.
+    '''  Gets PDF fixtures from the anonymized and local-only directories.
     ''' </summary>
     ''' <returns>
     '''  An enumerable of object arrays, each containing the file path
@@ -19,12 +19,12 @@ Public Class PdfTests
     ''' </returns>
     Public Shared ReadOnly Property PdfFiles As IEnumerable(Of Object())
         Get
-            Return GetPdfFixtureRows(directoryPath:=GetTestDataPath(), searchPattern:="test*.pdf")
+            Return GetPdfFixtureRowsFromFixtureDirectories(searchPattern:="test*.pdf")
         End Get
     End Property
 
     ''' <summary>
-    '''  Gets the list of PDF V2 files in the TestData directory for testing.
+    '''  Gets PDF V2 fixtures from the anonymized and local-only directories.
     ''' </summary>
     ''' <returns>
     '''  An enumerable of object arrays, each containing the file path
@@ -32,7 +32,7 @@ Public Class PdfTests
     ''' </returns>
     Public Shared ReadOnly Property PdfV2Files As IEnumerable(Of Object())
         Get
-            Return GetPdfFixtureRows(directoryPath:=GetTestDataPath(), searchPattern:="testDataV2*.pdf")
+            Return GetPdfFixtureRowsFromFixtureDirectories(searchPattern:="testDataV2*.pdf")
         End Get
     End Property
 
@@ -46,7 +46,7 @@ Public Class PdfTests
     <InlineData("TestDataV201.pdf")>
     <InlineData("TestDataV202.pdf")>
     Public Sub NumberedFlexFilesAreIncludedInBothDataSources(fileName As String)
-        Dim expected As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim expected As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath:=expected)
         Dim selector As Func(Of Object(), String) =
             Function(row As Object()) As String
@@ -73,7 +73,8 @@ Public Class PdfTests
         currentPdf.Should().NotBeNull(because)
         because = $"The PDF settings record for {path} should be valid after loading the file."
         currentPdf.IsValid().Should().BeTrue(because)
-        currentPdf.IsFlex.Should().Be(expected:=isFlex, because:="the fixture should match the user's pump family")
+        currentPdf.IsFlex.Should().Be(expected:=isFlex,
+                                      because:="the fixture should match the user's pump family")
 
         ' Ensure some key sections were parsed
         currentPdf.IsValid().Should().BeTrue(because)
@@ -88,7 +89,8 @@ Public Class PdfTests
         Dim path As String = IO.Path.GetFileName(path:=pdfFilePath)
         Dim because As String = $"File {path} should exist in the TestData directory."
         File.Exists(path:=pdfFilePath).Should().BeTrue(because)
-        Dim currentPdf As PdfSettingsRecord = LoadPdfForPatient(pdfFilePath, modelNumber:="MMT-8162")
+        Dim currentPdf As PdfSettingsRecord = LoadPdfForPatient(pdfFilePath,
+                                                                modelNumber:="MMT-8162")
         because = $"The PDF settings record for {path} should  not be null after loading the file."
         currentPdf.Should().NotBeNull(because)
         currentPdf.IsValid().Should().BeTrue(because)
@@ -121,7 +123,7 @@ Public Class PdfTests
     <InlineData("TestDataV201.pdf")>
     <InlineData("TestDataV202.pdf")>
     Public Sub RequiredPdfFixtureExists(fileName As String)
-        Dim path As String = IO.Path.Combine(GetTestDataPath(), fileName)
+        Dim path As String = GetPdfFixturePath(fileName)
         File.Exists(path).Should().BeTrue(because:=$"the required fixture {fileName} must be present")
     End Sub
 

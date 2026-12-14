@@ -3,7 +3,6 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.Globalization
-Imports System.IO
 Imports System.Reflection
 Imports System.Runtime.CompilerServices
 Imports System.Text.Json
@@ -47,6 +46,90 @@ Friend Module Form1UpdateHelpers
     End Function
 
     ''' <summary>
+    '''  Fills properties of a class from a row of a
+    '''  <see cref="Dictionary(Of String, String)"/> where the propertyName
+    '''  of the property matches the Key from that dictionary.
+    '''  It does this for each row in the Dictionary, returning a class.
+    ''' </summary>
+    ''' <typeparam propertyName="T">The class type that is to be returned.</typeparam>
+    ''' <param propertyName="Dictionary">Dictionary to fill from.</param>
+    ''' <returns>
+    '''  A list of <see langword="Class"/> types with its properties set to the data
+    '''  from the matching columns from the <see cref="DataTable"/>.
+    ''' </returns>
+    <Extension>
+    Private Function DictionaryToClass(Of T As {Class, New})(
+            dic As Dictionary(Of String, String),
+            recordNumber As Integer) As T
+
+        If dic Is Nothing OrElse dic.Count = 0 Then
+            Return New T
+        End If
+
+        Dim classType As Type = GetType(T)
+        Dim propertyList As IList(Of PropertyInfo) = classType.GetProperties()
+
+        ' Parameter class has no public properties.
+        If propertyList.Count = 0 Then
+            Return New T
+        End If
+
+        Dim columnNames As List(Of String) = dic.Keys.ToList()
+        Dim obj As New T
+        For Each row As KeyValuePair(Of String, String) In dic
+            Const bindingAttr As BindingFlags = BindingFlags.IgnoreCase Or
+                                                BindingFlags.Instance Or
+                                                BindingFlags.Public
+
+            Dim [property] As PropertyInfo = classType.GetProperty(name:=row.Key, bindingAttr)
+            If [property] IsNot Nothing Then
+                If [property].CanWrite Then ' Make sure property isn't read only
+                    Try
+                        Dim value As Object = Nothing
+                        Select Case [property].PropertyType.Name
+                            Case "DateTime"
+                                SetDateProperty(obj, row, [property])
+                                Continue For
+                            Case NameOf([Single])
+                                value = row.Value.ParseSingle()
+                            Case NameOf([Double])
+                                value = CDbl(row.Value.ParseSingle())
+                            Case NameOf([Decimal])
+                                value = CDec(row.Value.ParseSingle())
+                            Case NameOf([Boolean]),
+                                 NameOf([Int32]),
+                                 NameOf([String])
+                                value = Convert.ChangeType(
+                                    row.Value,
+                                    conversionType:=[property].PropertyType)
+                            Case "Data"
+                                Stop
+                            Case Else
+                                Throw GetUnreachableException(
+                                    paramName:=[property].PropertyType.Name)
+                        End Select
+
+                        obj.GetType.GetProperty([property].Name) _
+                                   .SetValue(obj, value, index:=Nothing)
+                    Catch ex As Exception
+                        Return New T
+                    End Try
+                End If
+            Else
+                Dim stackFrame As New StackFrame(skipFrames:=0, needFileInfo:=True)
+                MsgBox(
+                    heading:=$"'{row.Key}' is unknown Property",
+                    prompt:=$"Please open a GitHub issue at {GitHubCareLinkUrl}issues",
+                    buttonStyle:=MsgBoxStyle.OkOnly Or MsgBoxStyle.Exclamation,
+                    title:=GetTitleFromStack(stackFrame))
+            End If
+        Next row
+
+        obj.GetType.GetProperty(name:="RecordNumber")?.SetValue(obj, value:=recordNumber, index:=Nothing)
+        Return obj
+    End Function
+
+    ''' <summary>
     '''  Converts a percentage value (as a string) representing time out of 24 hours
     '''  to a display string in hours and minutes.
     ''' </summary>
@@ -63,6 +146,35 @@ Friend Module Form1UpdateHelpers
                   $"{hoursText}, out of last 24 hours.",
                   $"{hoursText} and {minutes.ToUnits(unit:="minute")}, out of last 24 hours.")
     End Function
+
+    ''' <summary>
+    '''  Sets a <see cref="Date"/> property on an object by assigning the
+    '''   string value to a corresponding property with an "AsString" suffix.
+    ''' </summary>
+    ''' <typeparam name="T">
+    '''  The type of the object, which must be a class with a parameterless constructor.
+    ''' </typeparam>
+    ''' <param name="obj">The object whose property will be set.</param>
+    ''' <param name="row">
+    '''  The key-value pair containing the property name and value.
+    ''' </param>
+    ''' <param name="[property]">
+    '''  The <see cref="PropertyInfo"/> of the property to set.
+    ''' </param>
+    Private Sub SetDateProperty(Of T As {Class, New})(
+            obj As T,
+            row As KeyValuePair(Of String, String),
+            [property] As PropertyInfo)
+        Try
+            Dim propertyInfo As PropertyInfo = obj.GetType.GetProperty(name:=$"{[property].Name}AsString")
+            If propertyInfo Is Nothing Then
+                Stop
+            End If
+            propertyInfo.SetValue(obj, row.Value, index:=Nothing)
+        Catch ex As Exception
+            Stop
+        End Try
+    End Sub
 
     Private Sub SetupPumpTimeZoneInfo(mainForm As Form1, kvp As KeyValuePair(Of String, String))
         If s_useLocalTimeZone Then
@@ -216,73 +328,6 @@ Friend Module Form1UpdateHelpers
         Next
 
         Return sGs
-    End Function
-
-    ''' <summary>
-    '''  Generates a possibly unique file name for data export,
-    '''  based on the specified base name, culture, and extension.
-    ''' </summary>
-    ''' <param name="baseName">The first part of the file name.</param>
-    ''' <param name="cultureName">
-    '''  A valid culture name in the form of language-CountryCode.
-    ''' </param>
-    ''' <param name="extension">The extension for the file.</param>
-    ''' <param name="mustBeUnique">
-    '''  If <see langword="True"/>, ensures the file name is unique.
-    ''' </param>
-    ''' <returns>
-    '''  A <see cref="FileNameStruct"/> containing the full and short file name,
-    '''  or an empty struct on error.
-    ''' </returns>
-    ''' <example>
-    '''  GetUniqueDataFileName("MyFile", "en-US", "txt", mustBeUnique:=True)
-    ''' </example>
-    Friend Function GetUniqueDataFileName(baseName As String,
-                                          cultureName As String,
-                                          extension As String,
-                                          mustBeUnique As Boolean) As FileNameStruct
-        Dim message As String
-        If String.IsNullOrWhiteSpace(value:=baseName) Then
-            message = $"'{NameOf(baseName)}' cannot be null or whitespace."
-            Throw New ArgumentException(message, paramName:=NameOf(baseName))
-        End If
-
-        If String.IsNullOrWhiteSpace(value:=cultureName) Then
-            message = $"'{NameOf(cultureName)}' cannot be null or whitespace."
-            Throw New ArgumentException(message, paramName:=NameOf(cultureName))
-        End If
-
-        If String.IsNullOrWhiteSpace(value:=extension) Then
-            message = $"'{NameOf(extension)}' cannot be null or whitespace."
-            Throw New ArgumentException(message, paramName:=NameOf(extension))
-        End If
-
-        Try
-            Dim filenameWithoutExtension As String =
-                $"{baseName}({cultureName}){GetUserName()}"
-
-            Dim filenameWithExtension As String =
-                $"{filenameWithoutExtension}.{extension}"
-
-            Dim withPath As String =
-                Path.Join(GetProjectDataDirectory(), filenameWithExtension)
-
-            If mustBeUnique AndAlso File.Exists(path:=withPath) Then
-                'Get unique file name
-                Dim count As Long
-                Do
-                    count += 1
-                    Dim filename As String = $"{filenameWithoutExtension}{count}.{extension}"
-                    withPath = Path.Join(GetProjectDataDirectory(), filename)
-                    filenameWithExtension = Path.GetFileName(path:=withPath)
-                Loop While File.Exists(path:=withPath)
-            End If
-
-            Return New FileNameStruct(withPath, withoutPath:=filenameWithExtension)
-        Catch ex As Exception
-            Stop
-        End Try
-        Return New FileNameStruct
     End Function
 
     ''' <summary>
@@ -1049,7 +1094,7 @@ Friend Module Form1UpdateHelpers
             Dim typeValue As String = String.Empty
             If dic.TryGetValue(key:="type", value:=typeValue) Then
                 Dim recordNumber As Integer = listOfBannerState.Count + 1
-                Dim item As BannerState = DictionaryToClass(Of BannerState)(dic, recordNumber)
+                Dim item As BannerState = dic.DictionaryToClass(Of BannerState)(recordNumber)
                 listOfBannerState.Add(item)
                 With mainForm
                     .PumpBannerStateLabel.Font =

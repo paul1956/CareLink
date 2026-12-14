@@ -10,7 +10,7 @@ Imports Xunit
 Public Class PdfSettingsValueTests
 
     Private Shared Function LoadFixture(fileName As String, modelNumber As String) As PdfSettingsRecord
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
         Using patient As New TestPatientScope(modelNumber)
             Dim record As New PdfSettingsRecord(pdfFilePath:=filePath)
@@ -52,7 +52,7 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub ConfirmedImportReplacesReportButDeclinedImportDoesNot()
-        Dim source As String = Path.Combine(GetTestDataPath(), "Test01.pdf")
+        Dim source As String = GetPdfFixturePath("Test01.pdf")
         RequirePdfFixture(filePath:=source)
         Dim testDirectory As String = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))
         Directory.CreateDirectory(path:=testDirectory)

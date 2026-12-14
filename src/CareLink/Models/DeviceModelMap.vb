@@ -12,7 +12,7 @@ Public Module DeviceModelMap
 
     Private ReadOnly s_simpleraKeys As String() = {"SIMPLERA", "SIMPLERACC", "SIMPLERACCOLID"}
 
-    Public ReadOnly s_instinctNames As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
+    Public ReadOnly s_instinctNames As New Dictionary(Of String, String)(Comparer) From {
         {"78893-01", "Instinct"},
         {"78953-01", "Instinct"},
         {"78954-01", "Instinct"},
@@ -87,7 +87,7 @@ Public Module DeviceModelMap
         {"EAGLE", New List(Of String) From {"MMT-9015", "MMT-9017", "MMT-9115", "MMT-9117"}}
     }
 
-    Public ReadOnly s_pumpNames As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
+    Public ReadOnly s_pumpNames As New Dictionary(Of String, String)(Comparer) From {
         {"GM", "Unknown"},
         {"MMT-1800", "Unknown"},
         {"MMT-1801", "MiniMed 700G Insulin Pump"},
@@ -140,7 +140,7 @@ Public Module DeviceModelMap
         {"MMT-9117", "MiniMed™ Fit"}
     }
 
-    Public ReadOnly s_simpleraNames As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
+    Public ReadOnly s_simpleraNames As New Dictionary(Of String, String)(Comparer) From {
         {"MMT5100", "Simplera Sync"},
         {"MMT-5100", "Simplera Sync"},
         {"MMT-5100CLX", "Simplera Sync"},

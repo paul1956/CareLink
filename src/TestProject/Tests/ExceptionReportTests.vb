@@ -39,7 +39,7 @@ Public Class ExceptionReportTests
             Sub()
                 Dim previousPatientData As JsonElement = PatientDataElement
                 Dim path As String =
-                    IO.Path.Combine(IO.Path.GetTempPath(), $"CareLink-report-{Guid.NewGuid():N}.txt")
+                  IO.Path.Combine(IO.Path.GetTempPath(), $"CareLink-report-{Guid.NewGuid():N}.txt")
                 Try
                     Dim sample As String = File.ReadAllText(path:=FileIoHelpers.GetTestDataPath())
                     Using document As JsonDocument = JsonDocument.Parse(json:=sample)

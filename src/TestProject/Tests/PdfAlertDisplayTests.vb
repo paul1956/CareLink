@@ -31,7 +31,7 @@ Public Class PdfAlertDisplayTests
     <Fact>
     Public Sub FlexReportStillDisplaysDayAndNightAlerts()
         RunOnSta(action:=Sub()
-                             Dim path As String = IO.Path.Combine(GetTestDataPath(), "TestDataV202.pdf")
+                             Dim path As String = GetPdfFixturePath("TestDataV202.pdf")
                              RequirePdfFixture(filePath:=path)
                              Using patient As New TestPatientScope(modelNumber:="MMT-8162"), text As New RichTextBox()
                                  Dim record As New PdfSettingsRecord(pdfFilePath:=path)
@@ -55,7 +55,7 @@ Public Class PdfAlertDisplayTests
                                                          highValue As String,
                                                          lowValue As String)
         RunOnSta(Sub()
-                     Dim path As String = IO.Path.Combine(GetTestDataPath(), fileName)
+                     Dim path As String = GetPdfFixturePath(fileName)
                      RequirePdfFixture(filePath:=path)
                      Using patient As New TestPatientScope(modelNumber), text As New RichTextBox()
                          Dim record As New PdfSettingsRecord(pdfFilePath:=path)

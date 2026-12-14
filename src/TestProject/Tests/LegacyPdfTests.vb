@@ -12,8 +12,7 @@ Public Class LegacyPdfTests
 
     Public Shared ReadOnly Property PdfFiles As IEnumerable(Of Object())
         Get
-            Return GetPdfFixtureRows(directoryPath:=GetTestDataPath(),
-                                     searchPattern:="test??.pdf")
+            Return GetPdfFixtureRowsFromFixtureDirectories(searchPattern:="test??.pdf")
         End Get
     End Property
 
@@ -21,7 +20,7 @@ Public Class LegacyPdfTests
     <MemberData(NameOf(PdfFiles))>
     Public Sub LegacyParserParsesFiles(pdfFilePath As String)
         RequirePdfFixture(filePath:=pdfFilePath)
-        File.Exists(path:=pdfFilePath).Should().BeTrue(because:=$"The file {pdfFilePath} should exist in TestData.")
+        File.Exists(path:=pdfFilePath).Should().BeTrue(because:=$"The file {pdfFilePath} should exist in a PDF fixture directory.")
 
         Dim record As New PdfSettingsRecord()
         Dim pageText As String = ExtractPdfPigLayoutText(filePath:=pdfFilePath, startPageNumber:=0, endPageNumber:=1)
@@ -51,7 +50,7 @@ Public Class LegacyPdfTests
 
     <Fact>
     Public Sub LegacyParserRejectsMissingActiveBasal()
-        Dim filePath As String = Path.Combine(GetTestDataPath(), "Test03.pdf")
+        Dim filePath As String = GetPdfFixturePath("Test03.pdf")
         RequirePdfFixture(filePath)
         Dim pageText As String =
                 ExtractPdfPigLayoutText(filePath,

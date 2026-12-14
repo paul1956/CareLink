@@ -108,6 +108,11 @@ Both formats require at least one active basal pattern with valid rates for the 
 12/13/2026
 
 ## What's New
+- New in 6.2.1.2
+- Update Vb skills and instructions
+- Improve Test Coverage and make it harder to push private PDF Files to GitHub
+- General code cleanup and refactoring
+
 New in 6.2.1.1
 - Fix IsFlex (now IsFlexFit) which was always returning false for FlexFit pumps. 
 - This caused the FlexFit pump to be treated as a Legacy pump and prevented the Flex PDF

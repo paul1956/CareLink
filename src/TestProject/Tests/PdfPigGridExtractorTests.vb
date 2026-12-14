@@ -23,7 +23,7 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
     Public Sub AutomaticallyDetectedAlertGridsMatchBaseline(fileName As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
         Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"High", "Low"}
@@ -56,7 +56,7 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
     Public Sub AutomaticallyDetectedBasalScheduleGridsMatchBaseline(fileName As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
         Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For tableIndex As Integer = 0 To 7
@@ -143,7 +143,7 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
     Public Sub AutomaticallyDetectedBolusScheduleGridsMatchBaseline(fileName As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
         Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"Ratio", "Sensitivity", "Low"}
@@ -173,7 +173,7 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
     Public Sub AutomaticallyDetectedPresetGridsMatchBaseline(fileName As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
         Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"Normal", "Rate"}
@@ -218,7 +218,7 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
     Public Sub AutomaticallyDetectedReminderGridsMatchBaseline(fileName As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
         Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"Start", "Time"}
@@ -248,7 +248,7 @@ Public Class PdfPigGridExtractorTests
     <InlineData("Test09.pdf")>
     <InlineData("Test10.pdf")>
     Public Sub DetectedSettingsBlocksMatchBaseline(fileName As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), fileName)
+        Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
         Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
         For Each kind As String In {"Bolus Wizard", "Easy Bolus", "Low Reservoir", "Block Mode"}
@@ -455,7 +455,7 @@ Public Class PdfPigGridExtractorTests
 
     <Fact>
     Public Sub KnownLegacyHighAlertGridMatchesBaselineCells()
-        Dim filePath As String = Path.Combine(GetTestDataPath(), "Test09.pdf")
+        Dim filePath As String = GetPdfFixturePath("Test09.pdf")
         RequirePdfFixture(filePath)
         Dim rowEdges As Double() = {435.6, 427.0, 418.3, 409.7, 401.0, 392.4, 383.8, 375.1, 367.2}
 #Disable Warning CA1861 ' Avoid constant arrays as arguments

@@ -22,4 +22,4 @@ applyTo: "**/*.vb"
 - Use `<typeparamref>` to reference type parameters in documentation.
 - Use `<c>` for inline code snippets.
 - Use `<code>` for code blocks. `<code>` tags should be placed within an `<example>` tag. Add the language of the code example using the `language` attribute, for example, `<code language="vbNet">`.
-- Exexpt where the parameter name match the parameter being passed the name:= should be included
+- Use named arguments when the argument expression differs from the parameter name. If the argument is a simple variable with the same name as the parameter, ignoring case, do not add or suggest a redundant name:= prefix. Name Boolean literals as required by the existing Boolean rule. Preserve valid VB argument ordering and syntax.

@@ -2,6 +2,8 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.IO
+
 Public Class CleanupStaleFilesDialog
 
     Private Shared Function HasCheckChileNodes(node As TreeNode) As Boolean
@@ -30,7 +32,7 @@ Public Class CleanupStaleFilesDialog
 
     Private Sub CleanupStaleFilesDialog_Shown(sender As Object, e As EventArgs) Handles Me.Shown
         Dim searchPattern As String = $"{BaseErrorReportName}*.txt"
-        Dim fileList As String() = IO.Directory.GetFiles(path:=GetProjectDataDirectory(), searchPattern)
+        Dim fileList As String() = Directory.GetFiles(path:=GetProjectDataDirectory(), searchPattern)
         With Me.TreeView1
             .Nodes.Clear()
             .CheckBoxes = True
@@ -83,7 +85,7 @@ Public Class CleanupStaleFilesDialog
                     End If
                     Select Case msgBoxResult
                         Case MsgBoxResult.Yes
-                            Dim file As String = IO.Path.Join(GetProjectDataDirectory(), node.Text)
+                            Dim file As String = Path.Join(GetProjectDataDirectory(), node.Text)
                             Dim showUI As FileIO.UIOption = FileIO.UIOption.OnlyErrorDialogs
                             Dim recycle As FileIO.RecycleOption = FileIO.RecycleOption.SendToRecycleBin
                             My.Computer.FileSystem.DeleteFile(file, showUI, recycle)

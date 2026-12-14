@@ -31,7 +31,7 @@ Public Class PdfInvalidInputTests
     <InlineData("Glucose settings - highs")>
     <InlineData("Alert volume and mute")>
     Public Sub FlexReportWithMissingSectionIsRejected(section As String)
-        Dim filePath As String = Path.Combine(GetTestDataPath(), "TestDataV201.pdf")
+        Dim filePath As String = GetPdfFixturePath("TestDataV201.pdf")
         RequirePdfFixture(filePath)
         Dim text As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=1)
         ValidateFlexSections(pageText:=text)
@@ -83,7 +83,7 @@ Public Class PdfInvalidInputTests
         Try
             File.WriteAllText(path:=filePath, contents:="This is not a PDF.")
             AssertRejected(filePath)
-            Dim fixture As String = Path.Combine(GetTestDataPath(), "Test01.pdf")
+            Dim fixture As String = GetPdfFixturePath("Test01.pdf")
             RequirePdfFixture(filePath:=fixture)
             Dim bytes As Byte() = File.ReadAllBytes(path:=fixture)
             File.WriteAllBytes(path:=filePath, bytes:=bytes.Take(count:=bytes.Length \ 2).ToArray())
