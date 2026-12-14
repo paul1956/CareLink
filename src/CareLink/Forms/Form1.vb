@@ -4859,32 +4859,6 @@ Public Class Form1
         _carbRatio.SetToolTip(control:=DirectCast(sender, Label), caption)
     End Sub
 
-    ''' <summary>
-    '''  Handles the <see cref="MouseHover"/> event for the SensorDaysLeftLabel control.
-    '''  Displays a tooltip with the remaining sensor duration in hours
-    '''  if it is less than 24 hours.
-    ''' </summary>
-    ''' <param name="sender">
-    '''  The source of the event, <see cref="SensorDaysLeftLabel"/> control.
-    ''' </param>
-    ''' <param name="e">An <see cref="EventArgs"/> that contains the event data.</param>
-    Private Sub SensorDaysLeftLabel_MouseHover(sender As Object, e As EventArgs) _
-        Handles SensorDaysLeftLabel.MouseHover
-
-        If PatientData Is Nothing Then
-            Exit Sub
-        End If
-        Dim caption As String = $"Sensor will expire In {PatientData.SensorDurationHours.ToUnits(unit:="hour")}"
-        If IsSimplera(PatientData.CgmInfo.SensorProductModel) Then
-            _sensorLifeToolTip.SetToolTip(control:=Me.SensorDaysLeftLabel,
-                                          caption:=GetSimpleraTimeLeftMessage(PatientData.SensorDurationHours))
-        Else
-            If PatientData.SensorDurationHours < 24 Then
-                _sensorLifeToolTip.SetToolTip(control:=Me.SensorDaysLeftLabel, caption)
-            End If
-        End If
-    End Sub
-
 #End Region ' Summary Events
 
 #Region "Tab Events"
