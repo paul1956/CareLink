@@ -105,13 +105,14 @@ Legacy reports retain all eight fixed basal names; Flex reports retain the names
 Both formats require at least one active basal pattern with valid rates for the report to be valid.
 
 ## Updated
-12/13/2026
+12/15/2026
 
 ## What's New
 - New in 6.2.1.2
 - Update Vb skills and instructions
 - Improve Test Coverage and make it harder to push private PDF Files to GitHub
 - General code cleanup and refactoring
+- Implemented Hash to detect changes in PatientData and avoid unnecessary processing of unchanged data.
 
 New in 6.2.1.1
 - Fix IsFlex (now IsFlexFit) which was always returning false for FlexFit pumps. 
