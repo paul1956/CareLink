@@ -6803,6 +6803,15 @@ Public Class Form1
             Exit Sub
         End If
         s_lastMedicalDeviceDataUpdateServerEpoch = PatientData.LastMedicalDeviceDataUpdateServerTime
+
+        ' The server times change every minute but the SG, marker and basal data only change every 5 minutes.
+        ' Charts and DataGridViews are only rebuilt when that data really changed, or when a refresh is forced.
+        Dim stableHash As String = ComputeStableHash(json:=PatientDataElement)
+        Dim sgHash As String = ComputeSgHash(json:=PatientDataElement)
+        Dim forceRefresh As Boolean = fromFile OrElse Not ProgramInitialized
+        Dim dataChanged As Boolean = forceRefresh OrElse stableHash <> s_lastStableDataHash
+        Dim sgChanged As Boolean = forceRefresh OrElse sgHash <> s_lastSgHash
+
         CheckForUpdatesAsync(reportSuccessfulResult:=False)
         SyncLock _updatingLock
             IsFlexFitReset()
@@ -6828,9 +6837,11 @@ Public Class Form1
             _updating = False
         End SyncLock
 
-        Me.InitializeSummaryTabCharts()
-        Me.InitializeActiveInsulinTabChart()
-        Me.InitializeTimeInRangeArea()
+        If dataChanged Then
+            Me.InitializeSummaryTabCharts()
+            Me.InitializeActiveInsulinTabChart()
+            Me.InitializeTimeInRangeArea()
+        End If
 
         Me.UpdateTrendArrows()
         UpdateSummaryTab(dgv:=Me.DgvSummary,
@@ -6844,8 +6855,10 @@ Public Class Form1
         Me.UpdateSensorLife()
         ThreadSafeForm1SensorDataUpdate()
         Me.UpdatePumpBannerStateTab()
-        Me.UpdateTimeInRange()
-        Me.UpdateAllSummarySeries()
+        If dataChanged Then
+            Me.UpdateTimeInRange()
+            Me.UpdateAllSummarySeries()
+        End If
         Me.UpdateDosingAndCarbs()
 
         Me.FullNameLabel.Text =
@@ -6857,13 +6870,73 @@ Public Class Form1
         Me.PumpNameLabel.Text = GetPumpFriendlyName()
         Me.ReadingsLabel.Text = $"{GetValidSgRecords().Count()}/{PatientData.Sgs.Count} SG Readings"
 
-        Dim table As DataTable = {PatientData.LastSG}.ToList().ToDataTable()
-        Me.TlpLastSG.
-            DisplayDataTable(Of SG)(table,
-                                    className:=NameOf(LastSG),
-                                    rowIndex:=ServerDataEnum.lastSG,
-                                    hideRecordNumberColumn:=True)
+        Dim table As DataTable
+        If sgChanged Then
+            table = {PatientData.LastSG}.ToList().ToDataTable()
+            Me.TlpLastSG.
+                DisplayDataTable(Of SG)(table,
+                                        className:=NameOf(LastSG),
+                                        rowIndex:=ServerDataEnum.lastSG,
+                                        hideRecordNumberColumn:=True)
 
+            Dim keySelector As Func(Of SG, Integer) =
+                Function(x As SG) As Integer
+                    Return x.RecordNumber
+                End Function
+            Dim classCollection As List(Of SG) =
+                s_sgRecords.OrderByDescending(keySelector).ToList()
+            table = classCollection.ToDataTable()
+            Me.TlpSgs.
+                DisplayDataTable(Of SG)(table,
+                                        dgv:=Me.DgvSGs,
+                                        rowIndex:=ServerDataEnum.sgs)
+            Me.DgvSGs.AutoSize = True
+            Me.DgvSGs.Columns(index:=0).HeaderCell.SortGlyphDirection = SortOrder.Descending
+        End If
+
+        If dataChanged Then
+            Me.UpdateOtherDataGridViews()
+        End If
+        Me.UpdateNotificationTabs()
+
+        Me.MenuStartHere.Enabled = True
+        ProgramInitialized = True
+        If dataChanged Then
+            Me.UpdateChartTreatment()
+            Me.UpdateActiveInsulinChart()
+        End If
+        Me.UpdateActiveInsulin()
+
+        If dataChanged Then
+            Me.ShowHideLegends()
+        End If
+
+        s_lastStableDataHash = stableHash
+        s_lastSgHash = sgHash
+
+        If My.Settings.SystemAudioAlertsEnabled AndAlso
+            My.Settings.SystemSpeechRecognitionThreshold <> 1 Then
+
+            InitializeSpeechRecognition()
+        Else
+            CancelSpeechRecognition()
+        End If
+        ' Use CursorFinished to clear any cursor operations that may have been started
+        ' during initialization. Do not call SetOwnerCursor directly here because
+        ' initialization does multiple steps and may be coordinated with other
+        ' reference-counted cursor operations elsewhere.
+        ' Finish the cursor operation started at the beginning of UpdateAllTabPages,
+        ' then assert there are no pending bindings or cursor operations. The
+        ' assertion must run after CursorFinished so it observes the post-cleanup
+        ' state rather than the intentionally-started operation.
+        Me.CursorFinished(pumpMessages:=True)
+    End Sub
+
+    ''' <summary>
+    '''  Refreshes the DataGridViews that only change when new data arrives from the pump.
+    ''' </summary>
+    Private Sub UpdateOtherDataGridViews()
+        Dim table As DataTable
         If PatientData.LastAlarm IsNot Nothing Then
             Dim classCollection1 As List(Of SummaryRecord) =
                 GetSummaryRecords(jsonDictionary:=PatientData.LastAlarm.ToDictionary())
@@ -6883,20 +6956,6 @@ Public Class Form1
                                                className:=NameOf(ActiveInsulin),
                                                rowIndex:=ServerDataEnum.activeInsulin,
                                                hideRecordNumberColumn:=True)
-
-        Dim keySelector As Func(Of SG, Integer) =
-            Function(x As SG) As Integer
-                Return x.RecordNumber
-            End Function
-        Dim classCollection As List(Of SG) =
-            s_sgRecords.OrderByDescending(keySelector).ToList()
-        table = classCollection.ToDataTable()
-        Me.TlpSgs.
-            DisplayDataTable(Of SG)(table,
-                                    dgv:=Me.DgvSGs,
-                                    rowIndex:=ServerDataEnum.sgs)
-        Me.DgvSGs.AutoSize = True
-        Me.DgvSGs.Columns(index:=0).HeaderCell.SortGlyphDirection = SortOrder.Descending
 
         table = LimitRecordsList.ToDataTable()
         Me.TlpLimits.

@@ -36,8 +36,21 @@ Public Module PumpVariables
     Friend s_autoModeReadinessState As SummaryRecord
     Friend s_circularOADateBuffer As New CircularOADateBuffer(initialCapacity:=288)
     Friend s_lastMedicalDeviceDataUpdateServerEpoch As Long
-    Friend s_lastSgValue As Single = 0 ' Do not replace this, it is used in the UI
+
+    ' Fingerprint of the notification history
+    Friend s_lastNotificationHash As String = String.Empty
+
+    ' Fingerprint of the SG readings, see PatientDataFingerprint
+    Friend s_lastSgValue As Single = 0
+
+    ' Fingerprint of the non-volatile data
+    Friend s_lastStableDataHash As String = String.Empty
+
+    Friend s_lastSgHash As String = String.Empty
+
+    ' Do not replace this, it is used in the UI
     Friend s_notificationHistoryValue As Dictionary(Of String, String)
+
     Friend s_suspendedSince As String = "???"
     Friend s_systemStatusTimeRemaining As TimeSpan
     Friend s_timeToNextCalibrationMinutes As Short ' Do not replace this, it is used in the UI
