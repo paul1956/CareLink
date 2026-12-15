@@ -4,6 +4,7 @@
 
 Imports System.Runtime.CompilerServices
 Imports System.Text.Json
+Imports System.Text.Json.Nodes
 Imports System.Text.Json.Serialization
 Imports System.Text.RegularExpressions
 
@@ -451,6 +452,18 @@ Public Module JsonExtensions
             Throw
         End Try
         Return json
+    End Function
+
+    ''' <summary>
+    '''  Converts a <see cref="JsonElement"/> to an independent, mutable JSON node.
+    ''' </summary>
+    ''' <param name="element">The JSON value to convert.</param>
+    ''' <returns>The converted node, or <see langword="Nothing"/> for JSON null.</returns>
+    ''' <exception cref="InvalidOperationException"><paramref name="element"/> is undefined.</exception>
+    ''' <exception cref="ObjectDisposedException">The element's parent document has been disposed.</exception>
+    <Extension>
+    Public Function ToJsonNode(element As JsonElement) As JsonNode
+        Return JsonNode.Parse(json:=element.GetRawText())
     End Function
 
     ''' <summary>

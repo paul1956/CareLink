@@ -83,7 +83,7 @@ Public Class ExceptionReportTests
                             PatientDataElement.GetProperty(propertyName:="medicalDeviceFamily").GetString()
                         Assert.Equal(expected:=expected1,
                                      actual:=loaded.GetProperty(propertyName:="medicalDeviceFamily").GetString())
-                        Assert.True(condition:=JsonNode.DeepEquals(expected, JsonNode.Parse(json:=loaded.GetRawText())))
+                        Assert.True(condition:=JsonNode.DeepEquals(expected, loaded.ToJsonNode()))
 
                         ' A truncated payload must not be silently repaired by appending a brace.
                         Dim report As String = File.ReadAllText(path)

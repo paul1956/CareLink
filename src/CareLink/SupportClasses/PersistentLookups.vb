@@ -149,8 +149,8 @@ Public Class PersistentLookups
 
     Private Shared ReadOnly s_notificationMessagesFlex As New Dictionary(Of Decimal, String) From {
             {1D, "Urgent low sensor glucose(triggeredDateTime), your sensor glucose is below (sg64)."},
-            {1.2D, "Change Infusion Set(triggeredDateTime)."},
             {1.05D, "Unknown(triggeredDateTime) 1.050"},
+            {1.2D, "Change Infusion Set(triggeredDateTime)."},
             {1.205D, "No SG values (> 30 minutes)(triggeredDateTime), (alertClearType)"},
             {1.301D, "Pump error restart needed(triggeredDateTime), (alertClearType)"},
             {1.307D, $"Time setting Error(triggeredDateTime), Insulin delivery stopped And SG unavailable.{vbCrLf}" &
@@ -158,13 +158,21 @@ Public Class PersistentLookups
             {1.31D, "Insulin flow blocked(triggeredDateTime), (alertClearType)"},
             {1.312D, "Active insulin reset To 0, Active insulin will be incorrect until(activeInsulinResetTime)."},
             {1.341D, "Insulin delivery stoppped(triggeredDateTime), Reservior and/or infusion set load not complete!"},
+            {2.052D, "Instinct Sensor high blood glucose(triggeredDateTime)."},
             {2.209D, $"Check blood glucose With meter(triggeredDateTime),{vbCrLf}" &
                       "Sensor glucose Not available until a BG Is accepted."},
-            {2.21D, "blood glucose Not accepted(triggeredDateTime). Wait at least a 15 minutes before trying again."},
+            {2.21D, "Blood glucose Not accepted(triggeredDateTime). Wait at least a 15 minutes before trying again."},
             {3.221D, $"Sensor grace period ending soon(triggeredDateTime), " &
                       "you will need To change your sensor within 12 hours."},
+            {2.222D, "Sensor expired(triggeredDateTime). Insert New sensor."},
             {2.253D, "Bolus Not delivered (alertClearType)"},
             {2.326D, "Reservoir Low(triggeredDateTime), Change reservoir soon."},
+            {2.34D, "Delivery suspended(triggeredDateTime), Insulin delivery has been stopped For > 30 minutes."},
+            {2.344D, "Pump suspended(triggeredDateTime), insulin delivery has been stopped For > 30 minutes."},
+            {2.35D, "Insulin delivery stopped(triggeredDateTime). (alertClearType)!"},
+            {2.353D, "Bolus Not delivered(triggeredDateTime), due To time out. (alertClearType)!"},
+            {2.5D, $"Reservoir Low(triggeredDateTime). (unitsRemaining) units remaining.{vbCrLf}" &
+                      "Change reservoir?"},
             {3.327D, "Low reservoir(triggeredDateTime)."},
             {3.328D, "Change Infusion Set(triggeredDateTime). Rewind required To Resume basal delivery."},
             {3.329D, "Prolonged low sensor glucose?"},
@@ -174,13 +182,7 @@ Public Class PersistentLookups
             {3.333D, "Sensor glucose falling rapidly?"},
             {3.334D, "Sensor glucose under low limit?"},
             {3.335D, "Sensor glucose over high limit?"},
-            {2.34D, "Delivery suspended(triggeredDateTime), Insulin delivery has been stopped For > 30 minutes."},
-            {2.344D, "Pump suspended(triggeredDateTime), insulin delivery has been stopped For > 30 minutes."},
-            {2.35D, "Insulin delivery stopped(triggeredDateTime). (alertClearType)!"},
-            {2.353D, "Bolus Not delivered(triggeredDateTime), due To time out. (alertClearType)!"},
             {3.38D, "Phones times zone has changed.(triggeredDateTime). (alertClearType)!."},
-            {2.5D, $"Reservoir Low(triggeredDateTime). (unitsRemaining) units remaining.{vbCrLf}" &
-                      "Change reservoir?"},
             {4.6D, "Lost pump communications at(triggeredDateTime). (alertClearType)!."}
             }
 

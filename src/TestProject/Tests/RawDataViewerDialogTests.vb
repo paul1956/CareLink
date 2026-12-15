@@ -8,6 +8,7 @@ Imports System.Text.Json
 Imports System.Threading
 Imports System.Windows.Forms
 Imports CareLink
+Imports FluentAssertions
 Imports Xunit
 
 <Collection("Sequential")>
@@ -62,6 +63,31 @@ Public Class RawDataViewerDialogTests
         SendPointMessage(control.Handle, message:=EM_GETSCROLLPOS, wParam:=IntPtr.Zero, position)
         Return position.Y
     End Function
+
+    <Theory>
+    <InlineData("""after""", """after""")>
+    <InlineData("null", "null")>
+    <InlineData("42", "42")>
+    Public Sub Viewer_DisplaysScalarJson(currentJson As String, expectedCurrent As String)
+        Dim action As Action =
+            Sub()
+                Using dialog As New RawDataViewerDialog(prevJson:=Parse(json:="""before"""),
+                                                        json:=Parse(json:=currentJson))
+                    dialog.Show()
+                    Dim previous As RichTextBox =
+                        DirectCast(dialog.Controls.Find(key:="PreviousRawDataRTB", SearchAllChildren)(0), RichTextBox)
+                    Dim current As RichTextBox =
+                        DirectCast(dialog.Controls.Find(key:="RawDataRTB", SearchAllChildren)(0), RichTextBox)
+                    Dim toggle As CheckBox =
+                        DirectCast(dialog.Controls.Find(key:="CheckBoxDifferenceOnly", SearchAllChildren)(0), CheckBox)
+                    toggle.Checked = False
+
+                    previous.Text.Should().Be(expected:="""before""")
+                    current.Text.Should().Be(expected:=expectedCurrent)
+                End Using
+            End Sub
+        RunOnSta(action)
+    End Sub
 
     <Theory>
     <InlineData("{""a"":1}", "{""a"":1,""b"":null}", "", "$[""b""] = null")>

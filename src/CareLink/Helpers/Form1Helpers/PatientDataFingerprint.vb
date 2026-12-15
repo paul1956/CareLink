@@ -43,15 +43,14 @@ Friend Module PatientDataFingerprint
 
     Private Function ComputeNodeHash(json As JsonElement, key As String) As String
         Dim root As JsonObject = ParseRoot(json)
-        Dim node As JsonNode = Nothing
-        If root Is Nothing OrElse
-           Not root.TryGetPropertyValue(propertyName:=key, jsonNode:=node) OrElse
-           node Is Nothing Then
-
+        If root Is Nothing Then
             Return String.Empty
         End If
 
-        Return Hash(text:=node.ToJsonString())
+        Dim node As JsonNode = Nothing
+        Return If(Not root.TryGetPropertyValue(propertyName:=key, jsonNode:=node) OrElse node Is Nothing,
+                  String.Empty,
+                  Hash(text:=node.ToJsonString()))
     End Function
 
     Private Function Hash(text As String) As String
@@ -61,11 +60,9 @@ Friend Module PatientDataFingerprint
     End Function
 
     Private Function ParseRoot(json As JsonElement) As JsonObject
-        If json.ValueKind <> JsonValueKind.Object Then
-            Return Nothing
-        End If
-
-        Return TryCast(JsonNode.Parse(json:=json.GetRawText()), JsonObject)
+        Return If(json.ValueKind <> JsonValueKind.Object,
+                  Nothing,
+                  TryCast(json.ToJsonNode(), JsonObject))
     End Function
 
     ''' <summary>

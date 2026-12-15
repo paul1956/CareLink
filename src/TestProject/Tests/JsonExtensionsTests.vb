@@ -3,6 +3,7 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.Text.Json
+Imports System.Text.Json.Nodes
 Imports CareLink
 Imports FluentAssertions
 Imports Xunit
@@ -116,6 +117,41 @@ Public Class JsonExtensionsTests
 
         element.ValueKind.Should().Be(expected:=JsonValueKind.String)
         element.GetString().Should().Be(expected:="hello")
+    End Sub
+
+    <Theory>
+    <InlineData("""hello""")>
+    <InlineData("""""")>
+    <InlineData("123.5")>
+    <InlineData("true")>
+    <InlineData("false")>
+    <InlineData("[]")>
+    <InlineData("{}")>
+    Public Sub ToJsonNode_PreservesJsonValue(json As String)
+        Dim node As JsonNode = Parse(json).ToJsonNode()
+
+        node.ToJsonString().Should().Be(expected:=json)
+    End Sub
+
+    <Fact>
+    Public Sub ToJsonNode_NullAndUndefined_AreDistinct()
+        Dim nullNode As JsonNode = Parse(json:="null").ToJsonNode()
+        Dim undefined As JsonElement
+        Dim convert As Func(Of JsonNode) = Function() undefined.ToJsonNode()
+
+        nullNode.Should().BeNull()
+        convert.Should().Throw(Of InvalidOperationException)()
+    End Sub
+
+    <Fact>
+    Public Sub ToJsonNode_MutationsDoNotChangeSourceElement()
+        Dim element As JsonElement = Parse(json:="{""value"":1}")
+        Dim node As JsonNode = element.ToJsonNode()
+
+        node(propertyName:="value") = JsonValue.Create(value:=2)
+
+        element.GetProperty(propertyName:="value").GetInt32().Should().Be(expected:=1)
+        node(propertyName:="value").GetValue(Of Integer)().Should().Be(expected:=2)
     End Sub
 
     Private Shared ReadOnly s_expectation As String() = {"a", "b"}

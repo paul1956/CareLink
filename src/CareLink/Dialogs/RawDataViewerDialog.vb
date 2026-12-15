@@ -141,7 +141,7 @@ Public Class RawDataViewerDialog
             Return Nothing
         End If
 
-        Dim node As JsonNode = JsonNode.Parse(json:=json.GetRawText())
+        Dim node As JsonNode = json.ToJsonNode()
         Dim root As JsonObject = TryCast(node, JsonObject)
         root?.Remove(propertyName:="currentServerTime")
         Return node
@@ -372,14 +372,14 @@ Public Class RawDataViewerDialog
     End Sub
 
     Private Sub LoadData(prevJson As JsonElement, json As JsonElement)
-        Dim rootNode As JsonNode = JsonNode.Parse(json:=json.ToString())
+        Dim rootNode As JsonNode = json.ToJsonNode()
         _currentText = AnnotateTimestamps(text:=rootNode.ToJson)
         _previousText = ""
         _previousDifferences = ""
         _currentDifferences = ""
         _hasDifferences = False
         If Not prevJson.IsEmpty Then
-            Dim prevRootNode As JsonNode = JsonNode.Parse(json:=prevJson.ToString())
+            Dim prevRootNode As JsonNode = prevJson.ToJsonNode()
             _previousText = AnnotateTimestamps(text:=prevRootNode.ToJson)
 
             Dim previousValues As New Dictionary(Of String, JsonNode)(Comparer)
