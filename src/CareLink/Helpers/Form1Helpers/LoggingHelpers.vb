@@ -232,8 +232,9 @@ Public Module LoggerManager
         Else
             ' Provide a best-effort update to the fallback log if available
             Try
-                WriteFallbackLog(
-                    message:=$"UPDATE {startKey}->{endKey}: {message}")
+                Dim message1 As String =
+                    $"UPDATE {startKey}->{endKey}: {message}"
+                WriteFallbackLog(message:=message1)
             Catch
             End Try
         End If

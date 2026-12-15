@@ -26,11 +26,10 @@ Friend Module ClientExtensions
     Public Function IsTokenValid(client2 As Client2,
                                  ByRef message As String,
                                  Optional log As Boolean = True) As Boolean
-        Dim startKey As String
+        Dim startKey As String = "AccessToken"
         If client2.AccessTokenPayload Is Nothing Then
-            startKey = "AccessToken Empty"
             If log Then
-                UpdateMessage(message:=startKey, startKey)
+                UpdateMessage(message:=$"{startKey} Empty", startKey)
             End If
             Return False
         End If
@@ -40,16 +39,14 @@ Friend Module ClientExtensions
             Dim tDiffSeconds As Long = unixTime - unixCurrentTime
             Dim absDiffMinutes As Long = Math.Abs(value:=tDiffSeconds \ 60)
             If tDiffSeconds <= 0 Then
-                startKey = $"Access token has expired"
-                message = $"{startKey} {absDiffMinutes.ToHrMinText} ago."
+                message = $"{startKey} has expired {absDiffMinutes.ToHrMinText} ago."
                 If log Then
                     UpdateMessage(message, startKey)
                 End If
                 Return False
             End If
             If tDiffSeconds < 600 Then
-                startKey = $"Access token is about to expire in"
-                message = $"{startKey} {absDiffMinutes.ToHrMinText}."
+                message = $"{startKey} is about to expire in {absDiffMinutes.ToHrMinText}."
                 If log Then
                     UpdateMessage(message, startKey)
                 End If
@@ -64,8 +61,7 @@ Friend Module ClientExtensions
                 localTime.ToString(format:="M/d/yyyy h:mm tt",
                                    formatProvider:=CultureInfo.InvariantCulture)
 
-            startKey = $"Access token expires in"
-            message = $"{startKey} {absDiffMinutes.ToHrMinText()} at {formatted}"
+            message = $"{startKey} expires in {absDiffMinutes.ToHrMinText()} at {formatted}"
             ' Valid token: return True.
             If log Then
                 UpdateMessage(message, startKey)
