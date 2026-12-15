@@ -52,19 +52,22 @@ Public Class PdfSettingsValueTests
 
     <Fact>
     Public Sub ConfirmedImportReplacesReportButDeclinedImportDoesNot()
-        Dim source As String = GetPdfFixturePath("Test01.pdf")
+        Dim source As String = GetPdfFixturePath(fileName:="Test01.pdf")
         RequirePdfFixture(filePath:=source)
-        Dim testDirectory As String = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))
+        Dim testDirectory As String = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString(format:="N"))
         Directory.CreateDirectory(path:=testDirectory)
         Dim destination As String = Path.Combine(testDirectory, "saved.pdf")
         Try
             File.WriteAllText(path:=destination, contents:="Existing report")
             Using patient As New TestPatientScope(modelNumber:="MMT-1884")
-                Dim decline As Func(Of PdfSettingsRecord, Boolean) = Function(report As PdfSettingsRecord) False
+                Dim decline As Func(Of PdfSettingsRecord, Boolean) =
+                    Function(report As PdfSettingsRecord)
+                        Return False
+                    End Function
                 Dim result As PdfSettingsRecord =
-                    ImportDeviceSettingsReport(source,
-                                               destination,
-                                               confirmReport:=decline)
+                    ImporSettingsReport(source,
+                                        destination,
+                                        confirmReport:=decline)
                 Assert.Null([object]:=result)
                 Assert.Equal(expected:="Existing report",
                              actual:=File.ReadAllText(path:=destination))
@@ -75,9 +78,9 @@ Public Class PdfSettingsValueTests
                     Function(report As PdfSettingsRecord)
                         Return True
                     End Function
-                result = ImportDeviceSettingsReport(source,
-                                                    destination,
-                                                    confirmReport)
+                result = ImporSettingsReport(source,
+                                             destination,
+                                             confirmReport)
                 Assert.NotNull([object]:=result)
                 Assert.True(condition:=result.IsValid)
                 Assert.Equal(expected:=File.ReadAllBytes(path:=source),

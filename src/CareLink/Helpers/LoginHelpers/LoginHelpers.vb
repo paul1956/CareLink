@@ -63,9 +63,27 @@ Friend Module LoginHelpers
         End If
     End Sub
 
-    Friend Function ImportDeviceSettingsReport(source As String,
-                                               destination As String,
-                                               confirmReport As Func(Of PdfSettingsRecord, Boolean)) As PdfSettingsRecord
+    ''' <summary>
+    '''  Determines whether the Device Settings report is missing or more than 30 days old.
+    ''' </summary>
+    ''' <param name="path">The path of the stored report.</param>
+    ''' <param name="now">The current time, or <see langword="Nothing"/> to use the system clock.</param>
+    ''' <returns>
+    '''  <see langword="True"/> if a new report should be requested;
+    '''  otherwise, <see langword="False"/>.
+    ''' </returns>
+    Friend Function DeviceSettingsReportNeedsRefresh(path As String, Optional now? As Date = Nothing) As Boolean
+        If Not File.Exists(path) Then
+            Return True
+        End If
+        Dim currentTime As Date = If(now, Date.Now)
+
+        Return IsFileOlderThan(path, days:=30, referenceDate:=currentTime)
+    End Function
+
+    Friend Function ImporSettingsReport(source As String,
+                                        destination As String,
+                                        confirmReport As Func(Of PdfSettingsRecord, Boolean)) As PdfSettingsRecord
         Dim destinationDirectory As String = Path.GetDirectoryName(path:=destination)
         Directory.CreateDirectory(path:=destinationDirectory)
         Dim stagingPath As String = Path.Combine(destinationDirectory, $".{Guid.NewGuid():N}.pdf")
@@ -83,7 +101,9 @@ Friend Module LoginHelpers
                       overwrite:=True)
             Return report
         Finally
-            If File.Exists(path:=stagingPath) Then File.Delete(path:=stagingPath)
+            If File.Exists(path:=stagingPath) Then
+                File.Delete(path:=stagingPath)
+            End If
         End Try
     End Function
 
@@ -302,22 +322,6 @@ Friend Module LoginHelpers
         Return True
     End Function
 
-    ''' <summary>
-    '''  Determines whether the Device Settings report is missing or more than 30 days old.
-    ''' </summary>
-    ''' <param name="path">The path of the stored report.</param>
-    ''' <param name="now">The current time, or <see langword="Nothing"/> to use the system clock.</param>
-    ''' <returns>
-    '''  <see langword="True"/> if a new report should be requested;
-    '''  otherwise, <see langword="False"/>.
-    ''' </returns>
-    Friend Function DeviceSettingsReportNeedsRefresh(path As String, Optional now? As Date = Nothing) As Boolean
-        If Not File.Exists(path) Then Return True
-        Dim currentTime As Date = If(now, Date.Now)
-
-        Return currentTime - File.GetLastWriteTime(path) > TimeSpan.FromDays(value:=30)
-    End Function
-
     Friend Function RefreshDeviceSettingsReport(owner As Form) As Boolean
         Dim host As String
         Select Case Form1.Client.ServerRegion
@@ -398,7 +402,7 @@ Friend Module LoginHelpers
                                                icon:=MessageBoxIcon.Question) = DialogResult.Yes
                     End Function
                 Dim report As PdfSettingsRecord =
-                    ImportDeviceSettingsReport(source:=fileDialog.FileName,
+                    ImporSettingsReport(source:=fileDialog.FileName,
                                                destination:=GetUserPdfPath(),
                                                confirmReport)
                 If report Is Nothing Then

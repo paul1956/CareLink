@@ -15,6 +15,8 @@ Friend Module FileUtilities
     ''' </summary>
     Private Const LOGIN_DATA_FILENAME As String = "LoginData.json"
 
+    Private Const TOKEN_MAX_AGE_DAYS As Integer = 7
+
     ''' <summary>
     '''  The list of required fields for tokenDataElement data validation.
     ''' </summary>
@@ -24,10 +26,8 @@ Friend Module FileUtilities
         "scope",
         "client_id"}
 
-    Private Const TOKEN_MAX_AGE_DAYS As Integer = 7
-
     Private Function ReadAndValidateTokenJsonElement(
-        Optional tokenBaseFileName As String = LOGIN_DATA_FILENAME) As JsonElement
+            Optional tokenBaseFileName As String = LOGIN_DATA_FILENAME) As JsonElement
 
         Dim path As String = GetLoginDataFileName(tokenBaseFileName)
         Dim message As String
@@ -137,6 +137,27 @@ Friend Module FileUtilities
         Else
             Return tokenBaseFileName
         End If
+    End Function
+
+    ''' <summary>
+    '''  Determines whether a file's last-write time is more than the specified number of days old.
+    ''' </summary>
+    ''' <param name="path">The path of the file.</param>
+    ''' <param name="days">The nonnegative age threshold in days.</param>
+    ''' <param name="referenceDate">The UTC or local reference time used for the comparison.</param>
+    ''' <returns><see langword="True"/> if the file is strictly older than the threshold.</returns>
+    Friend Function IsFileOlderThan(path As String, days As Integer, referenceDate As Date) As Boolean
+        ArgumentOutOfRangeException.ThrowIfNegative(value:=days)
+
+        Dim attributes As FileAttributes = File.GetAttributes(path)
+        If (attributes And FileAttributes.Directory) <> 0 Then
+            Throw New IOException(message:=$"The path is a directory: {path}")
+        End If
+
+        Dim lastWriteTime As Date = If(referenceDate.Kind = DateTimeKind.Utc,
+                                       File.GetLastWriteTimeUtc(path),
+                                       File.GetLastWriteTime(path))
+        Return lastWriteTime.IsDateOlderThan(referenceDate, span:=TimeSpan.FromDays(value:=days))
     End Function
 
     ''' <summary>

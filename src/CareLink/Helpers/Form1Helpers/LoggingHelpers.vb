@@ -10,26 +10,35 @@ Imports System.Threading
 
 Public Module LoggerManager
 
+    Private Const FallbackLogPattern As String = "CareLink_Log_*.log"
+
+    Private ReadOnly s_fallbackStateLock As New Object()
+
+    Private s_fallbackFailure As String
+
+    Private s_fallbackVersion As Long
+
+    Private s_loggerForm As LoggerForm
+
+    Private s_loggerReady As AutoResetEvent
+
+    Private s_loggerThread As Thread
+
+    ' Controls whether verbose logging is enabled. Verbose messages are only
+    ' emitted when this flag is true.
+    Private s_verboseLogging As Boolean = False
+
     ' Fallback log folder for first-run users when the logger window is not visible.
-    Private ReadOnly s_logFolder As String =
+    Friend ReadOnly s_fallbackLogFolder As String =
         Path.Combine(Environment.GetFolderPath(folder:=Environment.SpecialFolder.LocalApplicationData),
                      "CareLink",
                      "Logs")
-
-    Private s_loggerForm As LoggerForm
-    Private s_loggerReady As AutoResetEvent
-    Private s_loggerThread As Thread
 
     ' Controls whether the on-screen logger is shown/used. Initialized in InitLogger.
     ' The authoritative storage for this flag lives in ProgramVariables.SystemVariables
     ' to avoid duplicate module-level symbols that cause ambiguous references.
     ' Do NOT base this on Debugger.IsAttached — the app is frequently run under
     ' a debugger during development and that should not change runtime logging.
-
-    ' Controls whether verbose logging is enabled. Verbose messages are only
-    ' emitted when this flag is true.
-    Private s_verboseLogging As Boolean = False
-
     Public Enum LogLevel
         ErrorLevel
         WarningLevel
@@ -37,37 +46,81 @@ Public Module LoggerManager
         VerboseLevel
     End Enum
 
+    Friend ReadOnly Property FallbackLogFailure As String
+        Get
+            SyncLock s_fallbackStateLock
+                Return s_fallbackFailure
+            End SyncLock
+        End Get
+    End Property
+
+    Friend ReadOnly Property FallbackLogVersion As Long
+        Get
+            Return Interlocked.Read(location:=s_fallbackVersion)
+        End Get
+    End Property
+
+    Friend Sub CleanupFallbackLogs(logFolder As String, referenceDate As Date)
+        Dim failures As New List(Of Exception)()
+        For Each filePath As String In GetFallbackLogFiles(logFolder)
+            Try
+                If IsFileOlderThan(path:=filePath, days:=30, referenceDate) Then
+                    File.Delete(path:=filePath)
+                End If
+            Catch ex As FileNotFoundException
+                ' A file removed by another process no longer needs cleanup.
+            Catch ex As DirectoryNotFoundException
+                ' A directory removed by another process no longer needs cleanup.
+            Catch ex As Exception When TypeOf ex Is IOException OrElse
+                                       TypeOf ex Is UnauthorizedAccessException OrElse
+                                       TypeOf ex Is Security.SecurityException
+                failures.Add(item:=ex)
+            End Try
+        Next
+        If failures.Count > 0 Then
+            Throw New AggregateException(message:="Could not remove one or more old fallback logs.", failures)
+        End If
+    End Sub
+
+    Friend Function GetFallbackLogFiles(logFolder As String) As String()
+        Try
+            Return Directory.GetFiles(path:=logFolder, searchPattern:=FallbackLogPattern)
+        Catch ex As DirectoryNotFoundException
+            If File.Exists(path:=logFolder) Then
+                Throw New IOException(message:=$"The fallback log path is not a directory: {logFolder}", innerException:=ex)
+            End If
+            Return Array.Empty(Of String)()
+        End Try
+    End Function
+
+    Friend Sub RecordFallbackLogFailure(operation As String, ex As Exception)
+        Dim failure As String = $"{operation}: {ex.Message}"
+        SyncLock s_fallbackStateLock
+            s_fallbackFailure = failure
+        End SyncLock
+        Interlocked.Increment(location:=s_fallbackVersion)
+        Trace.TraceError(message:=failure)
+    End Sub
+
     Friend Sub WriteFallbackLog(message As String, level As LogLevel, logFolder As String)
         If level <> LogLevel.ErrorLevel AndAlso level <> LogLevel.WarningLevel Then
             Return
         End If
 
         Try
-            If String.IsNullOrWhiteSpace(value:=logFolder) Then
-                Return
-            End If
-
             Directory.CreateDirectory(path:=logFolder)
 
             Dim timestamp As String =
                 Date.UtcNow.ToString(format:="yyyyMMdd_HHmmss_fff",
                                      provider:=CultureInfo.InvariantCulture)
             Dim fileName As String =
-                Path.Combine(logFolder, $"CareLink_Log_{timestamp}.log")
+                Path.Combine(logFolder, $"CareLink_Log_{timestamp}_{Guid.NewGuid():N}.log")
 
-            Dim asmVersion As String = "?"
-            Try
-                Dim entry As Assembly = Assembly.GetEntryAssembly()
-                If entry IsNot Nothing Then
-                    Dim ver As Version = entry.GetName().Version
-                    If ver IsNot Nothing Then
-                        asmVersion = ver.ToString()
-                    End If
-                Else
-                    asmVersion = FileVersionInfo.GetVersionInfo(Assembly.GetExecutingAssembly().Location).FileVersion
-                End If
-            Catch
-            End Try
+            Dim entry As Assembly =
+                If(Assembly.GetEntryAssembly(), Assembly.GetExecutingAssembly())
+
+            Dim asmVersion As String =
+                If(entry.GetName().Version?.ToString(), "?")
 
             Dim lines As New List(Of String) From {
                 $"TimestampUTC: {Date.UtcNow.ToString(format:="o",
@@ -82,9 +135,15 @@ Public Module LoggerManager
                 message
             }
 
-            File.AppendAllLines(path:=fileName, contents:=lines)
-        Catch
-            ' Ignore logging failures
+            File.WriteAllLines(path:=fileName, contents:=lines)
+            Interlocked.Increment(location:=s_fallbackVersion)
+        Catch ex As Exception When TypeOf ex Is IOException OrElse
+                                   TypeOf ex Is UnauthorizedAccessException OrElse
+                                   TypeOf ex Is Security.SecurityException OrElse
+                                   TypeOf ex Is ArgumentException OrElse
+                                   TypeOf ex Is NotSupportedException
+            RecordFallbackLogFailure(operation:="Could not write fallback log",
+                                     ex)
         End Try
     End Sub
 
@@ -195,10 +254,13 @@ Public Module LoggerManager
                     s_loggerForm.LogMessage(message:=output)
                 End If
             Else
-                WriteFallbackLog(message:=output, level, logFolder:=s_logFolder)
+                WriteFallbackLog(message:=output,
+                                 level,
+                                 logFolder:=s_fallbackLogFolder)
             End If
-        Catch
-            ' Swallow any logging exceptions; logging should never crash the app
+        Catch ex As Exception
+            RecordFallbackLogFailure(operation:="Could not log message",
+                                     ex)
         End Try
     End Sub
 

@@ -13,7 +13,7 @@ Friend Class CursorState
 
     ' Timer used to clear a stuck WaitCursor after a safety timeout.
     ' Stored on the CursorState so it is tied to the lifetime of the owning Form via the ConditionalWeakTable.
-    Public waitTimer As System.Threading.Timer
+    Public waitTimer As Threading.Timer
 
     ' Lock object to synchronize access to the waitTimer
     Public waitTimerLock As New Object()

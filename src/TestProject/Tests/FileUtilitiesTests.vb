@@ -26,12 +26,47 @@ Public Class FileUtilitiesTests
     End Sub
 
     <Fact>
+    Public Sub IsFileOlderThan_AndDeviceSettingsRefresh_UseStrictAgeBoundary()
+        Dim filePath As String = Path.GetTempFileName()
+        Try
+            Dim lastWrite As New Date(year:=2025, month:=1, day:=15, hour:=12, minute:=0, second:=0)
+            File.SetLastWriteTime(path:=filePath, lastWriteTime:=lastWrite)
+            lastWrite = File.GetLastWriteTime(filePath)
+            Dim cutoff As Date = lastWrite.AddDays(value:=30)
+
+            IsFileOlderThan(path:=filePath, days:=30, referenceDate:=cutoff).Should().BeFalse()
+            DeviceSettingsReportNeedsRefresh(path:=filePath, now:=cutoff).Should().BeFalse()
+            IsFileOlderThan(path:=filePath, days:=30, referenceDate:=cutoff.AddSeconds(value:=1)).Should().BeTrue()
+            DeviceSettingsReportNeedsRefresh(path:=filePath, now:=cutoff.AddSeconds(value:=1)).Should().BeTrue()
+            IsFileOlderThan(path:=filePath, days:=30, referenceDate:=cutoff.AddSeconds(value:=-1)).Should().BeFalse()
+        Finally
+            File.Delete(path:=filePath)
+        End Try
+    End Sub
+
+    <Fact>
+    Public Sub IsFileOlderThan_MissingFileThrows_AndMissingReportNeedsRefresh()
+        Dim filePath As String = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf")
+        Dim act As Action = Sub() IsFileOlderThan(path:=filePath, days:=30, referenceDate:=Date.Now)
+
+        act.Should().Throw(Of FileNotFoundException)()
+        DeviceSettingsReportNeedsRefresh(path:=filePath).Should().BeTrue()
+    End Sub
+
+    <Fact>
+    Public Sub IsFileOlderThan_RejectsNegativeDays()
+        Dim act As Action = Sub() IsFileOlderThan(path:="unused", days:=-1, referenceDate:=Date.Now)
+
+        act.Should().Throw(Of ArgumentOutOfRangeException)().WithParameterName("days")
+    End Sub
+
+    <Fact>
     Public Sub ReadJsonElementFromFile_ValidFile_ReturnsElement()
         Dim temp As String = Path.GetTempFileName()
         Try
             Dim xTruePath As String = Path.Combine(AppContext.BaseDirectory, "TestData", "x_true.json")
             File.WriteAllText(path:=temp, contents:=File.ReadAllText(path:=xTruePath))
-            Dim elem As JsonElement = ReadJsonElementFromFile(temp)
+            Dim elem As JsonElement = ReadJsonElementFromFile(path:=temp)
             elem.ValueKind.Should().Be(expected:=JsonValueKind.Object)
             elem.GetProperty(propertyName:="x").GetBoolean().Should().BeTrue()
         Finally
@@ -45,7 +80,7 @@ Public Class FileUtilitiesTests
         Dim tokenPath As String = Path.Combine(AppContext.BaseDirectory, "TestData", "token_basic.json")
         Try
             File.WriteAllText(path:=temp, contents:=File.ReadAllText(path:=tokenPath))
-            File.SetLastWriteTimeUtc(temp, Date.UtcNow.AddDays(-8))
+            File.SetLastWriteTimeUtc(path:=temp, lastWriteTimeUtc:=Date.UtcNow.AddDays(value:=-8))
 
             Dim elem As JsonElement = ReadTokenFile(tokenBaseFileName:=temp)
 

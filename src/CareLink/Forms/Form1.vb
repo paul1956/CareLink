@@ -20,23 +20,36 @@ Public Class Form1
 
     Private ReadOnly _calibrationToolTip As New ToolTip()
     Private ReadOnly _carbRatio As New ToolTip()
+
+    Private ReadOnly _fallbackLogStatus As New ToolStripStatusLabel() With {
+        .AccessibleName = "Fallback log status",
+        .BorderSides = ToolStripStatusLabelBorderSides.Left Or ToolStripStatusLabelBorderSides.Right,
+        .BorderStyle = Border3DStyle.RaisedOuter,
+        .Image = My.Resources.Resources.NotificationAlertRed_16x,
+        .IsLink = True,
+        .Text = "!",
+        .Visible = False}
+
     Private ReadOnly _pendingHeaderUpdates As New HashSet(Of String)(Comparer)
-    Private ReadOnly _refreshDeviceSettingsMenu As New ToolStripMenuItem("Refresh Device Settings Report")
 
     Private ReadOnly _processName As String =
         Process.GetCurrentProcess().ProcessName
 
+    Private ReadOnly _refreshDeviceSettingsMenu As New ToolStripMenuItem("Refresh Device Settings Report")
     Private ReadOnly _sensorLifeToolTip As New ToolTip()
     Private ReadOnly _sgMiniDisplay As New SgMiniForm(form1:=Me)
     Private ReadOnly _updatingLock As New Object()
     Private _activeInsulinChartAbsoluteRectangle As RectangleF = RectangleF.Empty
     Private _dgvSummaryPrevColIndex As Integer = -1
     Private _dgvSummaryPrevRowIndex As Integer = -1
+    Private _fallbackLogPollTicks As Integer
+    Private _fallbackLogTimer As System.Windows.Forms.Timer
     Private _formScale As New SizeF(width:=1.0F, height:=1.0F)
     Private _infusionSetLabel2Backup As String
     Private _infusionSetLabel3Backup As String
     Private _infusionSetLabel4Backup As String
     Private _inMouseMove As Boolean = False
+    Private _lastFallbackLogVersion As Long = -1
     Private _lastMarkerTabLocation As (Page As Integer, Tab As Integer) = (Page:=0, Tab:=0)
     Private _lastSummaryTabIndex As Integer = 0
     Private _latestActiveInsulin As Single = 0
@@ -3574,6 +3587,12 @@ Public Class Form1
         End Try
     End Function
 
+    Private Sub Form1_Activated(sender As Object, e As EventArgs) Handles MyBase.Activated
+        If _fallbackLogTimer IsNot Nothing Then
+            Me.RefreshFallbackLogStatus()
+        End If
+    End Sub
+
     ''' <summary>
     '''  Handles the <see cref="Form.FormClosing"/> event for the main form.
     '''  Performs cleanup tasks such as disposing of the notification icon
@@ -3586,6 +3605,7 @@ Public Class Form1
     '''  Ensures proper resource cleanup before the application exits
     ''' </remarks>
     Private Sub Form1_FormClosing(sender As Object, e As FormClosingEventArgs) Handles MyBase.FormClosing
+        _fallbackLogTimer?.Stop()
         CleanUp()
         Me.NotifyIcon1?.Dispose()
         Me.NotifyIcon1 = Nothing
@@ -3606,6 +3626,7 @@ Public Class Form1
     '''  and responding to user and system events.
     ''' </remarks>
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        Me.InitializeFallbackLogStatus()
         AddHandler _refreshDeviceSettingsMenu.Click, AddressOf Me.RefreshDeviceSettingsMenu_Click
         Me.MenuStartHere.DropDownItems.Insert(
             index:=Me.MenuStartHere.DropDownItems.IndexOf(Me.MenuStartManuallyImportDeviceSettings),
@@ -3838,6 +3859,49 @@ Public Class Form1
 
 #Region "Start Here Menu Events"
 
+    Private Sub FallbackLogStatus_Click(sender As Object, e As EventArgs)
+        If Not String.IsNullOrEmpty(value:=FallbackLogFailure) Then
+            MessageBox.Show(owner:=Me,
+                            text:=FallbackLogFailure,
+                            caption:="Fallback log error",
+                            buttons:=MessageBoxButtons.OK,
+                            icon:=MessageBoxIcon.Warning)
+        End If
+        Me.ShowCleanupFilesDialog()
+    End Sub
+
+    Private Sub FallbackLogTimer_Tick(sender As Object, e As EventArgs)
+        _fallbackLogPollTicks += 1
+        If _lastFallbackLogVersion <> FallbackLogVersion OrElse
+           _fallbackLogPollTicks >= 10 Then
+
+            _fallbackLogPollTicks = 0
+            Me.RefreshFallbackLogStatus()
+        End If
+    End Sub
+
+    Private Sub InitializeFallbackLogStatus()
+        Me.StatusStrip1.ShowItemToolTips = True
+        Me.StatusStrip1.Items.Insert(index:=Me.StatusStrip1.Items.IndexOf(Me.StatusStripDotNetVersion),
+                                     value:=_fallbackLogStatus)
+        AddHandler _fallbackLogStatus.Click, AddressOf Me.FallbackLogStatus_Click
+        Try
+            CleanupFallbackLogs(logFolder:=s_fallbackLogFolder,
+                                referenceDate:=Date.UtcNow)
+        Catch ex As Exception When TypeOf ex Is IOException OrElse
+                                   TypeOf ex Is UnauthorizedAccessException OrElse
+                                   TypeOf ex Is Security.SecurityException OrElse
+                                   TypeOf ex Is AggregateException
+            RecordFallbackLogFailure(operation:="Could not clean up old fallback logs",
+                                     ex)
+        End Try
+
+        Me.RefreshFallbackLogStatus()
+        _fallbackLogTimer = New System.Windows.Forms.Timer(container:=components) With {.Interval = 1000}
+        AddHandler _fallbackLogTimer.Tick, AddressOf Me.FallbackLogTimer_Tick
+        _fallbackLogTimer.Start()
+    End Sub
+
     ''' <summary>
     '''  Handles the <see cref="Form.Click"/> event for the Start Here menu item.
     '''  This event is raised when the Start Here menu item is clicked.
@@ -3848,10 +3912,7 @@ Public Class Form1
     Private Sub MenuStartCleanUpObsoleteFiles_Click(sender As Object, e As EventArgs) _
         Handles MenuStartCleanUpObsoleteFiles.Click
 
-        ' Opens a dialog to clean up obsolete files.
-        Using dialog As New CleanupStaleFilesDialog With {.Text = $"Cleanup Obsolete Files"}
-            dialog.ShowDialog()
-        End Using
+        Me.ShowCleanupFilesDialog()
     End Sub
 
     ''' <summary>
@@ -4018,22 +4079,6 @@ Public Class Form1
                 End Try
             End If
         End Using
-    End Sub
-
-    Private Sub RefreshDeviceSettingsMenu_Click(sender As Object, e As EventArgs)
-        Dim timerWasRunning As Boolean = SetServerUpdateTimer(Start:=False)
-        Try
-            If RefreshDeviceSettingsReport(owner:=Me) Then
-                MessageBox.Show(owner:=Me,
-                                text:="The Device Settings report was refreshed. " &
-                                      "Existing pump configuration settings were not changed.",
-                                caption:="Device Settings Report",
-                                buttons:=MessageBoxButtons.OK,
-                                icon:=MessageBoxIcon.Information)
-            End If
-        Finally
-            SetServerUpdateTimer(Start:=timerWasRunning)
-        End Try
     End Sub
 
     ''' <summary>
@@ -4243,6 +4288,66 @@ Public Class Form1
     Private Sub MenuViewShowRawJsonData_Click(sender As Object, e As EventArgs) Handles MenuViewRawJsonData.Click
         Dim rawDataDialog As New RawDataViewerDialog(prevJson:=PreviousPatientDataElement, json:=PatientDataElement)
         rawDataDialog.ShowDialog(owner:=My.Forms.Form1)
+    End Sub
+
+    Private Sub RefreshDeviceSettingsMenu_Click(sender As Object, e As EventArgs)
+        Dim timerWasRunning As Boolean = SetServerUpdateTimer(Start:=False)
+        Try
+            If RefreshDeviceSettingsReport(owner:=Me) Then
+                MessageBox.Show(owner:=Me,
+                                text:="The Device Settings report was refreshed. " &
+                                      "Existing pump configuration settings were not changed.",
+                                caption:="Device Settings Report",
+                                buttons:=MessageBoxButtons.OK,
+                                icon:=MessageBoxIcon.Information)
+            End If
+        Finally
+            SetServerUpdateTimer(Start:=timerWasRunning)
+        End Try
+    End Sub
+
+    Private Sub RefreshFallbackLogStatus()
+        _lastFallbackLogVersion = FallbackLogVersion
+        Me.RefreshFallbackLogStatus(logFolder:=s_fallbackLogFolder,
+                                    failure:=FallbackLogFailure)
+    End Sub
+
+    Private Sub ShowCleanupFilesDialog()
+        If Process.GetProcessesByName(processName:=_processName).Length <> 1 Then
+            MessageBox.Show(owner:=Me,
+                            text:="Close other CareLink instances before cleaning up files.",
+                            caption:="Cleanup unavailable",
+                            buttons:=MessageBoxButtons.OK,
+                            icon:=MessageBoxIcon.Information)
+            Return
+        End If
+
+        Try
+            Using dialog As New CleanupStaleFilesDialog With {.Text = "Cleanup Obsolete Files"}
+                dialog.ShowDialog(owner:=Me)
+            End Using
+        Finally
+            Me.RefreshFallbackLogStatus()
+        End Try
+    End Sub
+
+    Friend Sub RefreshFallbackLogStatus(logFolder As String,
+                                        failure As String)
+        Dim hasLogs As Boolean = False
+        Try
+            hasLogs = GetFallbackLogFiles(logFolder).Length > 0
+        Catch ex As Exception When TypeOf ex Is IOException OrElse
+                                   TypeOf ex Is UnauthorizedAccessException OrElse
+                                   TypeOf ex Is Security.SecurityException
+            failure = $"Could not list fallback logs: {ex.Message}"
+            Trace.TraceError(message:=failure)
+        End Try
+
+        _fallbackLogStatus.Visible = hasLogs OrElse Not String.IsNullOrEmpty(value:=failure)
+        _fallbackLogStatus.ToolTipText = If(String.IsNullOrEmpty(value:=failure),
+                                            "Fallback logs are available. Click to clean them up.",
+                                            failure)
+        _fallbackLogStatus.AccessibleDescription = _fallbackLogStatus.ToolTipText
     End Sub
 
 #End Region ' Start Here Menu Events
@@ -4822,23 +4927,6 @@ Public Class Form1
 
 #Region "Summary Events"
 
-    Private Sub PositionSensorDaysLabel()
-        Dim size As Size = Me.SensorTimeLeftPictureBox.ClientSize
-        Me.SensorDaysLeftLabel.SetBounds(x:=CInt(size.Width * 0.06),
-                                        y:=CInt(size.Height * 0.27),
-                                        width:=CInt(size.Width * 0.7),
-                                        height:=CInt(size.Height * 0.5))
-    End Sub
-
-    Private Sub SensorTimeLeftPictureBox_Resize(sender As Object, e As EventArgs) _
-        Handles SensorTimeLeftPictureBox.Resize
-
-        If Me.SensorDaysLeftLabel IsNot Nothing AndAlso
-           Me.SensorDaysLeftLabel.Parent Is Me.SensorTimeLeftPictureBox Then
-            Me.PositionSensorDaysLabel()
-        End If
-    End Sub
-
     ''' <summary>
     '''  Handles the <see cref="MouseHover"/> event for the CalibrationDueImage control.
     '''  Displays a tooltip with the time of the next calibration if it is
@@ -4876,6 +4964,23 @@ Public Class Form1
         End If
         Dim caption As String = $"Carb Ratio {CDbl(s_totalCarbs / s_totalManualBolus):N1}"
         _carbRatio.SetToolTip(control:=DirectCast(sender, Label), caption)
+    End Sub
+
+    Private Sub PositionSensorDaysLabel()
+        Dim size As Size = Me.SensorTimeLeftPictureBox.ClientSize
+        Me.SensorDaysLeftLabel.SetBounds(x:=CInt(size.Width * 0.06),
+                                         y:=CInt(size.Height * 0.27),
+                                         width:=CInt(size.Width * 0.7),
+                                         height:=CInt(size.Height * 0.5))
+    End Sub
+
+    Private Sub SensorTimeLeftPictureBox_Resize(sender As Object, e As EventArgs) _
+        Handles SensorTimeLeftPictureBox.Resize
+
+        If Me.SensorDaysLeftLabel IsNot Nothing AndAlso
+           Me.SensorDaysLeftLabel.Parent Is Me.SensorTimeLeftPictureBox Then
+            Me.PositionSensorDaysLabel()
+        End If
     End Sub
 
 #End Region ' Summary Events
@@ -6533,6 +6638,82 @@ Public Class Form1
     End Sub
 
     ''' <summary>
+    '''  Refreshes the DataGridViews that only change when new data arrives from the pump.
+    ''' </summary>
+    Private Sub UpdateOtherDataGridViews()
+        Dim table As DataTable
+        If PatientData.LastAlarm IsNot Nothing Then
+            Dim classCollection1 As List(Of SummaryRecord) =
+                GetSummaryRecords(jsonDictionary:=PatientData.LastAlarm.ToDictionary())
+            UpdateSummaryTab(dgv:=Me.DgvLastAlarm,
+                             classCollection:=classCollection1,
+                             sort:=True, hideHeaderColumn:=True)
+        Else
+            Me.TlpLastAlarm.
+                DisplayDataTable(Of LastAlarm)(table:=Nothing,
+                                               className:=NameOf(LastAlarm),
+                                               rowIndex:=ServerDataEnum.lastAlarm,
+                                               hideRecordNumberColumn:=True)
+        End If
+        table = {s_activeInsulin}.ToList().ToDataTable()
+        Me.TlpActiveInsulin.
+            DisplayDataTable(Of ActiveInsulin)(table,
+                                               className:=NameOf(ActiveInsulin),
+                                               rowIndex:=ServerDataEnum.activeInsulin,
+                                               hideRecordNumberColumn:=True)
+
+        table = LimitRecordsList.ToDataTable()
+        Me.TlpLimits.
+            DisplayDataTable(Of Limit)(table,
+                                       className:=NameOf(Limit),
+                                       rowIndex:=ServerDataEnum.limits)
+
+        If PatientData.TherapyAlgorithmState IsNot Nothing Then
+            Dim classCollection2 As List(Of SummaryRecord) =
+                GetSummaryRecords(jsonDictionary:=PatientData.TherapyAlgorithmState.ToDictionary)
+            UpdateSummaryTab(dgv:=Me.DgvTherapyAlgorithmState,
+                             classCollection:=classCollection2,
+                             sort:=False,
+                             hideHeaderColumn:=True)
+        End If
+
+        table = BasalList.ClassCollection.ToDataTable()
+        Me.TlpBasal.
+            DisplayDataTable(Of Basal)(table,
+                                       className:=NameOf(Basal),
+                                       rowIndex:=ServerDataEnum.basal,
+                                       hideRecordNumberColumn:=True)
+
+        Me.UpdateMarkerTabs()
+        Me.UpdateNotificationTabs()
+
+        Me.MenuStartHere.Enabled = True
+        ProgramInitialized = True
+        Me.UpdateChartTreatment()
+        Me.UpdateActiveInsulinChart()
+        Me.UpdateActiveInsulin()
+
+        Me.ShowHideLegends()
+
+        If My.Settings.SystemAudioAlertsEnabled AndAlso
+            My.Settings.SystemSpeechRecognitionThreshold <> 1 Then
+
+            InitializeSpeechRecognition()
+        Else
+            CancelSpeechRecognition()
+        End If
+        ' Use CursorFinished to clear any cursor operations that may have been started
+        ' during initialization. Do not call SetOwnerCursor directly here because
+        ' initialization does multiple steps and may be coordinated with other
+        ' reference-counted cursor operations elsewhere.
+        ' Finish the cursor operation started at the beginning of UpdateAllTabPages,
+        ' then assert there are no pending bindings or cursor operations. The
+        ' assertion must run after CursorFinished so it observes the post-cleanup
+        ' state rather than the intentionally-started operation.
+        Me.CursorFinished(pumpMessages:=True)
+    End Sub
+
+    ''' <summary>
     '''  Updates the pump battery status display on the home tab.
     '''  This method updates the pump battery picture box and
     '''  remaining battery percentage label based on the current pump battery level.
@@ -6913,81 +7094,6 @@ Public Class Form1
 
         s_lastStableDataHash = stableHash
         s_lastSgHash = sgHash
-
-        If My.Settings.SystemAudioAlertsEnabled AndAlso
-            My.Settings.SystemSpeechRecognitionThreshold <> 1 Then
-
-            InitializeSpeechRecognition()
-        Else
-            CancelSpeechRecognition()
-        End If
-        ' Use CursorFinished to clear any cursor operations that may have been started
-        ' during initialization. Do not call SetOwnerCursor directly here because
-        ' initialization does multiple steps and may be coordinated with other
-        ' reference-counted cursor operations elsewhere.
-        ' Finish the cursor operation started at the beginning of UpdateAllTabPages,
-        ' then assert there are no pending bindings or cursor operations. The
-        ' assertion must run after CursorFinished so it observes the post-cleanup
-        ' state rather than the intentionally-started operation.
-        Me.CursorFinished(pumpMessages:=True)
-    End Sub
-
-    ''' <summary>
-    '''  Refreshes the DataGridViews that only change when new data arrives from the pump.
-    ''' </summary>
-    Private Sub UpdateOtherDataGridViews()
-        Dim table As DataTable
-        If PatientData.LastAlarm IsNot Nothing Then
-            Dim classCollection1 As List(Of SummaryRecord) =
-                GetSummaryRecords(jsonDictionary:=PatientData.LastAlarm.ToDictionary())
-            UpdateSummaryTab(dgv:=Me.DgvLastAlarm,
-                             classCollection:=classCollection1,
-                             sort:=True, hideHeaderColumn:=True)
-        Else
-            Me.TlpLastAlarm.
-                DisplayDataTable(Of LastAlarm)(table:=Nothing,
-                                               className:=NameOf(LastAlarm),
-                                               rowIndex:=ServerDataEnum.lastAlarm,
-                                               hideRecordNumberColumn:=True)
-        End If
-        table = {s_activeInsulin}.ToList().ToDataTable()
-        Me.TlpActiveInsulin.
-            DisplayDataTable(Of ActiveInsulin)(table,
-                                               className:=NameOf(ActiveInsulin),
-                                               rowIndex:=ServerDataEnum.activeInsulin,
-                                               hideRecordNumberColumn:=True)
-
-        table = LimitRecordsList.ToDataTable()
-        Me.TlpLimits.
-            DisplayDataTable(Of Limit)(table,
-                                      className:=NameOf(Limit),
-                                      rowIndex:=ServerDataEnum.limits)
-
-        If PatientData.TherapyAlgorithmState IsNot Nothing Then
-            Dim classCollection2 As List(Of SummaryRecord) =
-            GetSummaryRecords(jsonDictionary:=PatientData.TherapyAlgorithmState.ToDictionary)
-            UpdateSummaryTab(dgv:=Me.DgvTherapyAlgorithmState,
-                         classCollection:=classCollection2,
-                         sort:=False, hideHeaderColumn:=True)
-        End If
-
-        table = BasalList.ClassCollection.ToDataTable()
-        Me.TlpBasal.
-            DisplayDataTable(Of Basal)(table,
-                                       className:=NameOf(Basal),
-                                       rowIndex:=ServerDataEnum.basal,
-                                       hideRecordNumberColumn:=True)
-
-        Me.UpdateMarkerTabs()
-        Me.UpdateNotificationTabs()
-
-        Me.MenuStartHere.Enabled = True
-        ProgramInitialized = True
-        Me.UpdateChartTreatment()
-        Me.UpdateActiveInsulinChart()
-        Me.UpdateActiveInsulin()
-
-        Me.ShowHideLegends()
 
         If My.Settings.SystemAudioAlertsEnabled AndAlso
             My.Settings.SystemSpeechRecognitionThreshold <> 1 Then

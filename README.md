@@ -59,6 +59,14 @@ To refresh on demand, use **Start Here > Refresh Device Settings Report** while 
 patient. The refreshed report is available in Pump Setup; the action does not automatically change
 existing pump configuration settings. Manual PDF import remains available.
 
+## Fallback logs
+
+When the logger window is hidden, warnings and errors are saved in `%LOCALAPPDATA%\CareLink\Logs`.
+A red alert in the bottom status bar indicates that fallback logs exist or that logging failed; hover
+for details or click it to open cleanup. **Start Here > Cleanup Obsolete Files** also lists the logs
+alongside error reports. Selected files are sent to the Recycle Bin. At startup, fallback logs more
+than 30 days old are automatically deleted; newer logs and other files are left untouched.
+
 ## Notification messages
 
 When CareLink encounters an unknown numeric fault ID, it asks for a message and saves it in

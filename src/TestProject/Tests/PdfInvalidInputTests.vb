@@ -31,9 +31,11 @@ Public Class PdfInvalidInputTests
     <InlineData("Glucose settings - highs")>
     <InlineData("Alert volume and mute")>
     Public Sub FlexReportWithMissingSectionIsRejected(section As String)
-        Dim filePath As String = GetPdfFixturePath("TestDataV201.pdf")
+        Dim filePath As String = GetPdfFixturePath(fileName:="TestDataV201.pdf")
         RequirePdfFixture(filePath)
-        Dim text As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=1)
+        Dim text As String = ExtractPdfPigLayoutText(filePath,
+                                                     startPageNumber:=0,
+                                                     endPageNumber:=1)
         ValidateFlexSections(pageText:=text)
         Dim incomplete As String = text.Replace(oldValue:=section,
                                                 newValue:="Missing section",
@@ -58,9 +60,9 @@ Public Class PdfInvalidInputTests
                 Dim confirm As Func(Of PdfSettingsRecord, Boolean) = Function(report As PdfSettingsRecord) True
                 Dim import As Action =
                     Sub()
-                        ImportDeviceSettingsReport(source,
-                                                   destination,
-                                                   confirmReport:=confirm)
+                        ImporSettingsReport(source,
+                                            destination,
+                                            confirmReport:=confirm)
                     End Sub
                 Assert.Throws(Of InvalidDataException)(testCode:=import)
             End Using
@@ -83,7 +85,7 @@ Public Class PdfInvalidInputTests
         Try
             File.WriteAllText(path:=filePath, contents:="This is not a PDF.")
             AssertRejected(filePath)
-            Dim fixture As String = GetPdfFixturePath("Test01.pdf")
+            Dim fixture As String = GetPdfFixturePath(fileName:="Test01.pdf")
             RequirePdfFixture(filePath:=fixture)
             Dim bytes As Byte() = File.ReadAllBytes(path:=fixture)
             File.WriteAllBytes(path:=filePath, bytes:=bytes.Take(count:=bytes.Length \ 2).ToArray())
