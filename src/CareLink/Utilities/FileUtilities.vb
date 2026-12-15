@@ -61,7 +61,7 @@ Friend Module FileUtilities
                 Dim propElem As JsonElement = Nothing
                 If Not tokenData.TryGetProperty(propertyName, value:=propElem) Then
                     message = $"ERROR: field {propertyName} is missing from tokenDataElement file"
-                    LogMessage(message)
+                    LogMessage(message, level:=LogLevel.ErrorLevel)
                     Return Nothing
                 End If
             Next
@@ -87,7 +87,7 @@ Friend Module FileUtilities
         Catch ex As JsonException
             message =
                 $"ERROR: failed parsing tokenDataElement file {path}: {ex.Message}"
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
             Return Nothing
         End Try
     End Function
@@ -145,7 +145,8 @@ Friend Module FileUtilities
     ''' </summary>
     Friend Function ReadJsonElementFromFile(path As String) As JsonElement
         If Not File.Exists(path) Then
-            LogMessage(message:=$"ERROR: file {path} not found")
+            LogMessage(message:=$"ERROR: file {path} not found",
+                       level:=LogLevel.ErrorLevel)
             Return Nothing
         End If
 
@@ -161,7 +162,7 @@ Friend Module FileUtilities
         Catch ex As Exception
             Dim message As String =
                 $"ERROR: failed reading file {path}: {ex.Message}"
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
             Return Nothing
         End Try
     End Function
@@ -199,7 +200,7 @@ Friend Module FileUtilities
         Catch ex As JsonException
             Dim message As String =
                 $"Failed parsing tokenDataElement data to TokenData: {ex.Message}"
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
             Return Nothing
         End Try
     End Function
@@ -257,7 +258,8 @@ Friend Module FileUtilities
         Try
             File.WriteAllText(path, contents)
         Catch ex As Exception
-            LogMessage(message:=$"ERROR: failed writing token file {path}: {ex.Message}")
+            LogMessage(message:=$"ERROR: failed writing token file {path}: {ex.Message}",
+                       level:=LogLevel.ErrorLevel)
         End Try
     End Sub
 
@@ -273,7 +275,8 @@ Friend Module FileUtilities
         Try
             contents = token.ToJson()
         Catch ex As Exception
-            LogMessage(message:=$"ERROR: failed serializing tokenDataElement to file {path}: {ex.Message}")
+            LogMessage(message:=$"ERROR: failed serializing tokenDataElement to file {path}: {ex.Message}",
+                       level:=LogLevel.ErrorLevel)
             Return
         End Try
         File.WriteAllText(path, contents)

@@ -278,7 +278,8 @@ Partial Public Class CareLinkUserDataRecord
     '''  Ends the current edit transaction, committing the changes.
     ''' </summary>
     Public Sub EndEdit() Implements IEditableObject.EndEdit
-        LogMessage(message:=$"Start EndEdit{_userData._iD}{_userData._careLinkUserName}", verbose:=True)
+        LogMessage(message:=$"Start EndEdit{_userData._iD}{_userData._careLinkUserName}",
+                   verbose:=True)
         If _inTxn Then
             _backupData = New CareLinkUserData()
             _inTxn = False

@@ -37,19 +37,23 @@ Public Module LoggerManager
         VerboseLevel
     End Enum
 
-    Private Sub WriteFallbackLog(message As String)
+    Friend Sub WriteFallbackLog(message As String, level As LogLevel, logFolder As String)
+        If level <> LogLevel.ErrorLevel AndAlso level <> LogLevel.WarningLevel Then
+            Return
+        End If
+
         Try
-            If String.IsNullOrWhiteSpace(value:=s_logFolder) Then
+            If String.IsNullOrWhiteSpace(value:=logFolder) Then
                 Return
             End If
 
-            Directory.CreateDirectory(path:=s_logFolder)
+            Directory.CreateDirectory(path:=logFolder)
 
             Dim timestamp As String =
                 Date.UtcNow.ToString(format:="yyyyMMdd_HHmmss_fff",
                                      provider:=CultureInfo.InvariantCulture)
             Dim fileName As String =
-                Path.Combine(s_logFolder, $"CareLink_Log_{timestamp}.log")
+                Path.Combine(logFolder, $"CareLink_Log_{timestamp}.log")
 
             Dim asmVersion As String = "?"
             Try
@@ -161,11 +165,11 @@ Public Module LoggerManager
     End Sub
 
     ''' <summary>
-    '''  Logs a message to the logger form and the Visual Studio Output window if a debugger is attached.
+    '''  Logs a message to the logger form, or writes warnings and errors to a fallback file when it is hidden.
     ''' </summary>
-    ''' <param name="message">
-    '''  The message to log.
-    ''' </param>
+    ''' <param name="message">The message to log.</param>
+    ''' <param name="verbose">Whether the message requires verbose logging to be enabled.</param>
+    ''' <param name="level">The severity of the message.</param>
     <Extension>
     Public Sub LogMessage(message As String,
                           Optional verbose As Boolean = False,
@@ -191,9 +195,7 @@ Public Module LoggerManager
                     s_loggerForm.LogMessage(message:=output)
                 End If
             Else
-                ' Logger window not visible (likely a first-time user). Write a fallback log
-                ' to disk so the user can attach it when reporting failures.
-                WriteFallbackLog(message:=output)
+                WriteFallbackLog(message:=output, level, logFolder:=s_logFolder)
             End If
         Catch
             ' Swallow any logging exceptions; logging should never crash the app
@@ -229,14 +231,6 @@ Public Module LoggerManager
             If s_loggerForm IsNot Nothing AndAlso Not s_loggerForm.IsDisposed Then
                 s_loggerForm.UpdateLogMessage(startKey, endKey, message)
             End If
-        Else
-            ' Provide a best-effort update to the fallback log if available
-            Try
-                Dim message1 As String =
-                    $"UPDATE {startKey}->{endKey}: {message}"
-                WriteFallbackLog(message:=message1)
-            Catch
-            End Try
         End If
     End Sub
 

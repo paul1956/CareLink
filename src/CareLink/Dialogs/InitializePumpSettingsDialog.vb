@@ -544,7 +544,8 @@ Public Class InitializePumpSettingsDialog
             contents = Me.CurrentUser.ToJson()
             File.WriteAllTextAsync(path:=GetUserSettingsPath(), contents)
         Catch ex As Exception
-            LogMessage(message:=$"ERROR: failed serializing CurrentUser settings to {GetUserSettingsPath()}")
+            LogMessage(message:=$"ERROR: failed serializing CurrentUser settings to {GetUserSettingsPath()}",
+                       level:=LogLevel.ErrorLevel)
         End Try
         Me.Close()
     End Sub

@@ -157,7 +157,7 @@ Public Module JsonExtensions
             Return JsonSerializer.Deserialize(Of T)(json, options:=DeserializationOptions)
         Catch ex As JsonException
             Stop
-            LogMessage(message:=$"ERROR: failed deserializing JSON string: {ex.Message}")
+            LogMessage(message:=$"ERROR: failed deserializing JSON string: {ex.Message}", level:=LogLevel.ErrorLevel)
             Throw
         End Try
     End Function
@@ -175,7 +175,7 @@ Public Module JsonExtensions
             Return JsonSerializer.Deserialize(Of T)(element, options:=DeserializationOptions)
         Catch ex As JsonException
             Stop
-            LogMessage(message:=$"ERROR: failed deserializing JSON element: {ex.Message}")
+            LogMessage(message:=$"ERROR: failed deserializing JSON element: {ex.Message}", level:=LogLevel.ErrorLevel)
             Throw
         End Try
     End Function
@@ -448,7 +448,8 @@ Public Module JsonExtensions
             json = JsonSerializer.Serialize(value, options:=SerializerOptions)
         Catch ex As Exception
             Stop
-            LogMessage(message:=$"ERROR: failed serializing object to JSON: {ex.Message}")
+            LogMessage(message:=$"ERROR: failed serializing object to JSON: {ex.Message}",
+                       level:=LogLevel.ErrorLevel)
             Throw
         End Try
         Return json

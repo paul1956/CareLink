@@ -61,7 +61,8 @@ Public Module Discover
             message = $"ERROR: country code {country} is not supported"
             Throw New ApplicationException(message)
         End If
-        LogMessage(message:=$"   region: {region.ElementToString()}", verbose:=True)
+        LogMessage(message:=$"   region: {region.ElementToString()}",
+                   verbose:=True)
         Dim countryInfo As CountryInfo
         Try
             countryInfo = region.FromJson(Of CountryInfo)()

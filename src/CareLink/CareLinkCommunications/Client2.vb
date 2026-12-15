@@ -125,7 +125,7 @@ Friend Class Client2
             Dim location As String = NameOf(GetAccessTokenPayload)
             Dim message As String =
                 $"No or malformed access {NameOf(tokenDataElement)} found: {exception} in {location}"
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
             Stop
             Return Nothing
         End Try
@@ -169,7 +169,8 @@ Friend Class Client2
         Try
             contentJson = value.ToJson()
         Catch ex As Exception
-            LogMessage(message:=$"ERROR: failed serializing request body for GetDataAsync: {ex.Message}")
+            LogMessage(message:=$"ERROR: failed serializing request body for GetDataAsync: {ex.Message}",
+                       level:=LogLevel.ErrorLevel)
             contentJson = "{}"
         End Try
         Dim maxAttempts As Integer = If(retryTransientErrors,
@@ -282,10 +283,13 @@ Friend Class Client2
             Using response As HttpResponseMessage = Await _httpClient.SendAsync(request)
                 _lastHttpStatus = response.StatusCode
                 If _lastHttpStatus <> HttpStatusCode.OK Then
-                    LogMessage(message:=$"   status: {_lastHttpStatus}", verbose:=False)
+                    LogMessage(message:=$"   status: {_lastHttpStatus}",
+                               verbose:=False,
+                               level:=LogLevel.ErrorLevel)
                 Else
                     ' Explicitly mark non-error status logs as verbose.
-                    LogMessage(message:=$"   status: {_lastHttpStatus}", verbose:=True)
+                    LogMessage(message:=$"   status: {_lastHttpStatus}",
+                               verbose:=True)
                 End If
 
                 ' Ensure non-success status codes are not silently ignored.
@@ -294,7 +298,9 @@ Friend Class Client2
                                    ConfigureAwaitFalse()
                 Catch ex As Exception
                     response.Dispose()
-                    LogMessage(message:=$"GetPatient HTTP failure: {ex.Message}", verbose:=False)
+                    LogMessage(message:=$"GetPatient HTTP failure: {ex.Message}",
+                               verbose:=False,
+                               level:=LogLevel.ErrorLevel)
                     Return Nothing
                 End Try
 
@@ -346,7 +352,7 @@ Friend Class Client2
             ' leave Authorization header unset and allow downstream to fail/handle
             Dim message As String =
                 $"{NameOf(GetUserStringAsync)}: access_token missing from tokenDataElement data."
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
         End If
         headers(key:="Accept-Language") = "en-US"
 
@@ -368,13 +374,16 @@ Friend Class Client2
                     Await response.ThrowIfFailureAsync().
                                    ConfigureAwaitFalse()
                 Catch ex As UnauthorizedAccessException
-                    LogMessage(message:=$"GetUserString unauthorized: {ex.Message}")
+                    LogMessage(message:=$"GetUserString unauthorized: {ex.Message}",
+                               level:=LogLevel.ErrorLevel)
                     Return Nothing
                 Catch ex As ArgumentException
-                    LogMessage(message:=$"GetUserString bad request: {ex.Message}")
+                    LogMessage(message:=$"GetUserString bad request: {ex.Message}",
+                               level:=LogLevel.ErrorLevel)
                     Return Nothing
                 Catch ex As HttpRequestException
-                    LogMessage(message:=$"GetUserString HTTP error: {ex.Message}")
+                    LogMessage(message:=$"GetUserString HTTP error: {ex.Message}",
+                               level:=LogLevel.ErrorLevel)
                     Return Nothing
                 End Try
 
@@ -570,7 +579,11 @@ Friend Class Client2
                                                         password)
             Catch ex As Exception
                 Try
-                    LogMessage(message:=$"GetLoginData Exception: {ex}")
+                    Dim level As LogLevel = If(ex.Message = "Login was cancelled.",
+                                               LogLevel.InfoLevel,
+                                               LogLevel.ErrorLevel)
+                    LogMessage(message:=$"GetLoginData Exception: {ex}",
+                               level:=level)
                 Catch
                 End Try
 
@@ -605,7 +618,7 @@ Friend Class Client2
             result = tokenElement.FromJson(Of Dictionary(Of String, JsonElement))()
         Catch ex As Exception
             message = $"{fnName}: tokenDataElement element could not be parsed"
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
             Return Nothing
         End Try
         Dim tokenData As Dictionary(Of String, JsonElement) = result
@@ -626,14 +639,14 @@ Friend Class Client2
             Catch
                 message =
                     $"{fnName}: Missing client_id in stored tokenDataElement data."
-                LogMessage(message)
+                LogMessage(message, level:=LogLevel.ErrorLevel)
                 Return Nothing
             End Try
         End If
         If String.IsNullOrWhiteSpace(value:=refreshTok) Then
             message =
                 $"{fnName}: Missing refresh_token in stored tokenDataElement data."
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
             Return Nothing
         End If
 
@@ -655,7 +668,7 @@ Friend Class Client2
             End Using
         Catch ex As Exception
             message = $"{fnName}: HTTP request failed: {ex.Message}"
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
             Return Nothing
         End Try
 
@@ -676,7 +689,7 @@ Friend Class Client2
                         tokenData(key:="access_token") = accessProp.Clone()
                     Else
                         message = $"{fnName}: access_token missing from tokenDataElement response body."
-                        LogMessage(message)
+                        LogMessage(message, level:=LogLevel.ErrorLevel)
                     End If
 
                     Dim refreshProp As JsonElement
@@ -689,13 +702,13 @@ Friend Class Client2
                 succeeded = True
             Catch ex As Exception
                 message = $"{fnName}: failed parsing tokenDataElement refresh response: {ex.Message}"
-                LogMessage(message)
+                LogMessage(message, level:=LogLevel.ErrorLevel)
                 Return Nothing
             End Try
         Else
             message = $"{fnName}: tokenDataElement refresh attempt failed." &
                       $"Status={CInt(resp.StatusCode)} Body={respBody}"
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
             Return Nothing
         End If
 
@@ -705,7 +718,7 @@ Friend Class Client2
         Catch ex As Exception
             message =
                 $"{fnName}: failed serializing tokenDataElement data to JSON: {ex.Message}"
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
             Return Nothing
         End Try
         Dim tdElem As JsonElement
@@ -1009,7 +1022,7 @@ Friend Class Client2
                     GetAccessTokenPayload(Me.TokenDataElement)
 
                 If Not Me.IsTokenValid(message) Then
-                    LogMessage(message)
+                    LogMessage(message, level:=LogLevel.ErrorLevel)
                     Return message
                 End If
             Catch ex As Exception
@@ -1035,13 +1048,15 @@ Friend Class Client2
                         tokenElement:=Me.TokenDataElement,
                         httpClient:=_httpClient)
                 Catch innerEx As Exception
-                    LogMessage(message:=innerEx.ToString())
+                    LogMessage(message:=innerEx.ToString(), level:=LogLevel.ErrorLevel)
                 End Try
             Catch argEx As ArgumentException
-                LogMessage(message:=$"GetRecentData bad request: {argEx.Message}")
+                LogMessage(message:=$"GetRecentData bad request: {argEx.Message}",
+                           level:=LogLevel.ErrorLevel)
                 Return argEx.Message
             Catch httpEx As HttpRequestException
-                LogMessage(message:=$"GetRecentData network/server error: {httpEx.Message}")
+                LogMessage(message:=$"GetRecentData network/server error: {httpEx.Message}",
+                           level:=LogLevel.ErrorLevel)
                 Return $"Network/server error: {httpEx.Message}"
             End Try
 
@@ -1062,7 +1077,7 @@ Friend Class Client2
                                                      retryTransientErrors:=True)
                     End If
                 Catch refreshEx As Exception
-                    LogMessage(message:=refreshEx.ToString())
+                    LogMessage(message:=refreshEx.ToString(), level:=LogLevel.ErrorLevel)
                     refreshFailed = True
                 End Try
 
@@ -1078,11 +1093,11 @@ Friend Class Client2
                             GetAccessTokenPayload(Me.TokenDataElement)
 
                         If Not Me.IsTokenValid(message) Then
-                            LogMessage(message)
+                            LogMessage(message, level:=LogLevel.ErrorLevel)
                             Return message
                         End If
                     Catch ex As Exception
-                        LogMessage(message:=ex.ToString())
+                        LogMessage(message:=ex.ToString(), level:=LogLevel.ErrorLevel)
                         Return "ERROR: failed to refresh tokenDataElement"
                     End Try
                 End If
@@ -1096,12 +1111,12 @@ Friend Class Client2
                 Const messageDetails As String = "No nameValueCollection received from server"
                 message =
                     $"{NameOf(GetRecentDataAsync)}: {messageDetails} for user {GetUserName()}"
-                LogMessage(message)
+                LogMessage(message, level:=LogLevel.ErrorLevel)
                 Return messageDetails
             End If
         Catch ex As Exception
             PatientData = Nothing
-            LogMessage(message:=ex.DecodeException())
+            LogMessage(message:=ex.DecodeException(), level:=LogLevel.ErrorLevel)
             Return ex.DecodeException()
         End Try
 
@@ -1116,7 +1131,7 @@ Friend Class Client2
                     GetAccessTokenPayload(Me.TokenDataElement)
                 WriteTokenFile(Me.TokenDataElement)
             Catch ex As Exception
-                LogMessage(message:=ex.ToString())
+                LogMessage(message:=ex.ToString(), level:=LogLevel.ErrorLevel)
             End Try
         End If
 
@@ -1192,7 +1207,7 @@ Friend Class Client2
             WriteTokenFile(token:=PatientDataElement, path:=GetLastDownloadFileWithPath())
             NotifyPatientDataElementUpdated()
         Catch ex As Exception
-            LogMessage(message:=ex.DecodeException())
+            LogMessage(message:=ex.DecodeException(), level:=LogLevel.ErrorLevel)
             Return ex.DecodeException()
         End Try
 

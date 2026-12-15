@@ -452,7 +452,8 @@ Public Class OAuthBrowserForm
         Dim currentUrl As String = Me.WebView21.Source?.ToString()
         If String.IsNullOrWhiteSpace(value:=currentUrl) Then Return
         Try
-            LogMessage(message:=$"OAuthBrowserForm.SourceChanged: Url={currentUrl}", verbose:=True)
+            LogMessage(message:=$"OAuthBrowserForm.SourceChanged: Url={currentUrl}",
+                       verbose:=True)
         Catch
         End Try
         If currentUrl.StartsWithNoCase(value:=_redirectUri) Then

@@ -69,7 +69,7 @@ Friend Module ClientExtensions
             Return True
         Catch ex As Exception
             message &= $"missing nameValueCollection in access token. {ex.DecodeException()}"
-            LogMessage(message)
+            LogMessage(message, level:=LogLevel.ErrorLevel)
             Return False
         End Try
     End Function
