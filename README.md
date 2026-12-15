@@ -108,7 +108,12 @@ Both formats require at least one active basal pattern with valid rates for the 
 12/15/2026
 
 ## What's New
-- New in 6.2.1.2
+New in 6.2.1.3
+- Improve logging of errors and exceptions to help diagnose issues with the application.
+- Added additional error handling to prevent crashes and improve stability of the application.
+- Add support to remove old and stale logs.
+
+New in 6.2.1.2
 - Update Vb skills and instructions
 - Improve Test Coverage and make it harder to push private PDF Files to GitHub
 - General code cleanup and refactoring
