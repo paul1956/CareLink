@@ -18,7 +18,7 @@ Public Module HighAlertsRecordExtensions
             Throw New InvalidDataException(message:="The high-alert table has no header.")
         End If
 
-        Dim snoozeLine As String = listOfAllTextLines.FindLine(value:="High Alerts")
+        Dim snoozeLine As String = listOfAllTextLines.FindLine(searchWord:="High Alerts")
         Dim snooze As Match = Regex.Match(input:=snoozeLine,
                                           pattern:="High Alerts\s+(On|Off)\s+\(Snooze\s+(\d{1,2}:\d{2})\)",
                                           options:=RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)

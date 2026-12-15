@@ -129,7 +129,7 @@ Public Class PdfSettingsRecord
 
         Dim snoozeLine As String
         snoozeOn = "Off"
-        snoozeLine = listOfAllTextLines.FindLine(value:=target)
+        snoozeLine = listOfAllTextLines.FindLine(searchWord:=target)
         Dim index As Integer = snoozeLine.IndexOf(value:=")"c)
         If index >= 0 Then
             snoozeLine = snoozeLine.Substring(startIndex:=0, length:=index + 1)

@@ -48,14 +48,14 @@ Public Module ListExtensions
     '''  Finds the first line in the list that contains the specified target string.
     ''' </summary>
     ''' <param name="lines">The list of lines represented as Strings to search.</param>
-    ''' <param name="value">The string to search for within each line.</param>
+    ''' <param name="searchWord">The string to search for within each line.</param>
     ''' <returns>
     '''  The first line containing the target string,
     '''  or an empty string if no such line is found.
     ''' </returns>
     <Extension>
-    Public Function FindLine(lines As List(Of String), value As String) As String
-        Dim index As Integer = FindLineNumber(lines, value)
+    Public Function FindLine(lines As List(Of String), searchWord As String) As String
+        Dim index As Integer = FindLineNumber(lines, searchWord)
         Return If(index >= 0,
                   lines(index),
                   "")
