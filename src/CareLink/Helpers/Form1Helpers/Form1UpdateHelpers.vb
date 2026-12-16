@@ -899,19 +899,12 @@ Friend Module Form1UpdateHelpers
                     ListOfSummaryRecords.Add(item)
 
                 Case ServerDataEnum.activeInsulin
-                    s_activeInsulin = PatientData.ActiveInsulin
-                    If String.IsNullOrEmpty(value:=PatientData.ActiveInsulin.DateTimeAsString) Then
-                        s_activeInsulin.DateTimeAsString =
-                            PatientData.ActiveInsulin.DateTime.ToString()
-                    End If
+                    PatientData.ActiveInsulin?.EnsureDateTimeAsString()
 
                     item = New SummaryRecord(recordNumber,
                                              key,
                                              value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
-                    If True Then
-
-                    End If
 
                 Case ServerDataEnum.basal
                     item = New SummaryRecord(recordNumber,

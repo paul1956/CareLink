@@ -5770,8 +5770,8 @@ Public Class Form1
                     Else
                         Me.TrendValueLabel.Visible = False
                     End If
-                    If s_activeInsulin IsNot Nothing AndAlso s_activeInsulin.Amount >= 0 Then
-                        strBuilder.Append(value:=$"Active ins. {s_activeInsulin.Amount:N3} U")
+                    If PatientData?.ActiveInsulin?.HasValidAmount() Then
+                        strBuilder.Append(value:=$"Active ins. {PatientData.ActiveInsulin.Amount:N3} U")
                     End If
                     Me.NotifyIcon1.Text = strBuilder.ToString()
                     Me.NotifyIcon1.Visible = True
@@ -5978,8 +5978,8 @@ Public Class Form1
     Private Sub UpdateActiveInsulin()
         Try
             Dim activeInsulinStr As String
-            If s_activeInsulin IsNot Nothing AndAlso s_activeInsulin.Amount >= 0 Then
-                activeInsulinStr = $"Active Insulin {$"{s_activeInsulin.Amount.FormatWithTrailingZero}"} U"
+            If PatientData?.ActiveInsulin?.HasValidAmount() Then
+                activeInsulinStr = $"Active Insulin {$"{PatientData.ActiveInsulin.Amount.FormatWithTrailingZero}"} U"
             ElseIf IsFlexFit() AndAlso _latestActiveInsulin >= 0 Then
                 activeInsulinStr = $"Active Insulin Est. {_latestActiveInsulin.FormatWithTrailingZero} U"
             Else
@@ -6659,7 +6659,7 @@ Public Class Form1
                                                rowIndex:=ServerDataEnum.lastAlarm,
                                                hideRecordNumberColumn:=True)
         End If
-        table = {s_activeInsulin}.ToList().ToDataTable()
+        table = {PatientData.ActiveInsulin}.ToList().ToDataTable()
         Me.TlpActiveInsulin.
             DisplayDataTable(Of ActiveInsulin)(table,
                                                className:=NameOf(ActiveInsulin),

@@ -32,7 +32,6 @@ Public Module PumpVariables
 
 #End Region ' Lists
 
-    Friend s_activeInsulin As ActiveInsulin
     Friend s_autoModeReadinessState As SummaryRecord
     Friend s_circularOADateBuffer As New CircularOADateBuffer(initialCapacity:=288)
     Friend s_lastMedicalDeviceDataUpdateServerEpoch As Long

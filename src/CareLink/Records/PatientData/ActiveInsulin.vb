@@ -65,4 +65,14 @@ Public Class ActiveInsulin
     <Column(Order:=6, TypeName:=NameOf([String]))>
     Public Property Filler As String
 
+    Friend Sub EnsureDateTimeAsString()
+        If String.IsNullOrEmpty(value:=Me.DateTimeAsString) Then
+            Me.DateTimeAsString = Me.DateTime.ToString()
+        End If
+    End Sub
+
+    Friend Function HasValidAmount() As Boolean
+        Return Me.Amount >= 0
+    End Function
+
 End Class
