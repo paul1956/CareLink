@@ -18,6 +18,8 @@ Public Module LoggerManager
 
     Private s_fallbackVersion As Long
 
+    Private s_fallbackLogWriter As Action(Of String, LogLevel) = AddressOf WriteDefaultFallbackLog
+
     Private s_loggerForm As LoggerForm
 
     Private s_loggerReady As AutoResetEvent
@@ -29,7 +31,7 @@ Public Module LoggerManager
     Private s_verboseLogging As Boolean = False
 
     ' Fallback log folder for first-run users when the logger window is not visible.
-    Friend ReadOnly s_fallbackLogFolder As String =
+    Friend s_fallbackLogFolder As String =
         Path.Combine(Environment.GetFolderPath(folder:=Environment.SpecialFolder.LocalApplicationData),
                      "CareLink",
                      "Logs")
@@ -100,6 +102,19 @@ Public Module LoggerManager
         End SyncLock
         Interlocked.Increment(location:=s_fallbackVersion)
         Trace.TraceError(message:=failure)
+    End Sub
+
+    Friend Sub ConfigureFallbackLogDestination(logFolder As String, writer As Action(Of String, LogLevel))
+        If String.IsNullOrWhiteSpace(value:=logFolder) Then
+            Throw New ArgumentException(message:="A log directory is required.", paramName:=NameOf(logFolder))
+        End If
+        ArgumentNullException.ThrowIfNull(argument:=writer)
+        s_fallbackLogFolder = logFolder
+        s_fallbackLogWriter = writer
+    End Sub
+
+    Private Sub WriteDefaultFallbackLog(message As String, level As LogLevel)
+        WriteFallbackLog(message, level, logFolder:=s_fallbackLogFolder)
     End Sub
 
     Friend Sub WriteFallbackLog(message As String, level As LogLevel, logFolder As String)
@@ -254,9 +269,7 @@ Public Module LoggerManager
                     s_loggerForm.LogMessage(message:=output)
                 End If
             Else
-                WriteFallbackLog(message:=output,
-                                 level,
-                                 logFolder:=s_fallbackLogFolder)
+                s_fallbackLogWriter(output, level)
             End If
         Catch ex As Exception
             RecordFallbackLogFailure(operation:="Could not log message",

@@ -81,9 +81,9 @@ Friend Module LoginHelpers
         Return IsFileOlderThan(path, days:=30, referenceDate:=currentTime)
     End Function
 
-    Friend Function ImporSettingsReport(source As String,
-                                        destination As String,
-                                        confirmReport As Func(Of PdfSettingsRecord, Boolean)) As PdfSettingsRecord
+    Friend Function ImportSettingsReport(source As String,
+                                         destination As String,
+                                         confirmReport As Func(Of PdfSettingsRecord, Boolean)) As PdfSettingsRecord
         Dim destinationDirectory As String = Path.GetDirectoryName(path:=destination)
         Directory.CreateDirectory(path:=destinationDirectory)
         Dim stagingPath As String = Path.Combine(destinationDirectory, $".{Guid.NewGuid():N}.pdf")
@@ -402,9 +402,9 @@ Friend Module LoginHelpers
                                                icon:=MessageBoxIcon.Question) = DialogResult.Yes
                     End Function
                 Dim report As PdfSettingsRecord =
-                    ImporSettingsReport(source:=fileDialog.FileName,
-                                               destination:=GetUserPdfPath(),
-                                               confirmReport)
+                    ImportSettingsReport(source:=fileDialog.FileName,
+                                         destination:=GetUserPdfPath(),
+                                         confirmReport)
                 If report Is Nothing Then
                     Return False
                 End If

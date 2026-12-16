@@ -57,14 +57,17 @@ Public Class PdfInvalidInputTests
             File.WriteAllText(path:=source, contents:="Not a report")
             File.WriteAllText(path:=destination, contents:="Existing report")
             Using patient As New TestPatientScope(modelNumber:="MMT-1884")
-                Dim confirm As Func(Of PdfSettingsRecord, Boolean) = Function(report As PdfSettingsRecord) True
-                Dim import As Action =
+                Dim confirm As Func(Of PdfSettingsRecord, Boolean) =
+                    Function(report As PdfSettingsRecord)
+                        Return True
+                    End Function
+                Dim testCode As Action =
                     Sub()
-                        ImporSettingsReport(source,
-                                            destination,
-                                            confirmReport:=confirm)
+                        ImportSettingsReport(source,
+                                             destination,
+                                             confirmReport:=confirm)
                     End Sub
-                Assert.Throws(Of InvalidDataException)(testCode:=import)
+                Assert.Throws(Of InvalidDataException)(testCode)
             End Using
             Assert.Equal(expected:="Existing report",
                          actual:=File.ReadAllText(path:=destination))

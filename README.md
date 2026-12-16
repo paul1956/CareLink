@@ -90,7 +90,8 @@ The reviewed, anonymized legacy and Flex PDF fixtures are in `src\TestProject\Te
 The value tests depend on the exact contents of the fixtures. A required-fixture test fails if
 any of the 12 checked-in reports is missing, even if individual fixture tests are skipped.
 Present but invalid files also fail. The anonymized header values are used to verify parsing;
-never add real personal information to test assertions.
+never add real personal information to test assertions. Test-run fallback messages are held in memory
+instead of being written to the application's log directory.
 
 Only the listed, reviewed fixtures are exempt from the Git ignore rule for PDFs. Keep other
 reports private, and never replace a tracked fixture with a confidential report. Synthetic parser

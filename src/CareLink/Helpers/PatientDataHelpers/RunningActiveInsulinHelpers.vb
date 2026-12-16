@@ -67,9 +67,10 @@ Friend Module RunningActiveInsulinHelpers
             count = list.Count - index
         End If
 
-        Dim selector As Func(Of RunningActiveInsulin, Single) = Function(i As RunningActiveInsulin) As Single
-                                                                    Return i.CurrentInsulinLevel
-                                                                End Function
+        Dim selector As Func(Of RunningActiveInsulin, Single) =
+            Function(i As RunningActiveInsulin) As Single
+                Return i.CurrentInsulinLevel
+            End Function
         Dim sum As Single = list.GetRange(index, count).Sum(selector)
         If sum < 0 Then
             sum = 0

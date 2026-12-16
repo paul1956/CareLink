@@ -136,10 +136,14 @@ Public Class JsonExtensionsTests
     <Fact>
     Public Sub ToJsonNode_NullAndUndefined_AreDistinct()
         Dim nullNode As JsonNode = Parse(json:="null").ToJsonNode()
-        Dim undefined As JsonElement
-        Dim convert As Func(Of JsonNode) = Function() undefined.ToJsonNode()
-
         nullNode.Should().BeNull()
+
+        Dim undefined As JsonElement
+
+        Dim convert As Func(Of JsonNode) =
+            Function()
+                Return undefined.ToJsonNode()
+            End Function
         convert.Should().Throw(Of InvalidOperationException)()
     End Sub
 
@@ -169,7 +173,10 @@ Public Class JsonExtensionsTests
     Public Sub JsonElementToDictionary_NonObject_Throws()
         Dim element As JsonElement = Parse(json:="[1]")
 
-        Dim act As Func(Of Dictionary(Of String, JsonElement)) = Function() element.ElementToDictionary()
+        Dim act As Func(Of Dictionary(Of String, JsonElement)) =
+            Function()
+                Return element.ElementToDictionary()
+            End Function
 
         act.Should().Throw(Of ArgumentException)()
     End Sub

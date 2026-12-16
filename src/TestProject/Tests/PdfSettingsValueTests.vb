@@ -65,9 +65,9 @@ Public Class PdfSettingsValueTests
                         Return False
                     End Function
                 Dim result As PdfSettingsRecord =
-                    ImporSettingsReport(source,
-                                        destination,
-                                        confirmReport:=decline)
+                    ImportSettingsReport(source,
+                                         destination,
+                                         confirmReport:=decline)
                 Assert.Null([object]:=result)
                 Assert.Equal(expected:="Existing report",
                              actual:=File.ReadAllText(path:=destination))
@@ -78,9 +78,9 @@ Public Class PdfSettingsValueTests
                     Function(report As PdfSettingsRecord)
                         Return True
                     End Function
-                result = ImporSettingsReport(source,
-                                             destination,
-                                             confirmReport)
+                result = ImportSettingsReport(source,
+                                              destination,
+                                              confirmReport)
                 Assert.NotNull([object]:=result)
                 Assert.True(condition:=result.IsValid)
                 Assert.Equal(expected:=File.ReadAllBytes(path:=source),
