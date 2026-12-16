@@ -11,8 +11,8 @@ Public Module PumpVariables
     Friend ReadOnly Property BasalList As New List(Of Basal) From {New Basal}
     Friend ReadOnly Property BasalPerHourList As New List(Of BasalPerHour)
     Friend Property LimitRecordsList As New List(Of Limit)
-    Friend Property s_pumpBannerStateValue As New List(Of Dictionary(Of String, String))
-    Friend Property s_sgRecords As New List(Of SG)
+    Friend Property PumpBannerState As New List(Of Dictionary(Of String, String))
+    Friend Property SgRecords As New List(Of SG)
 
 #Region "Markers"
 
@@ -40,13 +40,13 @@ Public Module PumpVariables
     ' Fingerprint of the notification history
     Friend s_lastNotificationHash As String = String.Empty
 
+    Friend s_lastSgHash As String = String.Empty
+
     ' Fingerprint of the SG readings, see PatientDataFingerprint
     Friend s_lastSgValue As Single = 0
 
     ' Fingerprint of the non-volatile data
     Friend s_lastStableDataHash As String = String.Empty
-
-    Friend s_lastSgHash As String = String.Empty
 
     ' Do not replace this, it is used in the UI
     Friend s_notificationHistoryValue As Dictionary(Of String, String)
@@ -81,10 +81,6 @@ Public Module PumpVariables
     Public Property PreviousPatientDataElement As JsonElement
 
     Public Property ProgramInitialized As Boolean = False
-
-    Public Function GetCarbDefaultUnit() As String
-        Return "Grams"
-    End Function
 
     ''' <summary>
     '''  Raises <see cref="PatientDataElementUpdated"/>.

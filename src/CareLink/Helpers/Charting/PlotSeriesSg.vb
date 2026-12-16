@@ -33,7 +33,7 @@ Friend Module PlotSeriesSg
     ''' </remarks>
     <Extension>
     Friend Sub PlotSgSeries(chart As Chart, HomePageMealRow As Double)
-        For Each sgRecordWithIndex As IndexClass(Of SG) In s_sgRecords.WithIndex()
+        For Each sgRecordWithIndex As IndexClass(Of SG) In SgRecords.WithIndex()
             Try
                 With chart.Series(name:=SgSeriesName).Points
                     Dim sgRecord As SG = sgRecordWithIndex.Value
@@ -65,7 +65,7 @@ Friend Module PlotSeriesSg
                         If sgRecord.IsBackfill Then
                             Dim nextXValue As Date = If(sgRecordWithIndex.IsLast,
                                                         sgRecord.Timestamp,
-                                                        s_sgRecords(index:=sgRecordWithIndex.Index + 1).Timestamp)
+                                                        SgRecords(index:=sgRecordWithIndex.Index + 1).Timestamp)
                             .Last().Color = Color.Transparent
                             .AddXY(xValue:=Midpoint(start:=xValue, [end]:=nextXValue.ToOADate), yValue:=f)
                         End If

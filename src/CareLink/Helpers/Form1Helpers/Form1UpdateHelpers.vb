@@ -223,8 +223,8 @@ Friend Module Form1UpdateHelpers
     End Sub
 
     Private Function ShowPumpBannerState() As Boolean
-        Return s_pumpBannerStateValue.Count > 0 AndAlso
-               s_pumpBannerStateValue(index:=0).Values(index:=0) <> "LOAD_RESERVOIR"
+        Return PumpBannerState.Count > 0 AndAlso
+               PumpBannerState(index:=0).Values(index:=0) <> "LOAD_RESERVOIR"
     End Function
 
     ''' <summary>
@@ -562,7 +562,7 @@ Friend Module Form1UpdateHelpers
                 s_basalTypes.Contains(value:=PatientData.TherapyAlgorithmState.AutoModeShieldState)
         End If
 
-        s_sgRecords = If(PatientData.Sgs Is Nothing,
+        SgRecords = If(PatientData.Sgs Is Nothing,
                          New List(Of SG),
                          ToListOfSgs(json:=PatientData.Sgs.ToJson))
 
@@ -763,7 +763,7 @@ Friend Module Form1UpdateHelpers
                     ListOfSummaryRecords.Add(item)
 
                 Case ServerDataEnum.pumpBannerState
-                    s_pumpBannerStateValue = JsonToListOfDictionary(json:=kvp.Value)
+                    PumpBannerState = JsonToListOfDictionary(json:=kvp.Value)
                     item = New SummaryRecord(recordNumber,
                                              key,
                                              value:=ClickToShowDetails)
@@ -985,8 +985,8 @@ Friend Module Form1UpdateHelpers
                                              value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
                     s_lastSgValue = 0
-                    If s_sgRecords.Count > 2 Then
-                        s_lastSgValue = s_sgRecords.Item(index:=s_sgRecords.Count - 2).Sg
+                    If SgRecords.Count > 2 Then
+                        s_lastSgValue = SgRecords.Item(index:=SgRecords.Count - 2).Sg
                     End If
 
                 Case ServerDataEnum.notificationHistory
@@ -1090,7 +1090,7 @@ Friend Module Form1UpdateHelpers
     <Extension>
     Friend Sub UpdatePumpBannerStateTab(mainForm As Form1)
         Dim listOfBannerState As New List(Of BannerState)
-        For Each dic As Dictionary(Of String, String) In s_pumpBannerStateValue
+        For Each dic As Dictionary(Of String, String) In PumpBannerState
             Dim typeValue As String = String.Empty
             If dic.TryGetValue(key:="type", value:=typeValue) Then
                 Dim recordNumber As Integer = listOfBannerState.Count + 1
@@ -1159,7 +1159,7 @@ Friend Module Form1UpdateHelpers
                                                          8.3,
                                                          150)
 
-                            Dim record As New OADateValueRecord(oaDate:=s_sgRecords.Last.GetOaDateTime,
+                            Dim record As New OADateValueRecord(oaDate:=SgRecords.Last.GetOaDateTime,
                                                                 sg:=CSng(target150))
                             s_circularOADateBuffer.Add(record)
                             .PumpBannerStateLabel.Text =

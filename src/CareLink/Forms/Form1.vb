@@ -2782,7 +2782,7 @@ Public Class Form1
                     dgv.CellFormattingDefault(e)
 
                 Case NameOf(Meal.Amount)
-                    dgv.CellFormattingInteger(e, message:=GetCarbDefaultUnit)
+                    dgv.CellFormattingInteger(e, message:="Grams")
 
                 Case NameOf(Meal.Kind),
                      NameOf(Meal.Type)
@@ -6103,7 +6103,7 @@ Public Class Form1
                     s_insulinTypes(key:=CurrentUser.InsulinTypeName).UpCount
                 Dim windowSize As Integer =
                     CInt(s_insulinTypes(key:=CurrentUser.InsulinTypeName).AitHours * 12)
-                Dim timestamp As Date = s_sgRecords(index:=0).Timestamp
+                Dim timestamp As Date = SgRecords(index:=0).Timestamp
                 Dim insulinIncrements As Integer = CurrentUser.GetActiveInsulinIncrements
                 ' set up table that holds active insulin for every 5 minutes
                 If _remainingInsulinList.Count >= PatientData.Sgs.Count Then
@@ -6266,10 +6266,11 @@ Public Class Form1
                     Select Case PatientData.SensorState
                         Case "CALIBRATION_REQUIRED"
                             .UpdatePictureBox(imageId:=ImageEnum.ShieldDisabled)
-                        Case "NO_ERROR_MESSAGE", "CALIBRATING"
-                            If s_pumpBannerStateValue IsNot Nothing AndAlso
-                                s_pumpBannerStateValue.Count > 0 Then
-                                Select Case s_pumpBannerStateValue.Last()(key:="Type")
+
+                        Case "NO_ERROR_MESSAGE",
+                             "CALIBRATING"
+                            If PumpBannerState IsNot Nothing AndAlso PumpBannerState.Count > 0 Then
+                                Select Case PumpBannerState.Last()(key:="Type")
                                     Case "TEMP_TARGET"
                                         .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShieldExercise)
                                     Case "DELIVERY_SUSPEND", "LOAD_RESERVOIR", "RESERVOIR_SET_CHANGE"
@@ -6280,6 +6281,9 @@ Public Class Form1
                             Else
                                 .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShield)
                             End If
+
+                        Case "RECONNECTING_TO_PUMP"
+                            Stop
 
                         Case "WARM_UP"
                             .UpdatePictureBox(imageId:=ImageEnum.ShieldDisabled)
@@ -6591,7 +6595,7 @@ Public Class Form1
             Me.Last24HrMealBolusPercentLabel.Text = $"{totalPercent}%"
         End If
         Me.Last24HrAutoCorrectionUnitsLabel.Text = String.Format(provider, format:=$"{s_totalAutoCorrection:F1} U")
-        Me.Last24HrCarbsValueLabel.Text = $"{s_totalCarbs} {GetCarbDefaultUnit()}{Superscript3}"
+        Me.Last24HrCarbsValueLabel.Text = $"{s_totalCarbs} Grams{Superscript3}"
     End Sub
 
     ''' <summary>
@@ -7065,7 +7069,7 @@ Public Class Form1
                     Return x.RecordNumber
                 End Function
             Dim classCollection As List(Of SG) =
-                s_sgRecords.OrderByDescending(keySelector).ToList()
+                SgRecords.OrderByDescending(keySelector).ToList()
             table = classCollection.ToDataTable()
             Me.TlpSgs.
                 DisplayDataTable(Of SG)(table,

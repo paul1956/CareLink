@@ -419,7 +419,7 @@ Public Module JsonExtensions
                     ' Prevent Crash but not valid data
                     If dateValue.Year <= 2001 AndAlso index >= 0 Then
                         item.Add(e1.Value.Key,
-                        value:=s_sgRecords(index).Timestamp.ToStringExact)
+                        value:=SgRecords(index).Timestamp.ToStringExact)
                     Else
                         item.Add(e1.Value.Key, value:=dateValue.ToShortDateTime())
                     End If

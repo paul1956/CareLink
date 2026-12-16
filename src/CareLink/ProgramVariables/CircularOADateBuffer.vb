@@ -174,7 +174,7 @@ Public Class CircularOADateBuffer
 
             Dim key As OADate = record.OaDate
             If key = _newOaDate Then
-                key = s_sgRecords(index).GetOaDateTime()
+                key = SgRecords(index).GetOaDateTime()
             End If
             Dim item As New KeyValuePair(Of OADate, Single)(
                 key,

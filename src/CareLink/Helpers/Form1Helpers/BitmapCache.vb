@@ -344,7 +344,7 @@ Public Module BitmapCache
                         Catch
                         End Try
                     End If
-                    s_bitmaps(cacheKey) = newCacheBmp
+                    s_bitmaps(key:=cacheKey) = newCacheBmp
                     newCacheBmp = Nothing ' ownership transferred to cache
                 Finally
                     If newCacheBmp IsNot Nothing Then

@@ -625,7 +625,7 @@ Friend Module CreateChartItems
                     .IntervalOffsetType = DateTimeIntervalType.Hours
                     .IntervalType = DateTimeIntervalType.Hours
                 End With
-                If s_sgRecords.Count = 0 Then
+                If SgRecords.Count = 0 Then
                     c.AxisX.Maximum = New OADate(asDate:=LocalPumpTime)
                     c.AxisX.Minimum = New OADate(asDate:=LocalPumpTime.AddDays(value:=-1))
                 Else
@@ -636,13 +636,13 @@ Friend Module CreateChartItems
                                       i2)
                         End Function
 
-                    c.AxisX.Maximum = s_sgRecords.Aggregate(func).GetOaDateTime()
+                    c.AxisX.Maximum = SgRecords.Aggregate(func).GetOaDateTime()
                     func = Function(i1 As SG, i2 As SG) As SG
                                Return If(i1.GetOaDateTime() < i2.GetOaDateTime(),
                                          i1,
                                          i2)
                            End Function
-                    c.AxisX.Minimum = s_sgRecords.Aggregate(func).GetOaDateTime()
+                    c.AxisX.Minimum = SgRecords.Aggregate(func).GetOaDateTime()
                 End If
             End With
         End With

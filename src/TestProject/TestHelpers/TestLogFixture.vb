@@ -17,23 +17,11 @@ Public Class TestLogFixture
 
     Public Sub New()
         Me.DirectoryPath = Path.Combine(Path.GetTempPath(), $"CareLink-test-logs-{Guid.NewGuid():N}")
-        ConfigureFallbackLogDestination(logFolder:=Me.DirectoryPath, writer:=AddressOf Me.WriteLog)
+        ConfigureFallbackLogDestination(logFolder:=Me.DirectoryPath,
+                                        writer:=AddressOf Me.WriteLog)
     End Sub
 
     Public ReadOnly Property DirectoryPath As String
-
-    Public Function ReadLogs() As String()
-        SyncLock _gate
-            Return _messages.ToArray()
-        End SyncLock
-    End Function
-
-    Public Sub Dispose() Implements IDisposable.Dispose
-        SyncLock _gate
-            _closed = True
-            _messages.Clear()
-        End SyncLock
-    End Sub
 
     Private Sub WriteLog(message As String, level As LogLevel)
         If level <> LogLevel.ErrorLevel AndAlso level <> LogLevel.WarningLevel Then
@@ -47,4 +35,19 @@ Public Class TestLogFixture
             _messages.Add(item:=message)
         End SyncLock
     End Sub
+
+    Public Sub Dispose() Implements IDisposable.Dispose
+        SyncLock _gate
+            _closed = True
+            _messages.Clear()
+            GC.SuppressFinalize(obj:=Me)
+        End SyncLock
+    End Sub
+
+    Public Function ReadLogs() As String()
+        SyncLock _gate
+            Return _messages.ToArray()
+        End SyncLock
+    End Function
+
 End Class

@@ -151,7 +151,7 @@ Friend Module PlotMarkers
                                     lastTimeChangeRecord.DisplayTime,
                                     lastTimeChangeRecord.Timestamp)
 
-        axisX.IntervalOffset = (latestTime - s_sgRecords(index:=0).Timestamp).TotalMinutes
+        axisX.IntervalOffset = (latestTime - SgRecords(index:=0).Timestamp).TotalMinutes
         axisX.IntervalOffsetType = DateTimeIntervalType.Minutes
     End Sub
 
@@ -168,7 +168,7 @@ Friend Module PlotMarkers
                 Return sgRecord.Sg
             End Function
         ' Calculate max blood glucose value from the records, offset by 2 for padding
-        Dim maxYscaled As Single = s_sgRecords.Max(selector) + 2
+        Dim maxYscaled As Single = SgRecords.Max(selector) + 2
 
         ' Handle case where maxYscaled is NaN (no valid records)
         If maxYscaled.IsSgInvalid Then
@@ -178,7 +178,7 @@ Friend Module PlotMarkers
                       330)
         End If
 
-        Dim noRecords As Boolean = s_sgRecords.Count = 0
+        Dim noRecords As Boolean = SgRecords.Count = 0
         If NativeMmolL Then
             ' Calculate Y value for mmol/L scale with fallback defaults and minimum thresholds
             Return If(noRecords OrElse maxYscaled > 330 / MmolLUnitsDivisor,
@@ -374,7 +374,7 @@ Friend Module PlotMarkers
                             markerSeriesPoints.Last.MarkerStyle = MarkerStyle.Square
                             Dim amount As Integer =
                                 CInt(Math.Round(item.Data.DataValues.Amount))
-                            markerSeriesPoints.Last.Tag = $"Meal:{amount} {GetCarbDefaultUnit()}"
+                            markerSeriesPoints.Last.Tag = $"Meal:{amount} Grams"
                         End If
                     Case "TIME_CHANGE"
                         With pageChart.Series(name:=TimeChangeSeriesName).Points
@@ -587,7 +587,7 @@ Friend Module PlotMarkers
                             CreateCallout(chart,
                                           lastDataPoint:=markerSeriesPoints.Last,
                                           markerBorderColor,
-                                          text:=$"Meal {amount} {GetCarbDefaultUnit()}")
+                                          text:=$"Meal {amount} Grams")
                         End If
 
                     Case "OTHER"

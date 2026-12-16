@@ -75,7 +75,7 @@ Friend Module PlotSeriesLimits
     '''  if <see langword="False"/>, high and low limits are also plotted.
     ''' </param>
     ''' <remarks>
-    '''  This method uses the global lists <see cref="s_sgRecords"/> and
+    '''  This method uses the global lists <see cref="SgRecords"/> and
     '''  <see cref="LimitRecordsList"/> to determine the data points for plotting.
     '''  It adds points to the chart's series for target SG, high limit, and low limit.
     ''' </remarks>
@@ -86,16 +86,16 @@ Friend Module PlotSeriesLimits
             Exit Sub
         End If
         Dim limitsIndexList() As Integer =
-            GetLimitsList(count:=s_sgRecords.Count - 1)
+            GetLimitsList(count:=SgRecords.Count - 1)
         Dim yValue As Single = If(CurrentUser Is Nothing,
                                   0,
                                   CurrentUser.CurrentTarget)
         If Not yValue.AlmostZero() Then
             chart.Series(name:=TargetSgSeriesName).Points.AddXY(
-                xValue:=s_sgRecords(index:=0).GetOaDateTime(),
+                xValue:=SgRecords(index:=0).GetOaDateTime(),
                 yValue)
             chart.Series(name:=TargetSgSeriesName).Points.AddXY(
-                xValue:=s_sgRecords.Last.GetOaDateTime(),
+                xValue:=SgRecords.Last.GetOaDateTime(),
                 yValue)
         End If
 
@@ -103,7 +103,7 @@ Friend Module PlotSeriesLimits
             Exit Sub
         End If
 
-        For Each sgListIndex As IndexClass(Of SG) In s_sgRecords.WithIndex()
+        For Each sgListIndex As IndexClass(Of SG) In SgRecords.WithIndex()
             Dim xValue As OADate = sgListIndex.Value.GetOaDateTime()
             Try
                 Dim limitsHighValue As Single

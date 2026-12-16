@@ -173,7 +173,7 @@ Friend Module PaintMarkerExtensions
     <Extension>
     Friend Sub PaintDayNightLimitMarkers(e As ChartPaintEventArgs)
         If Not ProgramInitialized OrElse
-           s_sgRecords.Count = 0 OrElse
+           SgRecords.Count = 0 OrElse
            PatientData Is Nothing OrElse
            PatientData.Limits Is Nothing OrElse
            PatientData.Limits.Count = 0 Then
@@ -186,13 +186,12 @@ Friend Module PaintMarkerExtensions
             Return
         End If
 
-        Dim sgRecords As SG() = s_sgRecords.ToArray()
         Dim selector As Func(Of SG, Date) =
             Function(record As SG)
                 Return record.Timestamp
             End Function
-        Dim rangeStart As Date = sgRecords.Min(selector)
-        Dim rangeEnd As Date = sgRecords.Max(selector)
+        Dim rangeStart As Date = SgRecords.Min(selector)
+        Dim rangeEnd As Date = SgRecords.Max(selector)
 
         Dim sunPoints As New List(Of KeyValuePair(Of OADate, Double))
         Dim moonPoints As New List(Of KeyValuePair(Of OADate, Double))
@@ -255,7 +254,7 @@ Friend Module PaintMarkerExtensions
         offset As ImageOffsetEnum,
         paintOnY2 As Boolean)
 
-        If s_sgRecords.Count = 0 OrElse Not ProgramInitialized Then
+        If SgRecords.Count = 0 OrElse Not ProgramInitialized Then
             Return
         End If
 
@@ -263,7 +262,7 @@ Friend Module PaintMarkerExtensions
             chartRelativePosition.X =
                 CSng(e.ChartGraphics.GetPositionFromAxis(ChartAreaName,
                                                          axis:=AxisName.X,
-                                                         axisValue:=s_sgRecords(index:=0).GetOaDateTime()))
+                                                         axisValue:=SgRecords(index:=0).GetOaDateTime()))
             chartRelativePosition.Y =
                 CSng(e.ChartGraphics.GetPositionFromAxis(ChartAreaName,
                                                          axis:=AxisName.Y2,
@@ -282,7 +281,7 @@ Friend Module PaintMarkerExtensions
                 CSng(e.ChartGraphics.
                        GetPositionFromAxis(ChartAreaName,
                                            axis:=AxisName.X,
-                                           axisValue:=s_sgRecords.Last.GetOaDateTime()))
+                                           axisValue:=SgRecords.Last.GetOaDateTime()))
             chartRelativePosition.Width = x - chartRelativePosition.X
         End If
 

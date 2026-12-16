@@ -17,7 +17,7 @@ Friend Module TimeInRangeHelpers
     ''' </returns>
     Friend Function GetTIR(Optional tight As Boolean = False) As (Percent As UInteger, AsString As String)
         If tight Then
-            If s_sgRecords Is Nothing Then
+            If SgRecords Is Nothing Then
                 Return (0, "  ???")
             End If
 
@@ -25,7 +25,7 @@ Friend Module TimeInRangeHelpers
             If validSgCount = 0 Then
                 Return (0, "  ???")
             End If
-            Dim inTightRangeCount As Integer = s_sgRecords.CountSgInTightRange()
+            Dim inTightRangeCount As Integer = SgRecords.CountSgInTightRange()
             Dim percentInTightRange As UInteger = CUInt(inTightRangeCount / validSgCount * 100)
             Return (percentInTightRange, percentInTightRange.ToString())
         End If

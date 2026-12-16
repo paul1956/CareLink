@@ -112,7 +112,7 @@ Friend Module SgExtensions
     '''  <c>entry.sg.IsSgRecordValid</c> is <see langword="True"/><.
     ''' </returns>
     ''' <remarks>
-    ''' - This method references the module-level/global collection <see cref="s_sgRecords"/>.
+    ''' - This method references the module-level/global collection <see cref="SgRecords"/>.
     ''' - The returned sequence is lazily evaluated; calling code should be aware that
     '''   the underlying collection may change between enumeration calls.
     ''' </remarks>
@@ -122,7 +122,7 @@ Friend Module SgExtensions
                 Return entry.IsSgRecordValid
             End Function
 
-        Return s_sgRecords.Where(predicate)
+        Return SgRecords.Where(predicate)
     End Function
 
     ''' <summary>
