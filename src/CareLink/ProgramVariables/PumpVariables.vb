@@ -28,13 +28,14 @@ Public Module PumpVariables
     Friend ReadOnly Property SuspendedMarkers As New List(Of LowGlucoseSuspended)
     Friend ReadOnly Property TimeChangeMarkers As New List(Of TimeChange)
 
-#End Region ' Markers
+#End Region ' Marker Lists
 
 #End Region ' Lists
 
     Friend s_autoModeReadinessState As SummaryRecord
     Friend s_circularOADateBuffer As New CircularOADateBuffer(initialCapacity:=288)
-    Friend s_lastMedicalDeviceDataUpdateServerEpoch As Long
+
+#Region "Hash Values"
 
     ' Fingerprint of the notification history
     Friend s_lastNotificationHash As String = String.Empty
@@ -47,14 +48,25 @@ Public Module PumpVariables
     ' Fingerprint of the non-volatile data
     Friend s_lastStableDataHash As String = String.Empty
 
-    ' Do not replace this, it is used in the UI
-    Friend s_notificationHistoryValue As Dictionary(Of String, String)
+#End Region
 
-    Friend s_suspendedSince As String = "???"
-    Friend s_systemStatusTimeRemaining As TimeSpan
-    Friend s_timeToNextCalibrationMinutes As Short ' Do not replace this, it is used in the UI
-    Friend s_timeWithMinuteFormat As String
-    Friend s_timeWithoutMinuteFormat As String
+    ''' <summary>
+    '''  Occurs after live data has been stored in <see cref="PatientDataElement"/>.
+    ''' </summary>
+    Public Event PatientDataElementUpdated()
+
+    ' Do not replace this, it is used in the UI
+    Friend Property NotificationHistoryDic As Dictionary(Of String, String)
+
+    Friend Property PreviousMedicalDeviceDataUpdateServerTime As Long
+    Friend Property SystemStatusTimeRemaining As TimeSpan
+
+    ' Do not replace this, it is used in the UI
+    Friend Property TimeToNextCalibrationMinutes As Short
+
+    Friend Property TimeWithMinuteFormat As String
+
+    Friend Property TimeWithoutMinuteFormat As String
 
 #Region "Manually Computed"
 
@@ -65,11 +77,6 @@ Public Module PumpVariables
     Friend s_totalManualBolus As Single
 
 #End Region ' Manually computed
-
-    ''' <summary>
-    '''  Occurs after live data has been stored in <see cref="PatientDataElement"/>.
-    ''' </summary>
-    Public Event PatientDataElementUpdated()
 
     Public Property InAutoMode As Boolean
 

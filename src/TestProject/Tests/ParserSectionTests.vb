@@ -47,9 +47,11 @@ Public Class ParserSectionTests
         normal.Active.Should().BeTrue()
         normal.IsValid.Should().BeTrue()
         normal.BasalRates.Should().HaveCount(expected:=2)
-        normal.BasalRates(index:=0).UnitsPerHr.Should().BeApproximately(expectedValue:=0.8F, precision:=0.001F)
+        normal.BasalRates(index:=0).UnitsPerHr.Should().BeApproximately(expectedValue:=0.8F,
+                                                                        precision:=0.001F)
         normal.BasalRates(index:=1).Time.Should().Be(expected:=New TimeOnly(hour:=8, minute:=0))
-        normal.BasalRates(index:=1).UnitsPerHr.Should().BeApproximately(expectedValue:=1.0F, precision:=0.001F)
+        normal.BasalRates(index:=1).UnitsPerHr.Should().BeApproximately(expectedValue:=1.0F,
+                                                                        precision:=0.001F)
         normal.Total24Hour.Should().Be(expected:="22.4")
     End Sub
 
@@ -150,7 +152,8 @@ Public Class ParserSectionTests
         record.Basal.NamedBasal.Add(key:="Stale", value:=New NamedBasalRecord())
         Dim parser As New PdfSectionParser(allLines, record)
         parser.ParseBasal()
-        record.Basal.MaximumBasalRate.Should().BeApproximately(expectedValue:=2.5F, precision:=0.01F)
+        record.Basal.MaximumBasalRate.Should().BeApproximately(expectedValue:=2.5F,
+                                                               precision:=0.01F)
         record.Basal.NamedBasal.Should().BeEmpty()
     End Sub
 
@@ -169,7 +172,8 @@ Public Class ParserSectionTests
         record.Basal.NamedBasal(key:="normal").IsValid.Should().BeTrue()
         record.Basal.NamedBasal(key:="sick").IsValid.Should().BeTrue()
         record.Basal.NamedBasal(key:="basal 2").IsValid.Should().BeTrue()
-        record.Basal.MaximumBasalRate.Should().BeApproximately(expectedValue:=2.5F, precision:=0.01F)
+        record.Basal.MaximumBasalRate.Should().BeApproximately(expectedValue:=2.5F,
+                                                               precision:=0.01F)
         Dim normal As NamedBasalRecord = record.Basal.NamedBasal(key:="normal")
         Assert.True(condition:=normal.Active)
         Assert.Single(collection:=normal.BasalRates)
@@ -290,7 +294,8 @@ Public Class ParserSectionTests
         Dim parser As New PdfSectionParser(allLines, record)
         parser.ParseSmartGuardAndReminders()
         record.SmartGuard.Should().NotBeNull()
-        record.SmartGuard.Target.Should().BeApproximately(expectedValue:=100.0F, precision:=0.01F)
+        record.SmartGuard.Target.Should().BeApproximately(expectedValue:=100.0F,
+                                                          precision:=0.01F)
         record.Reminders.Should().NotBeNull()
         record.Reminders.LowPumpBattery.Should().NotBeNull()
         allLines = New List(Of String) From {
@@ -309,7 +314,8 @@ Public Class ParserSectionTests
         parser.ParseSmartGuardAndReminders()
         Assert.Equal(expected:="ON",
                      actual:=record.SmartGuard.SmartGuard)
-        record.SmartGuard.Target.Should().BeApproximately(expectedValue:=90.0F, precision:=0.01F)
+        record.SmartGuard.Target.Should().BeApproximately(expectedValue:=90.0F,
+                                                          precision:=0.01F)
         Assert.Equal(expected:="20",
                      actual:=record.Reminders.Amount)
         Assert.Equal(expected:="On",

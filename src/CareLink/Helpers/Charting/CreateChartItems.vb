@@ -131,7 +131,7 @@ Friend Module CreateChartItems
                 With .LabelStyle
                     .Font = labelFont
                     .ForeColor = baseColor
-                    .Format = s_timeWithoutMinuteFormat
+                    .Format = TimeWithoutMinuteFormat
                 End With
                 .LineColor = Color.FromArgb(alpha:=64, baseColor)
                 With .MajorGrid

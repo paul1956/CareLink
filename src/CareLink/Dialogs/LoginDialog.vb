@@ -679,7 +679,7 @@ Public Class LoginDialog
                                   loginFailed)
             End If
             If String.IsNullOrWhiteSpace(value:=lastErrorMsg) Then
-                s_lastMedicalDeviceDataUpdateServerEpoch = 0
+                PreviousMedicalDeviceDataUpdateServerTime = 0
                 s_lastStableDataHash = String.Empty
                 s_lastSgHash = String.Empty
                 s_lastNotificationHash = String.Empty

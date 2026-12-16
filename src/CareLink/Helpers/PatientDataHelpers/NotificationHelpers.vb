@@ -309,7 +309,7 @@ Friend Module NotificationHelpers
                    compacting:=False)
 
             ' clearedNotifications
-            If s_notificationHistoryValue.TryGetValue(key:="clearedNotifications", value:=json) Then
+            If NotificationHistoryDic.TryGetValue(key:="clearedNotifications", value:=json) Then
                 innerJson = JsonToListOfDictionary(json)
             Else
                 innerJson.Clear()
@@ -339,7 +339,7 @@ Friend Module NotificationHelpers
         End With
 
         ' activeNotifications
-        If s_notificationHistoryValue.TryGetValue(key:="activeNotifications", value:=json) Then
+        If NotificationHistoryDic.TryGetValue(key:="activeNotifications", value:=json) Then
             innerJson = JsonToListOfDictionary(json)
         Else
             innerJson.Clear()

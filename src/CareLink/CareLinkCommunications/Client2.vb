@@ -759,7 +759,7 @@ Friend Class Client2
                     Dim printable As Boolean = True
                     For i As Integer = 0 To Math.Min(127, contentBytes.Length - 1)
                         Dim b As Integer = contentBytes(i)
-                        If b < 9 OrElse (b > 13 AndAlso b < 32) Then
+                        If b < 9 OrElse b.IsBetweenExclusive(lowerBound:=13, upperBound:=32) Then
                             printable = False
                             Exit For
                         End If

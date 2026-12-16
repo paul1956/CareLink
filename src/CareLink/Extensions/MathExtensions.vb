@@ -75,6 +75,21 @@ Friend Module MathExtensions
     End Function
 
     ''' <summary>
+    '''  Determines whether an integer is strictly between two bounds.
+    ''' </summary>
+    ''' <param name="value">The value to check.</param>
+    ''' <param name="lowerBound">The exclusive lower bound.</param>
+    ''' <param name="upperBound">The exclusive upper bound.</param>
+    ''' <returns>
+    '''  <see langword="True"/> if <paramref name="value"/> is greater than <paramref name="lowerBound"/>
+    '''  and less than <paramref name="upperBound"/>; otherwise, <see langword="False"/>.
+    ''' </returns>
+    <Extension>
+    Public Function IsBetweenExclusive(value As Integer, lowerBound As Integer, upperBound As Integer) As Boolean
+        Return value > lowerBound AndAlso value < upperBound
+    End Function
+
+    ''' <summary>
     '''  Determines whether <paramref name="singleValue"/> is equal
     '''  to <paramref name="integerValue"/>,
     '''  within <see cref="Single.Epsilon"/>.

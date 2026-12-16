@@ -449,7 +449,7 @@ Friend Module DateTimeExtensions
     ''' </returns>
     <Extension>
     Public Function ToNotificationString(triggeredDateTime As Date) As String
-        Return triggeredDateTime.ToString(format:=$"MMM dd, yyyy {s_timeWithMinuteFormat}")
+        Return triggeredDateTime.ToString(format:=$"MMM dd, yyyy {TimeWithMinuteFormat}")
     End Function
 
     ''' <summary>

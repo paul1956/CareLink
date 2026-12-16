@@ -65,7 +65,8 @@ Public Class MathExtensionsTests
         Dim actual As Single = d.FractionalPart()
 
         ' Assert
-        actual.Should().BeApproximately(expectedValue:=0.75F, precision:=0.00001F)
+        actual.Should().BeApproximately(expectedValue:=0.75F,
+                                        precision:=0.00001F)
     End Sub
 
     <Fact>
@@ -73,6 +74,23 @@ Public Class MathExtensionsTests
         Dim value As Decimal = -3.25D
 
         value.FractionalPart().Should().Be(expected:=0.75F)
+    End Sub
+
+    <Theory>
+    <InlineData(-1, 0, 5, False)>
+    <InlineData(0, 0, 5, False)>
+    <InlineData(1, 0, 5, True)>
+    <InlineData(4, 0, 5, True)>
+    <InlineData(5, 0, 5, False)>
+    <InlineData(6, 0, 5, False)>
+    <InlineData(0, 0, 0, False)>
+    <InlineData(3, 5, 0, False)>
+    <InlineData(0, Integer.MinValue, Integer.MaxValue, True)>
+    Public Sub IsBetweenExclusive_ExcludesBounds(value As Integer,
+                                                 lowerBound As Integer,
+                                                 upperBound As Integer,
+                                                 expected As Boolean)
+        value.IsBetweenExclusive(lowerBound, upperBound).Should().Be(expected)
     End Sub
 
     <Fact>
@@ -179,16 +197,20 @@ Public Class MathExtensionsTests
         ' String with rounding to 3 -> uses 0.025 increments
         Dim s2 As String = "1.0375"
         Dim parsed2 As Single = s2.ParseSingle().RoundToStep(flex:=False)
-        parsed2.Should().BeApproximately(expectedValue:=1.05F, precision:=0.0001F)
+        parsed2.Should().BeApproximately(expectedValue:=1.05F,
+                                         precision:=0.0001F)
 
         ' Object overloads
         Dim fromSingle As Object = 2.345F
         Dim fromDouble As Object = 2.345
         Dim fromDecimal As Object = CDec(2.345)
 
-        ParseAsSingle(obj:=fromSingle).RoundSg().Should().BeApproximately(expectedValue:=2.34F, precision:=0.01)
-        ParseAsSingle(obj:=fromDouble).RoundSg().Should().BeApproximately(expectedValue:=2.34F, precision:=0.01)
-        ParseAsSingle(obj:=fromDecimal).RoundSg().Should().BeApproximately(expectedValue:=2.34F, precision:=0.01)
+        ParseAsSingle(obj:=fromSingle).RoundSg().Should().BeApproximately(expectedValue:=2.34F,
+                                                                          precision:=0.01)
+        ParseAsSingle(obj:=fromDouble).RoundSg().Should().BeApproximately(expectedValue:=2.34F,
+                                                                          precision:=0.01)
+        ParseAsSingle(obj:=fromDecimal).RoundSg().Should().BeApproximately(expectedValue:=2.34F,
+                                                                           precision:=0.01)
     End Sub
 
     <Fact>
@@ -206,10 +228,12 @@ Public Class MathExtensionsTests
     Public Sub RoundTo025_SingleAndDouble_And_NaN()
         Dim s As Single = 1.0375F
         Dim expectedValue As Single = 1.05F
-        s.RoundToStep(flex:=False).Should().BeApproximately(expectedValue, precision:=0.0001F)
+        s.RoundToStep(flex:=False).Should().BeApproximately(expectedValue,
+                                                            precision:=0.0001F)
 
         Dim d As Double = 1.0375
-        d.RoundToStep(flex:=False).Should().BeApproximately(expectedValue, precision:=0.0001F)
+        d.RoundToStep(flex:=False).Should().BeApproximately(expectedValue,
+                                                            precision:=0.0001F)
 
         Dim nanS As Single = Single.NaN
         Assert.True(condition:=Single.IsNaN(f:=nanS.RoundToStep(flex:=False)))
@@ -247,7 +271,8 @@ Public Class MathExtensionsTests
         Dim actual As Single = value.RoundToStep(flex:=False)
 
         ' Assert
-        actual.Should().BeApproximately(expectedValue:=expected, precision:=0.0001F)
+        actual.Should().BeApproximately(expectedValue:=expected,
+                                        precision:=0.0001F)
     End Sub
 
     <Fact>

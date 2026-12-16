@@ -60,8 +60,8 @@ Public Class SummaryRecord
                     Case "WARM_UP"
                         Dim timeRemaining As String
                         message = "Warm Up..."
-                        If s_systemStatusTimeRemaining.TotalMilliseconds > 0 Then
-                            timeRemaining = s_systemStatusTimeRemaining.ToFormattedTimeSpan(unit:="hr")
+                        If SystemStatusTimeRemaining.TotalMilliseconds > 0 Then
+                            timeRemaining = SystemStatusTimeRemaining.ToFormattedTimeSpan(unit:="hr")
                             message = $"{message.Remove(s:="...")} time remaining {vbCrLf}{timeRemaining}"
                         End If
 

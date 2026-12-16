@@ -258,7 +258,8 @@ Public Class StringExtensionsTests
 
         Dim result As Double = input.ParseDoubleInvariant()
 
-        result.Should().BeApproximately(expectedValue, precision:=0.0001)
+        result.Should().BeApproximately(expectedValue,
+                                        precision:=0.0001)
     End Sub
 
     <Fact>
@@ -268,7 +269,8 @@ Public Class StringExtensionsTests
 
         Dim result As Single = input.ParseSingleInvariant()
 
-        result.Should().BeApproximately(expectedValue, precision:=0.0001F)
+        result.Should().BeApproximately(expectedValue,
+                                        precision:=0.0001F)
     End Sub
 
     <Fact>

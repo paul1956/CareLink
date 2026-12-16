@@ -107,8 +107,11 @@ Public Module BasalParser
                            Function(rate As BasalRateRecord)
                                Return rate IsNot Nothing AndAlso rate.IsValid
                            End Function
-                    Return pattern IsNot Nothing AndAlso pattern.Active AndAlso pattern.IsValid AndAlso
-                           pattern.BasalRates IsNot Nothing AndAlso pattern.BasalRates.Count > 0 AndAlso
+                    Return pattern IsNot Nothing AndAlso
+                           pattern.Active AndAlso
+                           pattern.IsValid AndAlso
+                           pattern.BasalRates IsNot Nothing AndAlso
+                           pattern.BasalRates.Count > 0 AndAlso
                            pattern.BasalRates.All(predicate)
                 End Function) Then
             Throw New InvalidDataException(message:="The report has no valid active basal pattern.")

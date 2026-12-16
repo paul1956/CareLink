@@ -268,10 +268,8 @@ Public Class Form1
 
         dgv.ConfigureContentColumnSizing()
         If dgv.Name = NameOf(DgvSummary) Then
-            If _dgvSummaryPrevRowIndex > 0 AndAlso
-              _dgvSummaryPrevRowIndex < dgv.RowCount AndAlso
-              _dgvSummaryPrevColIndex > 0 AndAlso
-              _dgvSummaryPrevColIndex < dgv.ColumnCount Then
+            If _dgvSummaryPrevRowIndex.IsBetweenExclusive(lowerBound:=0, upperBound:=dgv.RowCount) AndAlso
+               _dgvSummaryPrevColIndex.IsBetweenExclusive(lowerBound:=0, upperBound:=dgv.ColumnCount) Then
                 ' Restore the previous selection in the Summary DataGridView
                 ' if its not empty or Row(0).Cell(0).
                 dgv.CurrentCell = dgv.Rows(index:=_dgvSummaryPrevRowIndex).Cells(index:=_dgvSummaryPrevColIndex)
@@ -550,7 +548,7 @@ Public Class Form1
                                 End If
 
                                 Dim eventTime As String =
-                                    Date.FromOADate(currentDataPoint.XValue).ToString(format:=s_timeWithMinuteFormat)
+                                    Date.FromOADate(currentDataPoint.XValue).ToString(format:=TimeWithMinuteFormat)
                                 If showWhat = CursorInfo.Hide1 Then
                                     Me.CursorMessage4Label.Text = eventTime
                                 Else
@@ -559,7 +557,7 @@ Public Class Form1
                                 Me.ShowCursorControls(showWhat, showInfusionSet:=False)
                             Case 3
                                 Me.CursorMessage1Label.Text =
-                                    $"{markerTag0}@{xValue.ToString(format:=s_timeWithMinuteFormat)}"
+                                    $"{markerTag0}@{xValue.ToString(format:=TimeWithMinuteFormat)}"
                                 Me.CursorMessage2Label.Text = markerTags(index:=1).Trim
                                 Me.CursorMessage3Label.Text = markerTags(index:=2).Trim
                                 Dim sgVal As Single =
@@ -595,7 +593,7 @@ Public Class Form1
                            $"{CInt(yValue * MmolLUnitsDivisor)} mg/dL",
                            $"{yValue / MmolLUnitsDivisor:F1} mmol/L")
 
-                    Dim format As String = s_timeWithMinuteFormat
+                    Dim format As String = TimeWithMinuteFormat
                     Me.CursorMessage4Label.Text =
                         Date.FromOADate(currentDataPoint.XValue).ToString(format)
                     Me.ShowCursorControls(showWhat:=CursorInfo.ShowAll,
@@ -1670,7 +1668,7 @@ Public Class Form1
                                          hour,
                                          minute:=0,
                                          second:=0)
-                    e.Value = time.ToString(format:=s_timeWithoutMinuteFormat).
+                    e.Value = time.ToString(format:=TimeWithoutMinuteFormat).
                                    Trim.
                                    PadLeft(totalWidth:=6).
                                    PadRight(totalWidth:=7)
@@ -4058,9 +4056,12 @@ Public Class Form1
                             Me.MenuShowMiniDisplay.Visible = Debugger.IsAttached
                             Dim file As String = Path.GetFileName(fileNameWithPath)
                             Me.Text = $"{SavedTitle} Using file {file}"
-                            Dim epochDateTime As Date = s_lastMedicalDeviceDataUpdateServerEpoch.Epoch2PumpDateTime
+                            Dim epochDateTime As Date =
+                                PreviousMedicalDeviceDataUpdateServerTime.Epoch2PumpDateTime
                             Dim msg As String = epochDateTime.ToShortDateTime
-                            Me.SetLastUpdateTime(msg, suffixMessage:="from file", epochDateTime.IsDaylightSavingTime)
+                            Me.SetLastUpdateTime(msg,
+                                                 suffixMessage:="from file",
+                                                 highLight:=epochDateTime.IsDaylightSavingTime)
                             SetUpCareLinkUser()
 
                             Dim subName As String = NameOf(UpdateAllTabPages)
@@ -4939,8 +4940,8 @@ Public Class Form1
     Private Sub CalibrationDueImage_MouseHover(sender As Object, e As EventArgs) _
         Handles CalibrationDueImage.MouseHover
 
-        If s_timeToNextCalibrationMinutes > 0 AndAlso s_timeToNextCalibrationMinutes < 1440 Then
-            Dim due As String = LocalPumpTime.AddMinutes(value:=s_timeToNextCalibrationMinutes).ToShortTimeString()
+        If CInt(TimeToNextCalibrationMinutes).IsBetweenExclusive(lowerBound:=0, upperBound:=1440) Then
+            Dim due As String = LocalPumpTime.AddMinutes(value:=TimeToNextCalibrationMinutes).ToShortTimeString()
             Dim caption As String = $"Calibration Due {due}"
             _calibrationToolTip.SetToolTip(control:=Me.CalibrationDueImage, caption)
         End If
@@ -5268,7 +5269,7 @@ Public Class Form1
 
         Dim sgString As String = "---"
         If Not IsPatientDataEmpty() Then
-            If PatientData.LastMedicalDeviceDataUpdateServerTime = s_lastMedicalDeviceDataUpdateServerEpoch Then
+            If PatientData.LastMedicalDeviceDataUpdateServerTime = PreviousMedicalDeviceDataUpdateServerTime Then
                 Dim epochAsLocalDate As Date =
                     PatientData.LastMedicalDeviceDataUpdateServerTime.ToString.FromUnixTime.ToLocalTime
 
@@ -6328,8 +6329,8 @@ Public Class Form1
                         Me.SensorMessageLabel.CenterXYOnParent(verticalOffset:=-5)
                     Case "WARM_UP"
                         Dim timeRemaining As String = EmptyString
-                        If s_systemStatusTimeRemaining.TotalMilliseconds > 0 Then
-                            timeRemaining = s_systemStatusTimeRemaining.ToFormattedTimeSpan(unit:="hr")
+                        If SystemStatusTimeRemaining.TotalMilliseconds > 0 Then
+                            timeRemaining = SystemStatusTimeRemaining.ToFormattedTimeSpan(unit:="hr")
                             Me.SensorMessageLabel.Text = $"{message.Remove(s:="...")}{vbCrLf}{timeRemaining}"
                             Me.SensorMessageLabel.CenterXYOnParent(verticalOffset:=-5)
                         Else
@@ -6390,25 +6391,21 @@ Public Class Form1
                     If notReady Then
                         Me.CalibrationDueImage.UpdatePictureBox(imageId:=ImageEnum.CalibrationNotReady)
                     Else
-                        Dim minutesToNextCalibration As Short =
-                            s_timeToNextCalibrationMinutes
                         Dim calibrationDotRed As Bitmap =
                             GetBitmapFromCache(imageId:=ImageEnum.CalibrationDotRedSmall,
                                                canvasSize:=Me.CalibrationDueImage.Size,
                                                contentMaxSize:=New Size(width:=28, height:=28),
-                                               arcMinutes:=minutesToNextCalibration)
+                                               arcMinutes:=TimeToNextCalibrationMinutes)
                         Me.CalibrationDueImage.Image = calibrationDotRed
                     End If
-                ElseIf s_timeToNextCalibrationMinutes = -1 Then
+                ElseIf TimeToNextCalibrationMinutes = -1 Then
                     ' already handled above
                 Else
-                    Dim minutesToNextCalibration As Short =
-                        s_timeToNextCalibrationMinutes
                     Me.CalibrationDueImage.Image =
                         GetBitmapFromCache(imageId:=ImageEnum.CalibrationDotSmall,
                                            canvasSize:=Me.CalibrationDueImage.Size,
                                            contentMaxSize:=New Size(width:=28, height:=28),
-                                           arcMinutes:=minutesToNextCalibration)
+                                           arcMinutes:=TimeToNextCalibrationMinutes)
                 End If
             End If
             Me.CalibrationDueImage.Visible = PatientData.ConduitInRange
@@ -6984,10 +6981,11 @@ Public Class Form1
         If IsPatientDataEmpty() Then
             Exit Sub
         End If
-        If PatientData.LastMedicalDeviceDataUpdateServerTime = s_lastMedicalDeviceDataUpdateServerEpoch Then
+        If PatientData.LastMedicalDeviceDataUpdateServerTime = PreviousMedicalDeviceDataUpdateServerTime Then
             Exit Sub
         End If
-        s_lastMedicalDeviceDataUpdateServerEpoch = PatientData.LastMedicalDeviceDataUpdateServerTime
+        PreviousMedicalDeviceDataUpdateServerTime =
+            PatientData.LastMedicalDeviceDataUpdateServerTime
 
         ' The server times change every minute but the SG, marker and basal data only change every 5 minutes.
         ' Charts and DataGridViews are only rebuilt when that data really changed, or when a refresh is forced.

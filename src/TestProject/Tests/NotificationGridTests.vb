@@ -22,7 +22,7 @@ Public Class NotificationGridTests
         Dim failure As Exception = Nothing
         Dim start As ThreadStart =
             Sub()
-                Dim previousHistory As Dictionary(Of String, String) = s_notificationHistoryValue
+                Dim previousHistory As Dictionary(Of String, String) = NotificationHistoryDic
                 Dim previousPatient As PatientDataInfo = PatientData
                 Try
                     Dim json As String = File.ReadAllText(path:=FileIoHelpers.GetTestDataPath())
@@ -34,7 +34,7 @@ Public Class NotificationGridTests
 
                         Dim history As JsonElement = document.RootElement.
                                                               GetProperty(propertyName:="notificationHistory")
-                        s_notificationHistoryValue = New Dictionary(Of String, String) From {
+                        NotificationHistoryDic = New Dictionary(Of String, String) From {
                             {"clearedNotifications",
                              history.GetProperty(propertyName:="clearedNotifications").GetRawText()},
                             {"activeNotifications",
@@ -136,7 +136,7 @@ Public Class NotificationGridTests
                 Catch ex As Exception
                     failure = ex
                 Finally
-                    s_notificationHistoryValue = previousHistory
+                    NotificationHistoryDic = previousHistory
                     PatientData = previousPatient
                 End Try
             End Sub
@@ -157,9 +157,9 @@ Public Class NotificationGridTests
         Dim failure As Exception = Nothing
         Dim start As ThreadStart =
             Sub()
-                Dim previousHistory As Dictionary(Of String, String) = s_notificationHistoryValue
+                Dim previousHistory As Dictionary(Of String, String) = NotificationHistoryDic
                 Try
-                    s_notificationHistoryValue = New Dictionary(Of String, String) From {
+                    NotificationHistoryDic = New Dictionary(Of String, String) From {
                         {"clearedNotifications", "[{""type"":""sample"",""value"":""one""}]"},
                         {"activeNotifications", "[{""type"":""sample"",""value"":""active""}]"}}
                     Using owner As New Form1(), otherGrid As New DataGridView()
@@ -194,7 +194,7 @@ Public Class NotificationGridTests
                 Catch ex As Exception
                     failure = ex
                 Finally
-                    s_notificationHistoryValue = previousHistory
+                    NotificationHistoryDic = previousHistory
                 End Try
             End Sub
 
@@ -248,9 +248,9 @@ Public Class NotificationGridTests
         Dim failure As Exception = Nothing
         Dim start As ThreadStart =
             Sub()
-                Dim previousHistory As Dictionary(Of String, String) = s_notificationHistoryValue
+                Dim previousHistory As Dictionary(Of String, String) = NotificationHistoryDic
                 Try
-                    s_notificationHistoryValue = New Dictionary(Of String, String) From {
+                    NotificationHistoryDic = New Dictionary(Of String, String) From {
                         {"clearedNotifications",
                          "[{""type"":""sample"",""value"":""one"",""status"":""ok""}," &
                           "{""type"":""sample"",""value"":""two"",""status"":""ok""}]"},
@@ -337,7 +337,7 @@ Public Class NotificationGridTests
                 Catch ex As Exception
                     failure = ex
                 Finally
-                    s_notificationHistoryValue = previousHistory
+                    NotificationHistoryDic = previousHistory
                 End Try
             End Sub
 

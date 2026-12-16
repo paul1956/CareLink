@@ -26,6 +26,8 @@ Friend Module SummaryHelpers
         {"DURATION_CHANGED_TO_MEDIUM", "90 more minutes"},
         {"DURATION_CHANGED_TO_LONG", "2 hours"}}
 
+    Private Property SuspendedSince As String = "???"
+
     ''' <summary>
     '''  Converts an object to a specified type.
     '''  This is a helper function to avoid casting issues and ensure type safety.
@@ -117,12 +119,12 @@ Friend Module SummaryHelpers
 
                         If kvp.Value = "811" Then
                             Dim key As String = NameOf(ActiveNotification.TriggeredDateTime)
-                            If jsonDictionary.TryGetValue(key, value:=s_suspendedSince) Then
+                            If jsonDictionary.TryGetValue(key, value:=SuspendedSince) Then
                                 Dim result As Date = Nothing
                                 key = NameOf(ActiveNotification.TriggeredDateTime)
-                                s_suspendedSince =
-                                    If(s_suspendedSince.TryParseDate(key, result),
-                                       result.ToString(format:=s_timeWithMinuteFormat),
+                                SuspendedSince =
+                                    If(SuspendedSince.TryParseDate(key, result),
+                                       result.ToString(format:=TimeWithMinuteFormat),
                                        "???")
                             End If
                         ElseIf kvp.Value = "BC_SID_MAX_FILL_DROPS_QUESITION" Then
@@ -429,7 +431,7 @@ Friend Module SummaryHelpers
             key = "dateTime"
             If jsonDictionary.TryGetValue(key, value:=activeInsulinResetTime) Then
                 Dim endTime As Date = activeInsulinResetTime.ParseDate(key).AddHours(value:=2)
-                activeInsulinResetTime = $" {endTime.ToString(format:=s_timeWithMinuteFormat)}"
+                activeInsulinResetTime = $" {endTime.ToString(format:=TimeWithMinuteFormat)}"
             End If
         End If
 
@@ -546,7 +548,7 @@ Friend Module SummaryHelpers
         replacements(key:="secondaryTime") = secondaryTime
         replacements(key:="secondaryTimeReminder") = secondaryTimeReminder
         replacements(key:="sensorUpdateTime") = sensorUpdateTime
-        replacements(key:="suspendedSince") = s_suspendedSince
+        replacements(key:="suspendedSince") = SuspendedSince
         replacements(key:="sg") = sg
         replacements(key:="sg64") = sg64
         replacements(key:="triggeredDateTime") = triggeredDate

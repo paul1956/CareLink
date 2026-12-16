@@ -55,11 +55,11 @@ Friend Module LoginHelpers
         End Try
 
         If PatientData.TimeFormat = "HR_12" Then
-            s_timeWithMinuteFormat = TimeFormatTwelveHourWithMinutes
-            s_timeWithoutMinuteFormat = TimeFormatTwelveHourWithoutMinutes
+            TimeWithMinuteFormat = TimeFormatTwelveHourWithMinutes
+            TimeWithoutMinuteFormat = TimeFormatTwelveHourWithoutMinutes
         Else
-            s_timeWithMinuteFormat = TimeFormatMilitaryWithMinutes
-            s_timeWithoutMinuteFormat = TimeFormatMilitaryWithoutMinutes
+            TimeWithMinuteFormat = TimeFormatMilitaryWithMinutes
+            TimeWithoutMinuteFormat = TimeFormatMilitaryWithoutMinutes
         End If
     End Sub
 

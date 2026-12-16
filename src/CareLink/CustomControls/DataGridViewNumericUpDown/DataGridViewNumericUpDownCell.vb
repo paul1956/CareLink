@@ -567,7 +567,7 @@ Public Class DataGridViewNumericUpDownCell
                     s_paintingNumericUpDown.DrawToBitmap(bitmap:=s_renderingBitmap, targetBounds)
                     Dim graphicsState As Drawing2D.GraphicsState = graphics.Save()
                     Try
-                        graphics.SetClip(rect:=Rectangle.Intersect(cellBounds, clipBounds),
+                        graphics.SetClip(rect:=Rectangle.Intersect(a:=cellBounds, b:=clipBounds),
                                          combineMode:=Drawing2D.CombineMode.Intersect)
                         graphics.DrawImage(
                             image:=s_renderingBitmap,

@@ -571,7 +571,7 @@ Friend Module Form1UpdateHelpers
                CollectMarkers(),
                String.Empty)
 
-        s_systemStatusTimeRemaining = Nothing
+        SystemStatusTimeRemaining = Nothing
 
         ' Get all public instance properties
         Const bindingAttr As BindingFlags = BindingFlags.Public Or BindingFlags.Instance
@@ -730,7 +730,7 @@ Friend Module Form1UpdateHelpers
 
                 Case ServerDataEnum.finalCalibration
                     If CBool(kvp.Value) Then
-                        s_timeToNextCalibrationMinutes = -1
+                        TimeToNextCalibrationMinutes = -1
                     End If
                     ListOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp))
 
@@ -750,7 +750,7 @@ Friend Module Form1UpdateHelpers
                     ListOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp))
 
                 Case ServerDataEnum.systemStatusTimeRemaining
-                    s_systemStatusTimeRemaining =
+                    SystemStatusTimeRemaining =
                         New TimeSpan(hours:=0, minutes:=PatientData.SystemStatusTimeRemaining, seconds:=0)
                     ListOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp))
 
@@ -989,7 +989,7 @@ Friend Module Form1UpdateHelpers
                     item = New SummaryRecord(recordNumber:=CSng(c.Index + 0.2),
                                              key:="clearedNotifications")
                     ListOfSummaryRecords.Add(item)
-                    s_notificationHistoryValue = kvp.Value.JsonToDictionary()
+                    NotificationHistoryDic = kvp.Value.JsonToDictionary()
 
                 Case ServerDataEnum.reservoirIconSelection
                     ListOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp))
