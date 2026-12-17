@@ -1175,7 +1175,7 @@ Friend Class Client2
 
             ' Decide based on manifest.serverTimestamp (source-of-truth) rather than file timestamps.
             Dim needDownload As Boolean = False
-            Dim manifestPath As String = Path.ChangeExtension(destinationPath, ".manifest.json")
+            Dim manifestPath As String = Path.ChangeExtension(path:=destinationPath, extension:=".manifest.json")
             If Not File.Exists(path:=manifestPath) Then
                 needDownload = True
             Else
