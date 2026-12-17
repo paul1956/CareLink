@@ -6274,9 +6274,8 @@ Public Class Form1
                                 Select Case PumpBannerState.Last()(key:="Type")
                                     Case "TEMP_TARGET"
                                         .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShieldExercise)
-                                    Case "DELIVERY_SUSPEND"
-                                        .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShieldDeliverySuspended)
-                                    Case "LOAD_RESERVOIR",
+                                    Case "DELIVERY_SUSPEND",
+                                         "LOAD_RESERVOIR",
                                          "RESERVOIR_SET_CHANGE"
                                         .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShield)
                                     Case Else

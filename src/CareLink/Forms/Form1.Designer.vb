@@ -487,10 +487,9 @@ Partial Class Form1
         ' LastSgOrExitTimeLabel
         ' 
         LastSgOrExitTimeLabel.BackColor = Color.Transparent
-        LastSgOrExitTimeLabel.Dock = DockStyle.Bottom
         LastSgOrExitTimeLabel.Font = New Font("Segoe UI", 12.0F, FontStyle.Bold)
         LastSgOrExitTimeLabel.ForeColor = Color.LightGray
-        LastSgOrExitTimeLabel.Location = New Point(0, 110)
+        LastSgOrExitTimeLabel.Location = New Point(0, 102)
         LastSgOrExitTimeLabel.Name = "LastSgOrExitTimeLabel"
         LastSgOrExitTimeLabel.Size = New Size(125, 21)
         LastSgOrExitTimeLabel.TabIndex = 55
