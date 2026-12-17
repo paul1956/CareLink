@@ -42,9 +42,7 @@ Public Class ExceptionReportTests
                   IO.Path.Combine(IO.Path.GetTempPath(), $"CareLink-report-{Guid.NewGuid():N}.txt")
                 Try
                     Dim sample As String = File.ReadAllText(path:=FileIoHelpers.GetTestDataPath())
-                    Using document As JsonDocument = JsonDocument.Parse(json:=sample)
-                        PatientDataElement = document.RootElement.Clone()
-                    End Using
+                    PatientDataElement = ParseJsonElement(json:=sample)
 
                     Const exceptionText As String = "Sample exception"
                     Dim stackTraceText As String = $"First stack frame{vbCrLf}Second stack frame"

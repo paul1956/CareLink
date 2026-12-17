@@ -2,6 +2,7 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Runtime.CompilerServices
 Imports System.Security.Cryptography
 Imports System.Text
 Imports System.Text.Json
@@ -23,23 +24,20 @@ Imports System.Text.Json.Nodes
 ''' </remarks>
 Friend Module PatientDataFingerprint
 
-    Private Const NotificationHistoryKey As String = "notificationHistory"
-    Private Const SgsKey As String = "sgs"
-
     ''' <summary>
     '''  Values that change on every poll, or that are refreshed
     '''  independently of the charts and grids.
     ''' </summary>
     Private ReadOnly s_volatileKeys As String() =
-        {
-        "currentServerTime",
-        "lastConduitDateTime",
-        "lastConduitUpdateServerDateTime",
-        "lastMedicalDeviceDataUpdateServerTime",
-        "infusionRemainingDuration",
-        "lastSensorTime",
-        NotificationHistoryKey
-        }
+        {NameOf(PatientDataInfo.ActiveInsulin),
+         NameOf(PatientDataInfo.CurrentServerTime),
+         NameOf(PatientDataInfo.InfusionRemainingDuration),
+         NameOf(PatientDataInfo.LastConduitDateTime),
+         NameOf(PatientDataInfo.LastConduitUpdateServerDateTime),
+         NameOf(PatientDataInfo.LastMedicalDeviceDataUpdateServerTime),
+         NameOf(PatientDataInfo.LastSensorTime),
+         NameOf(PatientDataInfo.NotificationHistory),
+         NameOf(PatientDataInfo.PumpBannerState)}
 
     Private Function ComputeNodeHash(json As JsonElement, key As String) As String
         Dim root As JsonObject = ParseRoot(json)
@@ -48,9 +46,15 @@ Friend Module PatientDataFingerprint
         End If
 
         Dim node As JsonNode = Nothing
-        Return If(Not root.TryGetPropertyValue(propertyName:=key, jsonNode:=node) OrElse node Is Nothing,
+        Dim jsonKey As String = key.GetJsonKey()
+        Return If(Not root.TryGetPropertyValue(propertyName:=jsonKey, jsonNode:=node) OrElse node Is Nothing,
                   String.Empty,
                   Hash(text:=node.ToJsonString()))
+    End Function
+
+    <Extension>
+    Private Function GetJsonKey(key As String) As String
+        Return JsonNamingPolicy.CamelCase.ConvertName(name:=key)
     End Function
 
     Private Function Hash(text As String) As String
@@ -73,7 +77,7 @@ Friend Module PatientDataFingerprint
     '''  A hash string, or <see cref="String.Empty"/> if <paramref name="json"/> has no notifications.
     ''' </returns>
     Friend Function ComputeNotificationHash(json As JsonElement) As String
-        Return ComputeNodeHash(json, key:=NotificationHistoryKey)
+        Return ComputeNodeHash(json, key:=NameOf(PatientDataInfo.NotificationHistory))
     End Function
 
     ''' <summary>
@@ -84,7 +88,7 @@ Friend Module PatientDataFingerprint
     '''  A hash string, or <see cref="String.Empty"/> if <paramref name="json"/> has no readings.
     ''' </returns>
     Friend Function ComputeSgHash(json As JsonElement) As String
-        Return ComputeNodeHash(json, key:=SgsKey)
+        Return ComputeNodeHash(json, key:=NameOf(PatientDataInfo.Sgs))
     End Function
 
     ''' <summary>
@@ -101,7 +105,7 @@ Friend Module PatientDataFingerprint
         End If
 
         For Each key As String In s_volatileKeys
-            root.Remove(propertyName:=key)
+            root.Remove(propertyName:=key.GetJsonKey())
         Next
         Return Hash(text:=root.ToJsonString())
     End Function

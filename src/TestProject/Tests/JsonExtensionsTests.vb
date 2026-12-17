@@ -11,11 +11,7 @@ Imports Xunit
 <Collection("Sequential")>
 Public Class JsonExtensionsTests
 
-    Private Shared Function Parse(json As String) As JsonElement
-        Using doc As JsonDocument = JsonDocument.Parse(json)
-            Return doc.RootElement.Clone()
-        End Using
-    End Function
+    Private Shared ReadOnly s_expectation As String() = {"a", "b"}
 
     <Theory>
     <InlineData("""abc""", "abc")>
@@ -29,7 +25,30 @@ Public Class JsonExtensionsTests
     <InlineData("{""a"":1}", "{""a"":1}")>
     <InlineData("[1,2]", "[1,2]")>
     Public Sub ElementToString_ReturnsExpectedText(json As String, expected As String)
-        Parse(json).ElementToString().Should().Be(expected)
+        ParseJsonElement(json).ElementToString().Should().Be(expected)
+    End Sub
+
+    <Fact>
+    Public Sub FromJson_Element_Deserializes()
+        Dim result As List(Of Integer) = ParseJsonElement("[1,2,3]").FromJson(Of List(Of Integer))()
+
+        result.Should().Equal(1, 2, 3)
+    End Sub
+
+    <Fact>
+    Public Sub FromJson_String_DeserializesCaseInsensitiveAndNumericStrings()
+        Dim result As Dictionary(Of String, Integer) =
+            "{""a"":""5"",""B"":6}".FromJson(Of Dictionary(Of String, Integer))()
+
+        result.Should().Contain(expected:=New KeyValuePair(Of String, Integer)(key:="a", value:=5))
+        result.Should().Contain(expected:=New KeyValuePair(Of String, Integer)(key:="B", value:=6))
+    End Sub
+
+    <Fact>
+    Public Sub IsEmpty_DefaultElement_IsTrue()
+        Dim element As JsonElement = Nothing
+
+        element.IsEmpty().Should().BeTrue()
     End Sub
 
     <Theory>
@@ -44,14 +63,14 @@ Public Class JsonExtensionsTests
     <InlineData("[1]", False)>
     <InlineData("{""a"":1}", False)>
     Public Sub IsEmpty_ReturnsExpectedValue(json As String, expected As Boolean)
-        Parse(json).IsEmpty().Should().Be(expected)
+        ParseJsonElement(json).IsEmpty().Should().Be(expected)
     End Sub
 
     <Fact>
-    Public Sub IsEmpty_DefaultElement_IsTrue()
-        Dim element As JsonElement = Nothing
+    Public Sub IsValidJson_NullString_IsFalse()
+        Dim value As String = Nothing
 
-        element.IsEmpty().Should().BeTrue()
+        value.IsValidJson().Should().BeFalse()
     End Sub
 
     <Theory>
@@ -72,106 +91,8 @@ Public Class JsonExtensionsTests
     End Sub
 
     <Fact>
-    Public Sub IsValidJson_NullString_IsFalse()
-        Dim value As String = Nothing
-
-        value.IsValidJson().Should().BeFalse()
-    End Sub
-
-    <Fact>
-    Public Sub FromJson_String_DeserializesCaseInsensitiveAndNumericStrings()
-        Dim result As Dictionary(Of String, Integer) =
-            "{""a"":""5"",""B"":6}".FromJson(Of Dictionary(Of String, Integer))()
-
-        result.Should().Contain(expected:=New KeyValuePair(Of String, Integer)(key:="a", value:=5))
-        result.Should().Contain(expected:=New KeyValuePair(Of String, Integer)(key:="B", value:=6))
-    End Sub
-
-    <Fact>
-    Public Sub FromJson_Element_Deserializes()
-        Dim result As List(Of Integer) = Parse("[1,2,3]").FromJson(Of List(Of Integer))()
-
-        result.Should().Equal(1, 2, 3)
-    End Sub
-
-    <Fact>
-    Public Sub ToJson_ThenFromJson_RoundTrips()
-        Dim source As New List(Of Integer) From {1, 2, 3}
-
-        Dim json As String = source.ToJson()
-
-        json.FromJson(Of List(Of Integer))().Should().Equal(expected:=source)
-    End Sub
-
-    <Fact>
-    Public Sub ToJson_WritesIndentedOutputWithNativeNumbers()
-        Dim json As String = New Dictionary(Of String, Integer) From {{"a", 1}}.ToJson()
-
-        json.Should().Contain(expected:="""a"": 1")
-        json.Should().Contain(expected:=vbCrLf)
-    End Sub
-
-    <Fact>
-    Public Sub ToJsonElement_String_ReturnsStringElement()
-        Dim element As JsonElement = "hello".ToJsonElement()
-
-        element.ValueKind.Should().Be(expected:=JsonValueKind.String)
-        element.GetString().Should().Be(expected:="hello")
-    End Sub
-
-    <Theory>
-    <InlineData("""hello""")>
-    <InlineData("""""")>
-    <InlineData("123.5")>
-    <InlineData("true")>
-    <InlineData("false")>
-    <InlineData("[]")>
-    <InlineData("{}")>
-    Public Sub ToJsonNode_PreservesJsonValue(json As String)
-        Dim node As JsonNode = Parse(json).ToJsonNode()
-
-        node.ToJsonString().Should().Be(expected:=json)
-    End Sub
-
-    <Fact>
-    Public Sub ToJsonNode_NullAndUndefined_AreDistinct()
-        Dim nullNode As JsonNode = Parse(json:="null").ToJsonNode()
-        nullNode.Should().BeNull()
-
-        Dim undefined As JsonElement
-
-        Dim convert As Func(Of JsonNode) =
-            Function()
-                Return undefined.ToJsonNode()
-            End Function
-        convert.Should().Throw(Of InvalidOperationException)()
-    End Sub
-
-    <Fact>
-    Public Sub ToJsonNode_MutationsDoNotChangeSourceElement()
-        Dim element As JsonElement = Parse(json:="{""value"":1}")
-        Dim node As JsonNode = element.ToJsonNode()
-
-        node(propertyName:="value") = JsonValue.Create(value:=2)
-
-        element.GetProperty(propertyName:="value").GetInt32().Should().Be(expected:=1)
-        node(propertyName:="value").GetValue(Of Integer)().Should().Be(expected:=2)
-    End Sub
-
-    Private Shared ReadOnly s_expectation As String() = {"a", "b"}
-
-    <Fact>
-    Public Sub JsonElementToDictionary_Object_ReturnsProperties()
-        Dim dict As Dictionary(Of String, JsonElement) = Parse(json:="{""a"":1,""b"":""x""}").ElementToDictionary()
-
-        dict.Keys.Should().BeEquivalentTo(expectation:=s_expectation)
-        dict(key:="a").GetInt32().Should().Be(expected:=1)
-        dict(key:="b").GetString().Should().Be(expected:="x")
-    End Sub
-
-    <Fact>
     Public Sub JsonElementToDictionary_NonObject_Throws()
-        Dim element As JsonElement = Parse(json:="[1]")
+        Dim element As JsonElement = ParseJsonElement(json:="[1]")
 
         Dim act As Func(Of Dictionary(Of String, JsonElement)) =
             Function()
@@ -182,56 +103,12 @@ Public Class JsonExtensionsTests
     End Sub
 
     <Fact>
-    Public Sub ToStringDictionary_Json_ConvertsValues()
-        Dim dict As Dictionary(Of String, String) =
-            "{""s"":""x"",""n"":1,""t"":true,""o"":{""k"":1},""z"":null}".ToStringDictionary()
+    Public Sub JsonElementToDictionary_Object_ReturnsProperties()
+        Dim dict As Dictionary(Of String, JsonElement) = ParseJsonElement(json:="{""a"":1,""b"":""x""}").ElementToDictionary()
 
-        dict(key:="s").Should().Be(expected:="x")
-        dict(key:="n").Should().Be(expected:="1")
-        dict(key:="t").Should().Be(expected:="True")
-        dict(key:="o").Should().Be(expected:="{""k"":1}")
-        dict(key:="z").Should().BeEmpty()
-    End Sub
-
-    <Fact>
-    Public Sub ToStringDictionary_InvalidJson_ReturnsEmpty()
-        Dim invalid As String = "not json"
-
-        invalid.ToStringDictionary().Should().BeEmpty()
-    End Sub
-
-    <Fact>
-    Public Sub ToStringDictionary_Element_SkipsNullsAndKeepsRawText()
-        Dim dict As Dictionary(Of String, String) =
-            Parse(json:="{""s"":""x"",""n"":1,""t"":true,""o"":{""k"":1},""z"":null}").ToStringDictionary()
-
-        dict(key:="s").Should().Be(expected:="x")
-        dict(key:="n").Should().Be(expected:="1")
-        dict(key:="t").Should().Be(expected:="True")
-        dict(key:="o").Should().Be(expected:="{""k"":1}")
-        dict.ContainsKey(key:="z").Should().BeFalse()
-    End Sub
-
-    <Fact>
-    Public Sub TryGetStringProperty_ExistingProperty_ReturnsTrue()
-        Dim value As String = Nothing
-
-        Parse(json:="{""a"":""x""}").TryGetStringProperty(propertyName:="a", value).Should().BeTrue()
-
-        value.Should().Be(expected:="x")
-    End Sub
-
-    <Theory>
-    <InlineData("{""a"":""x""}", "missing")>
-    <InlineData("{""a"":""""}", "a")>
-    <InlineData("{""a"":null}", "a")>
-    <InlineData("{}", "a")>
-    Public Sub TryGetStringProperty_MissingOrEmpty_ReturnsFalse(json As String, propertyName As String)
-        Dim value As String = "preset"
-
-        Parse(json).TryGetStringProperty(propertyName, value).Should().BeFalse()
-
-        value.Should().BeNull()
+        dict.Keys.Should().BeEquivalentTo(expectation:=s_expectation)
+        dict(key:="a").GetInt32().Should().Be(expected:=1)
+        dict(key:="b").GetString().Should().Be(expected:="x")
     End Sub
 
     <Fact>
@@ -265,6 +142,146 @@ Public Class JsonExtensionsTests
 
         JsonToListOfDictionary(json:=nothingJson).Should().BeEmpty()
         JsonToListOfDictionary(json:="bad").Should().BeEmpty()
+    End Sub
+
+    <Fact>
+    Public Sub Parse_InvalidJson_Throws()
+        Dim action As Action = Sub() ParseJsonElement(json:="{invalid}")
+
+        action.Should().Throw(Of JsonException)()
+    End Sub
+
+    <Fact>
+    Public Sub Parse_ReturnsIndependentJsonElement()
+        Dim element As JsonElement = ParseJsonElement(json:="{""items"":[1,null]}")
+
+        element.GetProperty(propertyName:="items")(0).GetInt32().Should().Be(expected:=1)
+        element.GetProperty(propertyName:="items")(1).ValueKind.Should().Be(expected:=JsonValueKind.Null)
+    End Sub
+
+    <Fact>
+    Public Sub ToJson_ThenFromJson_RoundTrips()
+        Dim source As New List(Of Integer) From {1, 2, 3}
+
+        Dim json As String = source.ToJson()
+
+        json.FromJson(Of List(Of Integer))().Should().Equal(expected:=source)
+    End Sub
+
+    <Fact>
+    Public Sub ToJson_WritesIndentedOutputWithNativeNumbers()
+        Dim json As String = New Dictionary(Of String, Integer) From {{"a", 1}}.ToJson()
+
+        json.Should().Contain(expected:="""a"": 1")
+        json.Should().Contain(expected:=vbCrLf)
+    End Sub
+
+    <Fact>
+    Public Sub ToJsonElement_JsonText_RemainsStringElement()
+        Dim element As JsonElement = "{""a"":1}".ToJsonElement()
+
+        element.ValueKind.Should().Be(expected:=JsonValueKind.String)
+        element.GetString().Should().Be(expected:="{""a"":1}")
+    End Sub
+
+    <Fact>
+    Public Sub ToJsonElement_String_ReturnsStringElement()
+        Dim element As JsonElement = "hello".ToJsonElement()
+
+        element.ValueKind.Should().Be(expected:=JsonValueKind.String)
+        element.GetString().Should().Be(expected:="hello")
+    End Sub
+
+    <Fact>
+    Public Sub ToJsonNode_MutationsDoNotChangeSourceElement()
+        Dim element As JsonElement = ParseJsonElement(json:="{""value"":1}")
+        Dim node As JsonNode = element.ToJsonNode()
+
+        node(propertyName:="value") = JsonValue.Create(value:=2)
+
+        element.GetProperty(propertyName:="value").GetInt32().Should().Be(expected:=1)
+        node(propertyName:="value").GetValue(Of Integer)().Should().Be(expected:=2)
+    End Sub
+
+    <Fact>
+    Public Sub ToJsonNode_NullAndUndefined_AreDistinct()
+        Dim nullNode As JsonNode = ParseJsonElement(json:="null").ToJsonNode()
+        nullNode.Should().BeNull()
+
+        Dim undefined As JsonElement
+
+        Dim convert As Func(Of JsonNode) =
+            Function()
+                Return undefined.ToJsonNode()
+            End Function
+        convert.Should().Throw(Of InvalidOperationException)()
+    End Sub
+
+    <Theory>
+    <InlineData("""hello""")>
+    <InlineData("""""")>
+    <InlineData("123.5")>
+    <InlineData("true")>
+    <InlineData("false")>
+    <InlineData("[]")>
+    <InlineData("{}")>
+    Public Sub ToJsonNode_PreservesJsonValue(json As String)
+        Dim node As JsonNode = ParseJsonElement(json).ToJsonNode()
+
+        node.ToJsonString().Should().Be(expected:=json)
+    End Sub
+
+    <Fact>
+    Public Sub ToStringDictionary_Element_SkipsNullsAndKeepsRawText()
+        Dim dict As Dictionary(Of String, String) =
+            ParseJsonElement(json:="{""s"":""x"",""n"":1,""t"":true,""o"":{""k"":1},""z"":null}").ToStringDictionary()
+
+        dict(key:="s").Should().Be(expected:="x")
+        dict(key:="n").Should().Be(expected:="1")
+        dict(key:="t").Should().Be(expected:="True")
+        dict(key:="o").Should().Be(expected:="{""k"":1}")
+        dict.ContainsKey(key:="z").Should().BeFalse()
+    End Sub
+
+    <Fact>
+    Public Sub ToStringDictionary_InvalidJson_ReturnsEmpty()
+        Dim invalid As String = "not json"
+
+        invalid.ToStringDictionary().Should().BeEmpty()
+    End Sub
+
+    <Fact>
+    Public Sub ToStringDictionary_Json_ConvertsValues()
+        Dim dict As Dictionary(Of String, String) =
+            "{""s"":""x"",""n"":1,""t"":true,""o"":{""k"":1},""z"":null}".ToStringDictionary()
+
+        dict(key:="s").Should().Be(expected:="x")
+        dict(key:="n").Should().Be(expected:="1")
+        dict(key:="t").Should().Be(expected:="True")
+        dict(key:="o").Should().Be(expected:="{""k"":1}")
+        dict(key:="z").Should().BeEmpty()
+    End Sub
+
+    <Fact>
+    Public Sub TryGetStringProperty_ExistingProperty_ReturnsTrue()
+        Dim value As String = Nothing
+
+        ParseJsonElement(json:="{""a"":""x""}").TryGetStringProperty(propertyName:="a", value).Should().BeTrue()
+
+        value.Should().Be(expected:="x")
+    End Sub
+
+    <Theory>
+    <InlineData("{""a"":""x""}", "missing")>
+    <InlineData("{""a"":""""}", "a")>
+    <InlineData("{""a"":null}", "a")>
+    <InlineData("{}", "a")>
+    Public Sub TryGetStringProperty_MissingOrEmpty_ReturnsFalse(json As String, propertyName As String)
+        Dim value As String = "preset"
+
+        ParseJsonElement(json).TryGetStringProperty(propertyName, value).Should().BeFalse()
+
+        value.Should().BeNull()
     End Sub
 
 End Class

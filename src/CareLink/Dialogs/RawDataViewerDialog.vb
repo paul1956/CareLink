@@ -299,6 +299,12 @@ Public Class RawDataViewerDialog
         Me.btnRefresh.Enabled = False
     End Sub
 
+    Private Sub btnRefresh_EnabledChanged(sender As Object, e As EventArgs) Handles btnRefresh.EnabledChanged
+        If Me.btnRefresh.Enabled AndAlso Me.CheckBoxAutoRefresh.Checked Then
+            Me.btnRefresh_Click(sender, e)
+        End If
+    End Sub
+
     ''' <summary>
     '''  Handles the Click event of the Cancel button, closing the dialog
     '''  and setting the DialogResult to Cancel.
@@ -308,6 +314,10 @@ Public Class RawDataViewerDialog
     Private Sub Cancel_Button_Click(sender As Object, e As EventArgs) Handles Cancel_Button.Click
         Me.DialogResult = DialogResult.Cancel
         Me.Close()
+    End Sub
+
+    Private Sub CheckBoxAutoRefresh_CheckedChanged(sender As Object, e As EventArgs) Handles CheckBoxAutoRefresh.CheckedChanged
+
     End Sub
 
     ''' <summary>

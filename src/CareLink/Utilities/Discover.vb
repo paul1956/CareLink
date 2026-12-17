@@ -95,21 +95,6 @@ Public Module Discover
     End Function
 
     ''' <summary>
-    '''  Returns the discovery URL for the specified server region.
-    ''' </summary>
-    ''' <param name="serverRegion">
-    '''  The server region for which to retrieve the discovery URL.
-    ''' </param>
-    ''' <returns>
-    '''  A string representing the discovery URL for the specified server region.
-    ''' </returns>
-    Friend Function GetDiscoverUri(serverRegion As ServerLocation) As String
-        Return If(serverRegion = ServerLocation.EU,
-                  s_discoverUrl(key:="EU"),
-                  s_discoverUrl(key:="US"))
-    End Function
-
-    ''' <summary>
     '''  Returns a cached DiscoveryRoot for the requested serverRegion. If the cache
     '''  is empty or for a different region, the discovery JSON will be fetched and
     '''  cached. This avoids re-fetching discovery data repeatedly.
@@ -149,6 +134,21 @@ Public Module Discover
         s_haveCachedDiscovery = True
 
         Return s_cachedDiscovery
+    End Function
+
+    ''' <summary>
+    '''  Returns the discovery URL for the specified server region.
+    ''' </summary>
+    ''' <param name="serverRegion">
+    '''  The server region for which to retrieve the discovery URL.
+    ''' </param>
+    ''' <returns>
+    '''  A string representing the discovery URL for the specified server region.
+    ''' </returns>
+    Friend Function GetDiscoverUri(serverRegion As ServerLocation) As String
+        Return If(serverRegion = ServerLocation.EU,
+                  s_discoverUrl(key:="EU"),
+                  s_discoverUrl(key:="US"))
     End Function
 
     ''' <summary>
@@ -238,10 +238,7 @@ Public Module Discover
         End Try
 
         ' Create a JsonElement for the token URL string and insert it into the mutable config
-        Dim tokenElem As JsonElement
-        Using doc As JsonDocument = JsonDocument.Parse(json:=tokenUrl.ToJson())
-            tokenElem = doc.RootElement.Clone()
-        End Using
+        Dim tokenElem As JsonElement = tokenUrl.ToJsonElement()
         mutableConfig(key:="token_url") = tokenElem
 
         Dim mcJson As String

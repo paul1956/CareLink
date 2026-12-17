@@ -6274,8 +6274,11 @@ Public Class Form1
                                 Select Case PumpBannerState.Last()(key:="Type")
                                     Case "TEMP_TARGET"
                                         .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShieldExercise)
-                                    Case "DELIVERY_SUSPEND", "LOAD_RESERVOIR", "RESERVOIR_SET_CHANGE"
+                                    Case "DELIVERY_SUSPEND"
                                         .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShieldDeliverySuspended)
+                                    Case "LOAD_RESERVOIR",
+                                         "RESERVOIR_SET_CHANGE"
+                                        .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShield)
                                     Case Else
                                         Stop
                                 End Select
@@ -6989,11 +6992,13 @@ Public Class Form1
 
         ' The server times change every minute but the SG, marker and basal data only change every 5 minutes.
         ' Charts and DataGridViews are only rebuilt when that data really changed, or when a refresh is forced.
-        Dim stableHash As String = ComputeStableHash(json:=PatientDataElement)
+        Dim notificationHash As String = ComputeNotificationHash(json:=PatientDataElement)
         Dim sgHash As String = ComputeSgHash(json:=PatientDataElement)
+        Dim stableHash As String = ComputeStableHash(json:=PatientDataElement)
         Dim forceRefresh As Boolean = fromFile OrElse Not ProgramInitialized
         Dim dataChanged As Boolean = forceRefresh OrElse stableHash <> s_lastStableDataHash
         Dim sgChanged As Boolean = forceRefresh OrElse sgHash <> s_lastSgHash
+        Dim notificationChanged As Boolean = forceRefresh OrElse notificationHash <> s_lastNotificationHash
 
         CheckForUpdatesAsync(reportSuccessfulResult:=False)
         SyncLock _updatingLock
@@ -7080,7 +7085,9 @@ Public Class Form1
         If dataChanged Then
             Me.UpdateOtherDataGridViews()
         End If
-        Me.UpdateNotificationTabs()
+        If notificationChanged Then
+            Me.UpdateNotificationTabs()
+        End If
 
         Me.MenuStartHere.Enabled = True
         ProgramInitialized = True
@@ -7096,6 +7103,7 @@ Public Class Form1
 
         s_lastStableDataHash = stableHash
         s_lastSgHash = sgHash
+        s_lastNotificationHash = notificationHash
 
         If My.Settings.SystemAudioAlertsEnabled AndAlso
             My.Settings.SystemSpeechRecognitionThreshold <> 1 Then

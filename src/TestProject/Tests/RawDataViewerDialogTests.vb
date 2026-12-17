@@ -32,12 +32,6 @@ Public Class RawDataViewerDialogTests
         NotifyPatientDataElementUpdated()
     End Sub
 
-    Private Shared Function Parse(json As String) As JsonElement
-        Using document As JsonDocument = JsonDocument.Parse(json)
-            Return document.RootElement.Clone()
-        End Using
-    End Function
-
     Private Shared Sub RunOnSta(action As Action)
         Dim failure As Exception = Nothing
         Dim start As ThreadStart =
@@ -64,27 +58,29 @@ Public Class RawDataViewerDialogTests
         Return position.Y
     End Function
 
-    <Theory>
-    <InlineData("""after""", """after""")>
-    <InlineData("null", "null")>
-    <InlineData("42", "42")>
-    Public Sub Viewer_DisplaysScalarJson(currentJson As String, expectedCurrent As String)
+    <Fact>
+    Public Sub AutoRefresh_UpdatesDisplayedDataWhenItChanges()
         Dim action As Action =
             Sub()
-                Using dialog As New RawDataViewerDialog(prevJson:=Parse(json:="""before"""),
-                                                        json:=Parse(json:=currentJson))
-                    dialog.Show()
-                    Dim previous As RichTextBox =
-                        DirectCast(dialog.Controls.Find(key:="PreviousRawDataRTB", SearchAllChildren)(0), RichTextBox)
-                    Dim current As RichTextBox =
-                        DirectCast(dialog.Controls.Find(key:="RawDataRTB", SearchAllChildren)(0), RichTextBox)
-                    Dim toggle As CheckBox =
-                        DirectCast(dialog.Controls.Find(key:="CheckBoxDifferenceOnly", SearchAllChildren)(0), CheckBox)
-                    toggle.Checked = False
+                Dim originalPrevious As JsonElement = PreviousPatientDataElement
+                Dim originalCurrent As JsonElement = PatientDataElement
+                Try
+                    PreviousPatientDataElement = New JsonElement()
+                    PatientDataElement = ParseJsonElement(json:="{""value"":1}")
+                    Using dialog As New RawDataViewerDialog(prevJson:=PreviousPatientDataElement,
+                                                            json:=PatientDataElement)
+                        dialog.Show()
+                        dialog.CheckBoxAutoRefresh.Checked.Should().BeTrue()
+                        PatientDataElement = ParseJsonElement(json:="{""value"":2}")
+                        CheckForDataChanges()
 
-                    previous.Text.Should().Be(expected:="""before""")
-                    current.Text.Should().Be(expected:=expectedCurrent)
-                End Using
+                        dialog.btnRefresh.Enabled.Should().BeFalse()
+                        dialog.RawDataRTB.Text.Should().Contain(expected:="2")
+                    End Using
+                Finally
+                    PreviousPatientDataElement = originalPrevious
+                    PatientDataElement = originalCurrent
+                End Try
             End Sub
         RunOnSta(action)
     End Sub
@@ -112,8 +108,8 @@ Public Class RawDataViewerDialogTests
                                                                 expectedPrevious As String, expectedCurrent As String)
         Dim action As Action =
             Sub()
-                Using dialog As New RawDataViewerDialog(prevJson:=Parse(json:=previousJson),
-                                                        json:=Parse(json:=currentJson))
+                Using dialog As New RawDataViewerDialog(prevJson:=ParseJsonElement(json:=previousJson),
+                                                        json:=ParseJsonElement(json:=currentJson))
                     dialog.Show()
                     Dim previous As RichTextBox =
                         DirectCast(dialog.Controls.Find(key:="PreviousRawDataRTB", SearchAllChildren)(0), RichTextBox)
@@ -136,8 +132,8 @@ Public Class RawDataViewerDialogTests
         Dim action As Action =
             Sub()
                 Using dialog As New RawDataViewerDialog(
-                    prevJson:=Parse(json:="{""same"":1,""changed"":2,""removed"":null,""items"":[1,2]}"),
-                    json:=Parse(json:="{""same"":1,""changed"":3,""added"":{},""items"":[1,4,5]}"))
+                    prevJson:=ParseJsonElement(json:="{""same"":1,""changed"":2,""removed"":null,""items"":[1,2]}"),
+                    json:=ParseJsonElement(json:="{""same"":1,""changed"":3,""added"":{},""items"":[1,4,5]}"))
 
                     dialog.Show()
                     Dim previous As RichTextBox =
@@ -192,8 +188,8 @@ Public Class RawDataViewerDialogTests
                     previousFields.Add(item:=$"{name.ToJson()}:1")
                 Next
                 Using dialog As New RawDataViewerDialog(
-                    prevJson:=Parse(json:=$"{{{String.Join(separator:=",", values:=previousFields)}}}"),
-                    json:=Parse(json:="{""common"":1}"))
+                    prevJson:=ParseJsonElement(json:=$"{{{String.Join(separator:=",", values:=previousFields)}}}"),
+                    json:=ParseJsonElement(json:="{""common"":1}"))
 
                     dialog.Show()
                     Dim previous As RichTextBox =
@@ -223,8 +219,8 @@ Public Class RawDataViewerDialogTests
     Public Sub DurationElements_ShowFormattedUnits(minutes As Integer, expected As String)
         Dim action As Action =
             Sub()
-                Using dialog As New RawDataViewerDialog(prevJson:=Parse(json:="{}"),
-                                                        json:=Parse(json:=$"{{""durationMinutes"":{minutes}}}"))
+                Using dialog As New RawDataViewerDialog(prevJson:=ParseJsonElement(json:="{}"),
+                                                        json:=ParseJsonElement(json:=$"{{""durationMinutes"":{minutes}}}"))
                     dialog.Show()
                     Dim current As RichTextBox =
                         DirectCast(dialog.Controls.Find(key:="RawDataRTB", SearchAllChildren)(0), RichTextBox)
@@ -239,8 +235,8 @@ Public Class RawDataViewerDialogTests
     Public Sub IdenticalDocuments_HidePreviousAndDockCurrent_WhenToggleChanges()
         Dim action As Action =
             Sub()
-                Using dialog As New RawDataViewerDialog(prevJson:=Parse(json:="{""a"":1,""b"":[true,null]}"),
-                                                        json:=Parse(json:="{""b"":[true,null],""a"":1}"))
+                Using dialog As New RawDataViewerDialog(prevJson:=ParseJsonElement(json:="{""a"":1,""b"":[true,null]}"),
+                                                        json:=ParseJsonElement(json:="{""b"":[true,null],""a"":1}"))
                     dialog.Show()
                     Dim previous As RichTextBox =
                         DirectCast(dialog.Controls.Find(key:="PreviousRawDataRTB", SearchAllChildren)(0), RichTextBox)
@@ -268,7 +264,7 @@ Public Class RawDataViewerDialogTests
     Public Sub MissingPreviousData_ShowsFullCurrentDocument()
         Dim action As Action =
             Sub()
-                Using dialog As New RawDataViewerDialog(prevJson:=New JsonElement(), json:=Parse(json:="{""a"":1}"))
+                Using dialog As New RawDataViewerDialog(prevJson:=New JsonElement(), json:=ParseJsonElement(json:="{""a"":1}"))
                     dialog.Show()
                     Dim previous As RichTextBox =
                         DirectCast(dialog.Controls.Find(key:="PreviousRawDataRTB", SearchAllChildren)(0), RichTextBox)
@@ -297,8 +293,9 @@ Public Class RawDataViewerDialogTests
                 Dim originalPrevious As JsonElement = PreviousPatientDataElement
                 Dim originalCurrent As JsonElement = PatientDataElement
                 Try
-                    Using dialog As New RawDataViewerDialog(prevJson:=Parse(json:="{""value"":1}"),
-                                                            json:=Parse(json:="{""value"":1}"))
+                    Using dialog As New RawDataViewerDialog(prevJson:=ParseJsonElement(json:="{""value"":1}"),
+                                                            json:=ParseJsonElement(json:="{""value"":1}"))
+                        dialog.CheckBoxAutoRefresh.Checked = False
                         dialog.Show()
                         Dim previous As RichTextBox =
                             DirectCast(dialog.Controls.Find(key:="PreviousRawDataRTB", SearchAllChildren)(0),
@@ -316,8 +313,8 @@ Public Class RawDataViewerDialogTests
                         Dim search As TextBox =
                             DirectCast(dialog.Controls.Find(key:="txtFind", SearchAllChildren)(0), TextBox)
 
-                        PreviousPatientDataElement = Parse(json:="{""value"":2}")
-                        PatientDataElement = Parse(json:="{""value"":3}")
+                        PreviousPatientDataElement = ParseJsonElement(json:="{""value"":2}")
+                        PatientDataElement = ParseJsonElement(json:="{""value"":3}")
                         CheckForDataChanges()
                         refresh.PerformClick()
                         Assert.True(condition:=previous.Visible)
@@ -330,7 +327,7 @@ Public Class RawDataViewerDialogTests
                         Dim sideBySideBounds As Rectangle = current.Bounds
                         search.Text = "value"
 
-                        PatientDataElement = Parse(json:="{""value"":2}")
+                        PatientDataElement = ParseJsonElement(json:="{""value"":2}")
                         CheckForDataChanges()
                         refresh.PerformClick()
                         Assert.False(condition:=previous.Visible)
@@ -342,15 +339,15 @@ Public Class RawDataViewerDialogTests
                                      actual:=search.Text)
 
                         PreviousPatientDataElement = New JsonElement()
-                        PatientDataElement = Parse(json:="{""new"":4}")
+                        PatientDataElement = ParseJsonElement(json:="{""new"":4}")
                         CheckForDataChanges()
                         refresh.PerformClick()
                         Assert.False(condition:=previous.Visible)
                         Assert.Contains(expectedSubstring:="""new""",
                                         actualString:=current.Text)
 
-                        PreviousPatientDataElement = Parse(json:="{""new"":4}")
-                        PatientDataElement = Parse(json:="{""new"":5}")
+                        PreviousPatientDataElement = ParseJsonElement(json:="{""new"":4}")
+                        PatientDataElement = ParseJsonElement(json:="{""new"":5}")
                         CheckForDataChanges()
                         refresh.PerformClick()
                         Assert.True(condition:=previous.Visible)
@@ -390,13 +387,14 @@ Public Class RawDataViewerDialogTests
                 Dim originalCurrent As JsonElement = PatientDataElement
                 Try
                     PreviousPatientDataElement = New JsonElement()
-                    PatientDataElement = Parse(json:=initial)
+                    PatientDataElement = ParseJsonElement(json:=initial)
                     Using dialog As New RawDataViewerDialog(prevJson:=PreviousPatientDataElement,
                                                             json:=PatientDataElement)
+                        dialog.CheckBoxAutoRefresh.Checked = False
                         dialog.Show()
                         Dim refresh As Button =
                             DirectCast(dialog.Controls.Find(key:="btnRefresh", SearchAllChildren)(0), Button)
-                        PatientDataElement = Parse(json:=updated)
+                        PatientDataElement = ParseJsonElement(json:=updated)
                         CheckForDataChanges()
                         Assert.True(condition:=refresh.Enabled)
                     End Using
@@ -415,10 +413,11 @@ Public Class RawDataViewerDialogTests
                 Dim originalPrevious As JsonElement = PreviousPatientDataElement
                 Dim originalCurrent As JsonElement = PatientDataElement
                 Try
-                    PreviousPatientDataElement = Parse(json:="{""currentServerTime"":1,""value"":1}")
-                    PatientDataElement = Parse(json:="{""currentServerTime"":1,""value"":2}")
+                    PreviousPatientDataElement = ParseJsonElement(json:="{""currentServerTime"":1,""value"":1}")
+                    PatientDataElement = ParseJsonElement(json:="{""currentServerTime"":1,""value"":2}")
                     Using dialog As New RawDataViewerDialog(prevJson:=PreviousPatientDataElement,
                                                             json:=PatientDataElement)
+                        dialog.CheckBoxAutoRefresh.Checked = False
                         dialog.Show()
                         Dim refresh As Button =
                             DirectCast(dialog.Controls.Find(key:="btnRefresh", SearchAllChildren)(0), Button)
@@ -426,12 +425,12 @@ Public Class RawDataViewerDialogTests
                             DirectCast(dialog.Controls.Find(key:="RawDataRTB", SearchAllChildren)(0), RichTextBox)
                         Assert.False(condition:=refresh.Enabled)
 
-                        PreviousPatientDataElement = Parse(json:="{""value"":1,""currentServerTime"":2}")
-                        PatientDataElement = Parse(json:="{""value"":2,""currentServerTime"":2}")
+                        PreviousPatientDataElement = ParseJsonElement(json:="{""value"":1,""currentServerTime"":2}")
+                        PatientDataElement = ParseJsonElement(json:="{""value"":2,""currentServerTime"":2}")
                         CheckForDataChanges()
                         Assert.False(condition:=refresh.Enabled)
 
-                        PreviousPatientDataElement = Parse(json:="{""currentServerTime"":3,""value"":3}")
+                        PreviousPatientDataElement = ParseJsonElement(json:="{""currentServerTime"":3,""value"":3}")
                         CheckForDataChanges()
                         Assert.True(condition:=refresh.Enabled)
                         refresh.PerformClick()
@@ -439,7 +438,7 @@ Public Class RawDataViewerDialogTests
                         Assert.Contains(expectedSubstring:="2",
                                         actualString:=current.Text)
 
-                        PatientDataElement = Parse(json:="{""currentServerTime"":4,""value"":4}")
+                        PatientDataElement = ParseJsonElement(json:="{""currentServerTime"":4,""value"":4}")
                         CheckForDataChanges()
                         Assert.True(condition:=refresh.Enabled)
                         refresh.PerformClick()
@@ -466,8 +465,8 @@ Public Class RawDataViewerDialogTests
     Public Sub ReorderedArrayItems_HidePreviousDocument(previousJson As String, currentJson As String)
         Dim action As Action =
             Sub()
-                Using dialog As New RawDataViewerDialog(prevJson:=Parse(json:=previousJson),
-                                                        json:=Parse(json:=currentJson))
+                Using dialog As New RawDataViewerDialog(prevJson:=ParseJsonElement(json:=previousJson),
+                                                        json:=ParseJsonElement(json:=currentJson))
                     dialog.Show()
                     Dim previous As RichTextBox =
                         DirectCast(dialog.Controls.Find(key:="PreviousRawDataRTB", SearchAllChildren)(0), RichTextBox)
@@ -496,8 +495,8 @@ Public Class RawDataViewerDialogTests
                     currentFields.Add(item:=$"{name.ToJson()}:2")
                 Next
                 Using dialog As New RawDataViewerDialog(
-                    prevJson:=Parse(json:=$"{{{String.Join(separator:=",", previousFields)}}}"),
-                    json:=Parse(json:=$"{{{String.Join(separator:=",", currentFields)}}}"))
+                    prevJson:=ParseJsonElement(json:=$"{{{String.Join(separator:=",", values:=previousFields)}}}"),
+                    json:=ParseJsonElement(json:=$"{{{String.Join(separator:=",", values:=currentFields)}}}"))
 
                     dialog.Show()
                     Dim previous As RichTextBox =
@@ -592,8 +591,8 @@ Public Class RawDataViewerDialogTests
     Public Sub SnoozeDuration_IsDisplayedAsMinutesInRawAndDifferenceViews()
         Dim action As Action =
             Sub()
-                Using dialog As New RawDataViewerDialog(prevJson:=Parse(json:="{""snoozed"":{""duration"":600}}"),
-                                                        json:=Parse(json:="{""snoozed"":{""duration"":1200}}"))
+                Using dialog As New RawDataViewerDialog(prevJson:=ParseJsonElement(json:="{""snoozed"":{""duration"":600}}"),
+                                                        json:=ParseJsonElement(json:="{""snoozed"":{""duration"":1200}}"))
                     dialog.Show()
                     Dim current As RichTextBox =
                         DirectCast(dialog.Controls.Find(key:="RawDataRTB", SearchAllChildren)(0), RichTextBox)
@@ -623,8 +622,8 @@ Public Class RawDataViewerDialogTests
                                   .ToLocalTime() _
                                   .ToString(Format)
                 Using dialog As New RawDataViewerDialog(
-                    prevJson:=Parse(json:="{""lastTime"":1600000000,""count"":1700000000}"),
-                    json:=Parse(json:="{""lastTime"":1700000000,""otherTIME"":1700000001000,""count"":1700000000}"))
+                    prevJson:=ParseJsonElement(json:="{""lastTime"":1600000000,""count"":1700000000}"),
+                    json:=ParseJsonElement(json:="{""lastTime"":1700000000,""otherTIME"":1700000001000,""count"":1700000000}"))
 
                     dialog.Show()
                     Dim previous As RichTextBox =
@@ -659,8 +658,8 @@ Public Class RawDataViewerDialogTests
         Dim action As Action =
             Sub()
                 Using dialog As New RawDataViewerDialog(
-                    prevJson:=Parse(json:="{""sgs"":[{""sg"":1},{""sg"":2},{""sg"":9}]}"),
-                    json:=Parse(json:="{""sgs"":[{""sg"":0},{""sg"":1},{""sg"":2}]}"))
+                    prevJson:=ParseJsonElement(json:="{""sgs"":[{""sg"":1},{""sg"":2},{""sg"":9}]}"),
+                    json:=ParseJsonElement(json:="{""sgs"":[{""sg"":0},{""sg"":1},{""sg"":2}]}"))
                     dialog.Show()
                     Dim previous As RichTextBox =
                         DirectCast(dialog.Controls.Find(key:="PreviousRawDataRTB", SearchAllChildren)(0),
@@ -672,6 +671,31 @@ Public Class RawDataViewerDialogTests
                                           actualString:=previous.Text)
                     Assert.Contains(expectedSubstring:="$[""sgs""][0][""sg""] = 0",
                                     actualString:=current.Text)
+                End Using
+            End Sub
+        RunOnSta(action)
+    End Sub
+
+    <Theory>
+    <InlineData("""after""", """after""")>
+    <InlineData("null", "null")>
+    <InlineData("42", "42")>
+    Public Sub Viewer_DisplaysScalarJson(currentJson As String, expectedCurrent As String)
+        Dim action As Action =
+            Sub()
+                Using dialog As New RawDataViewerDialog(prevJson:=ParseJsonElement(json:="""before"""),
+                                                        json:=ParseJsonElement(json:=currentJson))
+                    dialog.Show()
+                    Dim previous As RichTextBox =
+                        DirectCast(dialog.Controls.Find(key:="PreviousRawDataRTB", SearchAllChildren)(0), RichTextBox)
+                    Dim current As RichTextBox =
+                        DirectCast(dialog.Controls.Find(key:="RawDataRTB", SearchAllChildren)(0), RichTextBox)
+                    Dim toggle As CheckBox =
+                        DirectCast(dialog.Controls.Find(key:="CheckBoxDifferenceOnly", SearchAllChildren)(0), CheckBox)
+                    toggle.Checked = False
+
+                    previous.Text.Should().Be(expected:="""before""")
+                    current.Text.Should().Be(expected:=expectedCurrent)
                 End Using
             End Sub
         RunOnSta(action)

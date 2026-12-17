@@ -434,6 +434,20 @@ Public Module JsonExtensions
     End Function
 
     ''' <summary>
+    '''  Parses JSON text into an independent <see cref="JsonElement"/>.
+    ''' </summary>
+    ''' <param name="json">The JSON text to parse.</param>
+    ''' <returns>The root value, independent of the parsed document.</returns>
+    ''' <exception cref="ArgumentNullException"><paramref name="json"/> is <see langword="Nothing"/>.</exception>
+    ''' <exception cref="JsonException"><paramref name="json"/> is not valid JSON.</exception>
+    <Extension>
+    Public Function ParseJsonElement(json As String) As JsonElement
+        Using document As JsonDocument = JsonDocument.Parse(json)
+            Return document.RootElement.Clone()
+        End Using
+    End Function
+
+    ''' <summary>
     '''  Serializes an object of type <typeparamref name="T"/> to a JSON string
     '''  using the module-level <see cref="SerializerOptions"/>.
     '''  Returns an empty string if serialization fails (debugger will break when running under a debugger).
@@ -456,6 +470,16 @@ Public Module JsonExtensions
     End Function
 
     ''' <summary>
+    '''  Converts a string value into a JSON string element.
+    ''' </summary>
+    ''' <param name="value">The string value to convert.</param>
+    ''' <returns>An independent JSON string element, or a JSON null element for <see langword="Nothing"/>.</returns>
+    <Extension>
+    Public Function ToJsonElement(value As String) As JsonElement
+        Return value.ToJson().ParseJsonElement()
+    End Function
+
+    ''' <summary>
     '''  Converts a <see cref="JsonElement"/> to an independent, mutable JSON node.
     ''' </summary>
     ''' <param name="element">The JSON value to convert.</param>
@@ -465,18 +489,6 @@ Public Module JsonExtensions
     <Extension>
     Public Function ToJsonNode(element As JsonElement) As JsonNode
         Return JsonNode.Parse(json:=element.GetRawText())
-    End Function
-
-    ''' <summary>
-    '''  Convert a <see langword="String"/> into a <see cref="jsonElement"/>
-    ''' </summary>
-    ''' <param name="value">The String to0 be converted</param>
-    <Extension>
-    Public Function ToJsonElement(value As String) As JsonElement
-        Dim json As String = value.ToJson()
-        Using doc As JsonDocument = JsonDocument.Parse(json)
-            Return doc.RootElement.Clone
-        End Using
     End Function
 
     ''' <summary>

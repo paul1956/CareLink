@@ -26,20 +26,16 @@ Public Class NotificationGridTests
                 Dim previousPatient As PatientDataInfo = PatientData
                 Try
                     Dim json As String = File.ReadAllText(path:=FileIoHelpers.GetTestDataPath())
-                    Using document As JsonDocument = JsonDocument.Parse(json)
-                        PatientData = New PatientDataInfo With {
-                            .MedicalDeviceFamily = document.RootElement.
-                                                            GetProperty(propertyName:="medicalDeviceFamily").
-                                                            GetString()}
+                    Dim root As JsonElement = ParseJsonElement(json)
+                    PatientData = New PatientDataInfo With {
+                        .MedicalDeviceFamily = root.GetProperty(propertyName:="medicalDeviceFamily").GetString()}
 
-                        Dim history As JsonElement = document.RootElement.
-                                                              GetProperty(propertyName:="notificationHistory")
-                        NotificationHistoryDic = New Dictionary(Of String, String) From {
-                            {"clearedNotifications",
-                             history.GetProperty(propertyName:="clearedNotifications").GetRawText()},
-                            {"activeNotifications",
-                             "[]"}}
-                    End Using
+                    Dim history As JsonElement = root.GetProperty(propertyName:="notificationHistory")
+                    NotificationHistoryDic = New Dictionary(Of String, String) From {
+                        {"clearedNotifications",
+                         history.GetProperty(propertyName:="clearedNotifications").GetRawText()},
+                        {"activeNotifications",
+                         "[]"}}
 
                     Using owner As New Form1()
                         Dim size As New Size(width:=1384, height:=800)

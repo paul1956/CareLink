@@ -36,6 +36,7 @@ Partial Class RawDataViewerDialog
         btnFindAll = New Button()
         CheckBoxDifferenceOnly = New CheckBox()
         btnRefresh = New Button()
+        CheckBoxAutoRefresh = New CheckBox()
         TableLayoutPanel1.SuspendLayout()
         Me.SuspendLayout()
         ' 
@@ -140,6 +141,19 @@ Partial Class RawDataViewerDialog
         btnRefresh.Text = "Refresh"
         btnRefresh.UseVisualStyleBackColor = True
         ' 
+        ' CheckBoxAutoRefresh
+        ' 
+        CheckBoxAutoRefresh.Appearance = Appearance.ToggleSwitch
+        CheckBoxAutoRefresh.AutoSize = True
+        CheckBoxAutoRefresh.Checked = True
+        CheckBoxAutoRefresh.CheckState = CheckState.Checked
+        CheckBoxAutoRefresh.Location = New Point(831, 586)
+        CheckBoxAutoRefresh.Name = "CheckBoxAutoRefresh"
+        CheckBoxAutoRefresh.Size = New Size(94, 19)
+        CheckBoxAutoRefresh.TabIndex = 5
+        CheckBoxAutoRefresh.Text = "Auto Refresh"
+        CheckBoxAutoRefresh.UseVisualStyleBackColor = True
+        ' 
         ' RawDataViewerDialog
         ' 
         Me.AcceptButton = OK_Button
@@ -147,6 +161,7 @@ Partial Class RawDataViewerDialog
         Me.AutoScaleMode = AutoScaleMode.Font
         Me.CancelButton = Cancel_Button
         Me.ClientSize = New Size(1404, 619)
+        Me.Controls.Add(CheckBoxAutoRefresh)
         Me.Controls.Add(btnRefresh)
         Me.Controls.Add(CheckBoxDifferenceOnly)
         Me.Controls.Add(btnFindAll)
@@ -178,5 +193,6 @@ Partial Class RawDataViewerDialog
     Friend WithEvents btnFindAll As Button
     Friend WithEvents CheckBoxDifferenceOnly As CheckBox
     Friend WithEvents btnRefresh As Button
+    Friend WithEvents CheckBoxAutoRefresh As CheckBox
 
 End Class
