@@ -285,6 +285,8 @@ Friend Module PlotMarkers
                 End If
                 Dim markerSeriesPoints As DataPointCollection =
                     pageChart.Series(name:=MarkerSeriesName).Points
+                Dim amount As Single =
+                    item.Data.DataValues.DeliveredFastAmount.RoundToStep()
                 Select Case item.Type
                     Case "BG_READING"
                         If Not Single.IsNaN(f) Then
@@ -294,8 +296,6 @@ Friend Module PlotMarkers
                     Case "INSULIN"
                         Select Case item.Data.DataValues.ActivationType
                             Case "AUTOCORRECTION"
-                                Dim amount As Single =
-                                    item.Data.DataValues.DeliveredFastAmount.RoundToStep()
                                 Dim tag As String =
                                     $"Auto Correction: {item.Data.DataValues.DeliveredFastAmount.RoundToStep()}U"
                                 pageChart.Series(name:=BasalSeriesName).
@@ -310,9 +310,7 @@ Friend Module PlotMarkers
                                 Dim baseColor As Color
 
                                 Dim value As Integer = CInt(GetInsulinYValue())
-                                Dim autoCorrection As Single =
-                                   item.Data.DataValues.DeliveredFastAmount.RoundToStep()
-                                If lastMarkerType = "BG_READING" AndAlso autoCorrection.AlmostZero Then
+                                If amount.AlmostZero Then
                                     lastMarkerType = ""
                                     Continue For
                                 End If
@@ -328,15 +326,13 @@ Friend Module PlotMarkers
                                     If Not Single.IsNaN(GetInsulinYValue()) Then
                                         baseColor = Color.LightBlue
                                         markerSeriesPoints.Last.Color = Color.FromArgb(alpha:=30, baseColor)
-                                        markerSeriesPoints.Last.Tag = $"Bolus: {autoCorrection}U"
+                                        markerSeriesPoints.Last.Tag = $"Bolus: {amount}U"
                                     End If
                                 End If
                         End Select
                     Case "CALIBRATION"
                         markerSeriesPoints.AddCalibrationPt(markerOA:=markerOADateTime, f, item)
                     Case "AUTO_BASAL_DELIVERY"
-                        Dim amount As Single =
-                            item.Data.DataValues.BolusAmount.RoundToStep()
                         pageChart.Series(name:=BasalSeriesName).
                                   PlotBasalSeries(markerOADateTime,
                                                   amount,
@@ -346,8 +342,6 @@ Friend Module PlotMarkers
                                                   DrawFromBottom:=False,
                                                   tag:=GetToolTip(item.Type, amount))
                     Case "MANUAL_BASAL_DELIVERY"
-                        Dim amount As Single =
-                            item.Data.DataValues.BolusAmount.RoundToStep()
                         pageChart.Series(name:=BasalSeriesName).
                                   PlotBasalSeries(markerOADateTime,
                                                   amount,
@@ -372,8 +366,6 @@ Friend Module PlotMarkers
                             markerSeriesPoints.Last.MarkerBorderColor = markerColor
                             markerSeriesPoints.Last.MarkerSize = 28
                             markerSeriesPoints.Last.MarkerStyle = MarkerStyle.Square
-                            Dim amount As Integer =
-                                CInt(Math.Round(item.Data.DataValues.Amount))
                             markerSeriesPoints.Last.Tag = $"Meal:{amount} Grams"
                         End If
                     Case "TIME_CHANGE"

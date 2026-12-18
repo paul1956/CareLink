@@ -10,6 +10,7 @@ Imports System.Net.Http
 Imports System.Net.Http.Headers
 Imports System.Text
 Imports System.Text.Json
+Imports HtmlAgilityPack
 
 ' This class is intentionally not part of the public API.
 ' It is designed to be used internally within the assembly and is not intended
@@ -321,6 +322,78 @@ Friend Class Client2
         End Using
 
         Return Nothing
+    End Function
+
+    ''' <summary>
+    '''  Lists direct child links in an HTML directory listing using the current access token.
+    ''' </summary>
+    ''' <param name="basePath">The HTTPS URL of the remote directory.</param>
+    ''' <returns>Entries whose names contain the original link targets.</returns>
+    Private Async Function GetRemoteDirectoryContentsAsync(basePath As String) As Task(Of List(Of RemoteFile))
+        Dim tokenData As Dictionary(Of String, String) = Me.TokenDataElement.ToStringDictionary()
+        Dim accessToken As String = tokenData(key:="access_token")
+        Dim directoryUri As Uri = Nothing
+        If Not Uri.TryCreate(uriString:=basePath, uriKind:=UriKind.Absolute, result:=directoryUri) OrElse
+           directoryUri.Scheme <> Uri.UriSchemeHttps Then
+            Throw New ArgumentException(message:="An absolute HTTPS directory URL is required.",
+                                        paramName:=NameOf(basePath))
+        End If
+        If String.IsNullOrWhiteSpace(value:=accessToken) Then
+            Throw New InvalidOperationException(message:="An access token is required to list the directory.")
+        End If
+
+        Dim htmlText As String
+        Using request As New HttpRequestMessage(method:=HttpMethod.Get, requestUri:=directoryUri)
+            request.Headers.Authorization = New AuthenticationHeaderValue(scheme:="Bearer", parameter:=accessToken)
+            Using response As HttpResponseMessage = Await _httpClient.SendAsync(request).ConfigureAwaitFalse()
+                response.EnsureSuccessStatusCode()
+                Dim mediaType As String = response.Content.Headers.ContentType?.MediaType
+                If mediaType IsNot Nothing AndAlso
+                   Not String.Equals(a:=mediaType, b:="text/html",
+                                     comparisonType:=StringComparison.OrdinalIgnoreCase) AndAlso
+                   Not String.Equals(a:=mediaType, b:="application/xhtml+xml",
+                                     comparisonType:=StringComparison.OrdinalIgnoreCase) Then
+                    Throw New InvalidDataException(message:=$"Unsupported directory listing content type: {mediaType}.")
+                End If
+                htmlText = Await response.Content.ReadAsStringAsync().ConfigureAwaitFalse()
+                directoryUri = If(response.RequestMessage?.RequestUri, directoryUri)
+            End Using
+        End Using
+
+        Dim directoryPath As String = directoryUri.AbsolutePath
+        If Not directoryPath.EndsWith(value:="/"c, ComparisonType) Then
+            directoryPath &= "/"c
+        End If
+        Dim baseUri As New Uri(uriString:=$"{directoryUri.GetLeftPart(part:=UriPartial.Authority)}{directoryPath}")
+        Dim document As New HtmlDocument()
+        document.LoadHtml(html:=htmlText)
+        Dim files As New List(Of RemoteFile)
+        Dim links As HtmlNodeCollection = document.DocumentNode.SelectNodes(xpath:="//a[@href]")
+        If links IsNot Nothing Then
+            For Each link As HtmlNode In links
+                Dim href As String = HtmlEntity.DeEntitize(text:=link.GetAttributeValue(name:="href", def:=""))
+                Dim target As Uri = Nothing
+                If String.IsNullOrWhiteSpace(value:=href) OrElse
+                   Not Uri.TryCreate(baseUri, relativeUri:=href, result:=target) OrElse
+                   Not String.Equals(a:=baseUri.Scheme, b:=target.Scheme, ComparisonType) OrElse
+                   Not String.Equals(a:=baseUri.Authority, b:=target.Authority, ComparisonType) OrElse
+                   Not target.AbsolutePath.StartsWith(value:=directoryPath, comparisonType:=StringComparison.Ordinal) Then
+                    Continue For
+                End If
+
+                Dim relativePath As String = target.AbsolutePath.Substring(startIndex:=directoryPath.Length)
+                Dim isDirectory As Boolean = relativePath.EndsWith(value:="/"c, ComparisonType)
+                Dim entryName As String = relativePath.TrimEnd(trimChar:="/"c)
+                If entryName.Length = 0 OrElse entryName.Contains(value:="/"c) Then
+                    Continue For
+                End If
+                files.Add(item:=New RemoteFile With {
+                    .Name = href,
+                    .Type = If(isDirectory, "directory", "file")})
+            Next
+        End If
+
+        Return files
     End Function
 
     ''' <summary>
@@ -730,7 +803,8 @@ Friend Class Client2
         Return tdElem
     End Function
 
-    Public Async Function DownloadFileAsync(requestUri As String, path As String,
+    Public Async Function DownloadFileAsync(requestUri As String,
+                                            path As String,
                                             serverTimestampUtc As Date) As Task
         Const manifestExtension As String = ".manifest.json"
         Try
