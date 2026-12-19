@@ -149,9 +149,7 @@ Public Class PersistentLookups
 
     Private Shared ReadOnly s_notificationMessagesFlex As New Dictionary(Of Decimal, String) From {
             {1D, "Urgent low sensor glucose(triggeredDateTime), your sensor glucose is below (sg64)."},
-            {1.05D, "Unknown(triggeredDateTime) 1.050"},
             {1.2D, "Change Infusion Set(triggeredDateTime)."},
-            {1.205D, "No SG values (> 30 minutes)(triggeredDateTime), (alertClearType)"},
             {1.301D, "Pump error restart needed(triggeredDateTime), (alertClearType)"},
             {1.307D, $"Time setting Error(triggeredDateTime), Insulin delivery stopped And SG unavailable.{vbCrLf}" &
                       "Time settings need To be transferred To pump"},
@@ -166,14 +164,9 @@ Public Class PersistentLookups
                       "you will need To change your sensor within 12 hours."},
             {2.222D, "Sensor expired(triggeredDateTime). Insert New sensor."},
             {2.253D, "Bolus Not delivered (alertClearType)"},
-            {2.326D, "Reservoir Low(triggeredDateTime), Change reservoir soon."},
-            {2.34D, "Delivery suspended(triggeredDateTime), Insulin delivery has been stopped For > 30 minutes."},
-            {2.344D, "Pump suspended(triggeredDateTime), insulin delivery has been stopped For > 30 minutes."},
             {2.35D, "Insulin delivery stopped(triggeredDateTime). (alertClearType)!"},
-            {2.353D, "Bolus Not delivered(triggeredDateTime), due To time out. (alertClearType)!"},
             {2.5D, $"Reservoir Low(triggeredDateTime). (unitsRemaining) units remaining.{vbCrLf}" &
                       "Change reservoir?"},
-            {3.327D, "Low reservoir(triggeredDateTime)."},
             {3.328D, "Change Infusion Set(triggeredDateTime). Rewind required To Resume basal delivery."},
             {3.329D, "Prolonged low sensor glucose?"},
             {3.33D, "Sensor glucose approaching high limit?"},
@@ -181,15 +174,11 @@ Public Class PersistentLookups
             {3.332D, "Sensor glucose raising rapidly?"},
             {3.333D, "Sensor glucose falling rapidly?"},
             {3.334D, "Sensor glucose under low limit?"},
-            {3.335D, "Sensor glucose over high limit?"},
-            {3.38D, "Phones times zone has changed.(triggeredDateTime). (alertClearType)!."},
-            {4.6D, "Lost pump communications at(triggeredDateTime). (alertClearType)!."}
+            {3.335D, "Sensor glucose over high limit?"}
             }
 
     Private Shared ReadOnly s_placeholderRegex As New Regex(pattern:="\(([a-z][A-Za-z0-9]*)\)",
                                                             options:=RegexOptions.CultureInvariant)
-
-    Private ReadOnly _confirm As Func(Of String, DialogResult)
 
     Private ReadOnly _flexErrorFileName As String
 
@@ -199,14 +188,12 @@ Public Class PersistentLookups
 
     Private ReadOnly _legacyErrors As Dictionary(Of Integer, NotificationTemplate)
 
-    Private ReadOnly _prompt As Func(Of String, String, String)
+    Private ReadOnly _bundleLock As New Object()
+    Private ReadOnly _baseline As NotificationTextBundle
+    Private _updatedBundle As NotificationTextBundle
 
-    Friend Sub New(folder As String,
-                   prompt As Func(Of String, String, String),
-                   confirm As Func(Of String, DialogResult))
+    Friend Sub New(folder As String)
         Directory.CreateDirectory(path:=folder)
-        _prompt = prompt
-        _confirm = confirm
         _flexErrorFileName = Path.Combine(folder, "FlexErrors.json")
         _legacyErrorFileName = Path.Combine(folder, "LegacyErrors.json")
         Dim parseKey As Func(Of String, Decimal) =
@@ -218,6 +205,27 @@ Public Class PersistentLookups
                                        parseKey:=Function(key As String)
                                                      Return ParseLegacyKey(key)
                                                  End Function)
+        Using stream As Stream = GetType(PersistentLookups).Assembly.GetManifestResourceStream(
+            name:="CareLink.ProgramJsonData.Text.json")
+            If stream Is Nothing Then
+                Throw New InvalidDataException(message:="The packaged notification text bundle is missing.")
+            End If
+            _baseline = NotificationTextBundle.Load(stream)
+        End Using
+        Dim cachePath As String = Path.Combine(folder, "NotificationTextCache.json")
+        If File.Exists(path:=cachePath) Then
+            Try
+                Using stream As Stream = File.OpenRead(path:=cachePath)
+                    _updatedBundle = NotificationTextBundle.Load(stream)
+                End Using
+            Catch ex As IOException
+                LogMessage(message:=$"Cannot load notification text cache: {ex.Message}", level:=LogLevel.ErrorLevel)
+            Catch ex As UnauthorizedAccessException
+                LogMessage(message:=$"Cannot load notification text cache: {ex.Message}", level:=LogLevel.ErrorLevel)
+            Catch ex As JsonException
+                LogMessage(message:=$"Invalid notification text cache: {ex.Message}", level:=LogLevel.ErrorLevel)
+            End Try
+        End If
     End Sub
 
     Shared Sub New()
@@ -229,18 +237,7 @@ Public Class PersistentLookups
     '''  Loads user notification templates from the project data directory.
     ''' </summary>
     Public Sub New()
-        Me.New(folder:=GetProjectDataDirectory(),
-               prompt:=Function(prompt As String, current As String)
-                           Return InputBox(prompt,
-                                           Title:="New Error lookup value",
-                                           DefaultResponse:=current)
-                       End Function,
-               confirm:=Function(warning As String)
-                            Return MessageBox.Show(text:=warning,
-                                                   caption:="Unsupported placeholders",
-                                                   buttons:=MessageBoxButtons.YesNoCancel,
-                                                   icon:=MessageBoxIcon.Warning)
-                        End Function)
+        Me.New(folder:=GetProjectDataDirectory())
     End Sub
 
     Private Shared Function CreateTemplates(Of TKey)(messages As Dictionary(Of TKey, String)) _
@@ -325,129 +322,84 @@ Public Class PersistentLookups
         Return value
     End Function
 
-    Private Shared Sub SaveDictionary(Of TKey)(fileName As String, values As Dictionary(Of TKey, String))
-        Dim json As String = values.ToJson()
-        Dim temporaryFile As String = $"{fileName}.tmp"
-
-        Try
-            Using stream As New FileStream(path:=temporaryFile,
-                                           mode:=FileMode.Create,
-                                           access:=FileAccess.Write,
-                                           share:=FileShare.None)
-
-                ' Leave the stream open so it can be flushed after the writer.
-                Dim encoding As New Text.UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)
-                Using writer As New StreamWriter(stream,
-                                                 encoding,
-                                                 bufferSize:=1024,
-                                                 leaveOpen:=True)
-
-                    writer.Write(value:=json)
-                End Using
-
-                stream.Flush(flushToDisk:=True)
-            End Using
-
-            If File.Exists(path:=fileName) Then
-                File.Replace(sourceFileName:=temporaryFile,
-                             destinationFileName:=fileName,
-                             destinationBackupFileName:=Nothing)
-            Else
-                File.Move(sourceFileName:=temporaryFile,
-                          destFileName:=fileName)
-            End If
-        Finally
-            If File.Exists(path:=temporaryFile) Then
-                File.Delete(path:=temporaryFile)
-            End If
-        End Try
-    End Sub
-
-    Private Function LookupCore(Of TKey)(faultId As String, key As TKey,
-                                         builtIn As Dictionary(Of TKey, NotificationTemplate),
-                                         values As Dictionary(Of TKey, NotificationTemplate),
-                                         fileName As String,
-                                         notificationDateTime As String) As NotificationTemplate
+    Friend Function ErrorLookup(faultId As String, Optional resourceKey As String = Nothing) As NotificationTemplate
         Dim template As NotificationTemplate = Nothing
-        If builtIn.TryGetValue(key, value:=template) OrElse values.TryGetValue(key, value:=template) Then
-            Return template
+        If Not String.IsNullOrWhiteSpace(value:=faultId) Then
+            Dim flexKey As Decimal
+            Dim legacyKey As Integer
+            If faultId.Contains(value:="."c) AndAlso
+               Decimal.TryParse(s:=faultId, style:=NumberStyles.AllowDecimalPoint,
+                                provider:=CultureInfo.InvariantCulture, result:=flexKey) Then
+                flexKey = ParseFlexKey(key:=faultId)
+                If s_flexTemplates.TryGetValue(key:=flexKey, value:=template) OrElse
+                   _flexErrors.TryGetValue(key:=flexKey, value:=template) Then
+                    Return template
+                End If
+            ElseIf Integer.TryParse(s:=faultId, style:=NumberStyles.None,
+                                    provider:=CultureInfo.InvariantCulture, result:=legacyKey) Then
+                If s_legacyTemplates.TryGetValue(key:=legacyKey, value:=template) OrElse
+                   _legacyErrors.TryGetValue(key:=legacyKey, value:=template) Then
+                    Return template
+                End If
+            End If
         End If
 
-        Dim dateTimeText As String = If(String.IsNullOrWhiteSpace(value:=notificationDateTime),
-                                        "unavailable",
-                                        notificationDateTime)
-        Dim promptText As String = $"Notification date/time: {dateTimeText}{vbCrLf}{vbCrLf}" &
-                                   $"Enter a description for error {faultId}:"
-        Dim message As String = String.Empty
-        Do
-            message = _prompt(promptText, message)
-            If String.IsNullOrWhiteSpace(value:=message) Then
-                Return Nothing
+        If Not String.IsNullOrWhiteSpace(value:=faultId) AndAlso
+           Not String.IsNullOrWhiteSpace(value:=resourceKey) AndAlso
+           Not NotificationTextBundle.ResourceKeyMatchesFault(resourceKey, faultId) Then
+            LogMessage(message:=$"Notification fault ID '{faultId}' conflicts with resource key '{resourceKey}'.",
+                       level:=LogLevel.ErrorLevel)
+            resourceKey = Nothing
+        End If
+        If String.IsNullOrWhiteSpace(value:=resourceKey) AndAlso Not String.IsNullOrWhiteSpace(value:=faultId) Then
+            Dim matches As HashSet(Of String) = _baseline.GetFaultKeys(faultId)
+            SyncLock _bundleLock
+                If _updatedBundle IsNot Nothing Then
+                    matches.UnionWith(other:=_updatedBundle.GetFaultKeys(faultId))
+                End If
+            End SyncLock
+            If matches.Count = 1 Then
+                resourceKey = matches.First()
             End If
-            template = New NotificationTemplate(message)
-            Dim predicate As Func(Of String, Boolean) =
-                Function(name As String)
-                    Return Not IsSupportedNotificationPlaceholder(name)
-                End Function
-            Dim unsupported As String() =
-                template.Placeholders.Where(predicate).ToArray()
-            If unsupported.Length = 0 Then
-                Exit Do
+        End If
+        Dim text As String = Nothing
+        SyncLock _bundleLock
+            If _updatedBundle IsNot Nothing AndAlso
+               _updatedBundle.TryGetMessage(resourceKey, culture:=CultureInfo.CurrentUICulture, message:=text) Then
+                Return New NotificationTemplate(message:=text)
             End If
-            Dim warning As String =
-                $"Unsupported placeholders: {String.Join(separator:=", ", value:=unsupported)}.{vbCrLf}" &
-                "These will remain in the message until a future release supports them." & vbCrLf &
-                "Choose Yes to save anyway, No to edit, or Cancel to discard."
-            Select Case _confirm(arg:=warning)
-                Case DialogResult.Yes
-                    Exit Do
-                Case DialogResult.No
-                    Continue Do
-                Case Else
-                    Return Nothing
-            End Select
-        Loop
-
-        values.Add(key, value:=template)
-        Try
-            Dim keySelector As Func(Of KeyValuePair(Of TKey, NotificationTemplate), TKey) =
-                AddressOf DictionaryKey(Of TKey, NotificationTemplate)
-            Dim elementSelector As Func(Of KeyValuePair(Of TKey, NotificationTemplate), String) =
-                Function(pair As KeyValuePair(Of TKey, NotificationTemplate))
-                    Return pair.Value.Message
-                End Function
-
-            SaveDictionary(fileName,
-                           values:=values.ToDictionary(keySelector, elementSelector))
-        Catch
-            values.Remove(key)
-            Throw
-        End Try
-        Return template
+        End SyncLock
+        Return If(_baseline.TryGetMessage(resourceKey, culture:=CultureInfo.CurrentUICulture, message:=text),
+                  New NotificationTemplate(message:=text),
+                  Nothing)
     End Function
 
-    Friend Function ErrorLookup(faultId As String, Optional notificationDateTime As String = Nothing) _
-        As NotificationTemplate
-        If String.IsNullOrWhiteSpace(value:=faultId) Then
-            Throw New ArgumentException(message:="A fault ID is required.", paramName:=NameOf(faultId))
-        End If
-        If faultId.Contains(value:="."c) Then
-            Dim key As Decimal = ParseFlexKey(key:=faultId)
-            Return Me.LookupCore(faultId,
-                                 key,
-                                 builtIn:=s_flexTemplates,
-                                 values:=_flexErrors,
-                                 fileName:=_flexErrorFileName,
-                                 notificationDateTime)
-        End If
-        Dim legacyKey As Integer = ParseLegacyKey(key:=faultId)
-        Return Me.LookupCore(faultId,
-                             key:=legacyKey,
-                             builtIn:=s_legacyTemplates,
-                             values:=_legacyErrors,
-                             fileName:=_legacyErrorFileName,
-                             notificationDateTime)
+    Friend Function HasResourceKey(resourceKey As String) As Boolean
+        Dim text As String = Nothing
+        SyncLock _bundleLock
+            If _updatedBundle IsNot Nothing AndAlso
+               _updatedBundle.TryGetMessage(resourceKey, culture:=CultureInfo.CurrentUICulture, message:=text) Then
+                Return True
+            End If
+        End SyncLock
+        Return _baseline.TryGetMessage(resourceKey, culture:=CultureInfo.CurrentUICulture, message:=text)
     End Function
+
+    Friend Function HasFaultId(faultId As String) As Boolean
+        If _baseline.GetFaultKeys(faultId).Count > 0 Then
+            Return True
+        End If
+        SyncLock _bundleLock
+            Return _updatedBundle IsNot Nothing AndAlso _updatedBundle.GetFaultKeys(faultId).Count > 0
+        End SyncLock
+    End Function
+
+    Friend Sub SetUpdatedBundle(bundle As NotificationTextBundle)
+        ArgumentNullException.ThrowIfNull(argument:=bundle)
+        SyncLock _bundleLock
+            _updatedBundle = bundle
+        End SyncLock
+    End Sub
 
     Friend NotInheritable Class NotificationTemplate
 

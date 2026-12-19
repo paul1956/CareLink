@@ -63,7 +63,6 @@ Public Class Form1
     Friend ReadOnly _livePolling As New LivePollingSchedule()
     Friend _livePollingEnabled As Boolean
 
-    ' Pump battery timestamp/lock removed: images and PictureBox sizes are constant.
     Private Shared Property TimeInTightRange As (Uint As UInteger, Str As String)
 
     ''' <summary>
@@ -5428,7 +5427,7 @@ Public Class Form1
                 .ChartAreas.Add(item:=timeInRangeChartArea)
                 Dim chartLabel As Label = Me.TirChartLabel
                 Dim x As Integer = chartLabel.FindHorizontalMidpoint - (.Width \ 2)
-                Dim y As Integer = CInt(chartLabel.FindVerticalMidpoint() - Math.Round(.Height / 2.5))
+                Dim y As Integer = CInt(chartLabel.FindVerticalMidpoint() - Math.Round(a:= .Height / 2.5))
                 .Location = New Point(x, y)
                 .Name = NameOf(TimeInRangeChart)
                 Me.TimeInRangeSeries = New Series(name:=NameOf(TimeInRangeSeries)) With {
@@ -6242,7 +6241,7 @@ Public Class Form1
                 Select Case minutesAgo
                     Case Is > 10
                         ' Display something for offline data
-                        Me.LastSgOrExitTimeLabel.Text = $"Unknown"
+                        Me.LastSgOrExitTimeLabel.Text = $"Offline"
                     Case Is > 0
                         Me.LastSgOrExitTimeLabel.Text = $"{minutesAgo.ToHrMinText} ago"
                     Case Else

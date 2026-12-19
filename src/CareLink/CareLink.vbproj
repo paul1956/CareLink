@@ -75,6 +75,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="ProgramJsonData\Text.json" LogicalName="CareLink.ProgramJsonData.Text.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="Images\AboutBox.png" />
     <None Remove="Images\AboutBoxDark.png" />
     <None Remove="Images\AdvancedView.png" />
@@ -1271,6 +1275,12 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="Images\Flags\zw.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="ProgramJsonData\Text.json">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="ProgramJsonData\Title.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="SampleUserV2Data.json">

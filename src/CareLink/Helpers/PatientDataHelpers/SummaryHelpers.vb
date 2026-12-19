@@ -65,6 +65,24 @@ Friend Module SummaryHelpers
             {"vbCrLf", Nothing}}
     End Function
 
+    Private Function GetNotificationResourceKey(jsonDictionary As Dictionary(Of String, String)) As String
+        Dim resourceKey As String = Nothing
+        If jsonDictionary.TryGetValue(key:="AdditionalInfo:resourceBundleKey", value:=resourceKey) Then
+            Return resourceKey
+        End If
+        Dim json As String = Nothing
+        If jsonDictionary.TryGetValue(key:="AdditionalInfo", value:=json) AndAlso
+           Not String.IsNullOrWhiteSpace(value:=json) Then
+            Dim entries As Dictionary(Of String, JsonElement) = json.FromJson(Of Dictionary(Of String, JsonElement))()
+            Dim element As JsonElement
+            If entries IsNot Nothing AndAlso entries.TryGetValue(key:="resourceBundleKey", value:=element) AndAlso
+               element.ValueKind = JsonValueKind.String Then
+                Return element.GetString()
+            End If
+        End If
+        Return Nothing
+    End Function
+
     ''' <summary>
     '''  Gets the human-readable sensor update time string for a given key.
     ''' </summary>
@@ -135,7 +153,7 @@ Friend Module SummaryHelpers
                                 message &= "Remove reservoir and select rewind, restart New reservoir procedure."
                             End If
                         ElseIf Not success Then
-                            message = kvp.Value.ToTitle
+                            message = $"Unknown notification: {faultId}"
                         End If
                         item = New SummaryRecord(recordNumber, kvp, message)
                     Case kvp.Key = "autoModeReadinessState"
@@ -203,6 +221,19 @@ Friend Module SummaryHelpers
                     listOfSummaryRecords.Add(item)
                 End If
             Next
+            Dim existingFaultId As String = Nothing
+            Dim resourceKey As String = GetNotificationResourceKey(jsonDictionary)
+            If Not jsonDictionary.TryGetValue(key:="faultId", value:=existingFaultId) OrElse
+               String.IsNullOrWhiteSpace(value:=existingFaultId) Then
+                If Not String.IsNullOrWhiteSpace(value:=resourceKey) Then
+                    Dim message As String = Nothing
+                    If Not TranslateNotificationMessageId(jsonDictionary, faultId:=Nothing, message) Then
+                        message = $"Unknown notification: {resourceKey}"
+                    End If
+                    Dim pair As New KeyValuePair(Of String, String)(key:="faultId", value:=resourceKey)
+                    listOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, pair, message))
+                End If
+            End If
         End If
         Return listOfSummaryRecords
 
@@ -368,7 +399,8 @@ Friend Module SummaryHelpers
                                                    ByRef message As String,
                                                    Optional lookups As PersistentLookups = Nothing) As Boolean
 
-        If String.IsNullOrEmpty(value:=faultId) OrElse Not Char.IsAsciiDigit(c:=faultId(index:=0)) Then
+        If String.IsNullOrWhiteSpace(value:=faultId) AndAlso
+           String.IsNullOrWhiteSpace(value:=GetNotificationResourceKey(jsonDictionary)) Then
             Return False
         End If
 
@@ -399,13 +431,9 @@ Friend Module SummaryHelpers
         If lookups Is Nothing Then
             lookups = Form1.ErrorLookups
         End If
-        Dim notificationDateTime As String = Nothing
-        jsonDictionary.TryGetValue(key:="dateTime", value:=notificationDateTime)
-        If String.IsNullOrWhiteSpace(value:=notificationDateTime) Then
-            jsonDictionary.TryGetValue(key:="triggeredDateTime", value:=notificationDateTime)
-        End If
+        Dim resourceKey As String = GetNotificationResourceKey(jsonDictionary)
         Dim template As PersistentLookups.NotificationTemplate =
-            lookups.ErrorLookup(faultId, notificationDateTime)
+            lookups.ErrorLookup(faultId, resourceKey)
         If template Is Nothing Then
             Return False
         End If
@@ -511,7 +539,7 @@ Friend Module SummaryHelpers
                     End If
                 Case "sg"
                     If additionalInfo.TryGetValue(key:=keyWord, value:=sg) AndAlso faultId = "827" Then
-                        lowLimit = If(CSng(sg) < 65 AndAlso CSng(sg) > 20,
+                        lowLimit = If(CSng(sg) < 70 AndAlso CSng(sg) > 20,
                                       "64 mg/dL",
                                       "3.5  mmol/L")
                     ElseIf sg Is Nothing AndAlso

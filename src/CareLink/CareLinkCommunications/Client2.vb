@@ -17,6 +17,7 @@ Imports HtmlAgilityPack
 ' for external consumption.
 Friend Class Client2
     Private ReadOnly _httpClient As HttpClient
+    Private ReadOnly _notificationTextRefresh As New NotificationTextRefresh()
     Private _country As String
     Private _lastHttpStatus As HttpStatusCode
 
@@ -349,10 +350,8 @@ Friend Class Client2
                 response.EnsureSuccessStatusCode()
                 Dim mediaType As String = response.Content.Headers.ContentType?.MediaType
                 If mediaType IsNot Nothing AndAlso
-                   Not String.Equals(a:=mediaType, b:="text/html",
-                                     comparisonType:=StringComparison.OrdinalIgnoreCase) AndAlso
-                   Not String.Equals(a:=mediaType, b:="application/xhtml+xml",
-                                     comparisonType:=StringComparison.OrdinalIgnoreCase) Then
+                   Not String.Equals(a:=mediaType, b:="text/html", ComparisonType) AndAlso
+                   Not String.Equals(a:=mediaType, b:="application/xhtml+xml", ComparisonType) Then
                     Throw New InvalidDataException(message:=$"Unsupported directory listing content type: {mediaType}.")
                 End If
                 htmlText = Await response.Content.ReadAsStringAsync().ConfigureAwaitFalse()
@@ -805,7 +804,8 @@ Friend Class Client2
 
     Public Async Function DownloadFileAsync(requestUri As String,
                                             path As String,
-                                            serverTimestampUtc As Date) As Task
+                                            serverTimestampUtc As Date,
+                                            Optional requireJson As Boolean = False) As Task
         Const manifestExtension As String = ".manifest.json"
         Try
             ' Send a GET request to fetch the file data
@@ -879,6 +879,13 @@ Friend Class Client2
                             Dim jsonPath As String = IO.Path.ChangeExtension(path, extension:=".json")
                             File.WriteAllBytes(path:=jsonPath, bytes:=jsonBytes)
                         End Using
+                    End Using
+                    Return
+                End If
+
+                If requireJson Then
+                    Using document As JsonDocument = JsonDocument.Parse(utf8Json:=New ReadOnlyMemory(Of Byte)(outBytes))
+                        File.WriteAllBytes(path:=IO.Path.ChangeExtension(path, extension:=".json"), bytes:=outBytes)
                     End Using
                     Return
                 End If
@@ -1240,6 +1247,7 @@ Friend Class Client2
             Return message
         End If
 
+        Dim iconBundleUrl As String = Nothing
         Try
             Dim metaDataElement As JsonElement = data.Values(index:=0)
             Dim metaData As Metadata = Nothing
@@ -1252,6 +1260,7 @@ Friend Class Client2
             End Try
             Dim requestUri As String =
                 metaData.IconResourceBundle.IconBundleUrl
+            iconBundleUrl = requestUri
             Dim zipFileName As String = requestUri.Split(separator:="/").Last
             Dim destinationPath As String =
                 Path.Combine(GetMyDocuments(), "CareLink", zipFileName)
@@ -1283,23 +1292,6 @@ Friend Class Client2
                 End Try
             End If
 
-            Dim baseUri As String =
-                requestUri.RemoveFromKeyword(keyword:="/resource")
-            Dim basePath As String = Path.Combine(GetMyDocuments(), "CareLink")
-            Dim path1 As String = Path.Combine(basePath, "Title.json")
-            If Not File.Exists(path:=path1) Then
-                Await Me.DownloadFileAsync(requestUri:=$"{baseUri}/resource/bundles/Title",
-                                           path:=path1,
-                                           serverTimestampUtc:=serverUtc)
-            End If
-            Dim path2 As String = Path.Combine(basePath, "Text.json")
-            If Not File.Exists(path:=path2) Then
-
-                Await Me.DownloadFileAsync(requestUri:=$"{baseUri}/resource/bundles/Text",
-                                           path:=path2,
-                                           serverTimestampUtc:=serverUtc)
-            End If
-
             If needDownload Then
                 Await Me.DownloadFileAsync(requestUri, path:=destinationPath, serverTimestampUtc:=serverUtc)
                 Stop
@@ -1312,6 +1304,7 @@ Friend Class Client2
             PatientDataElement = data.Values(index:=1)
             DeserializePatientElement()
             WriteTokenFile(token:=PatientDataElement, path:=GetLastDownloadFileWithPath())
+            Await Me.RefreshNotificationTextsAsync(patientData:=PatientDataElement, iconBundleUrl)
             NotifyPatientDataElementUpdated()
         Catch ex As Exception
             LogMessage(message:=ex.DecodeException(), level:=LogLevel.ErrorLevel)
@@ -1319,6 +1312,53 @@ Friend Class Client2
         End Try
 
         Return message
+    End Function
+
+    Private Async Function RefreshNotificationTextsAsync(patientData As JsonElement, iconBundleUrl As String) As Task
+        If NotificationTextRefresh.FindMissing(patientData, lookups:=Form1.ErrorLookups).Count = 0 Then
+            Return
+        End If
+        Try
+            Dim textUri As String = GetNotificationTextUri(iconBundleUrl).AbsoluteUri
+            Dim download As Func(Of String, Task) =
+                Function(path As String) Me.DownloadFileAsync(requestUri:=textUri, path,
+                                                              serverTimestampUtc:=Date.UtcNow, requireJson:=True)
+            Await _notificationTextRefresh.RefreshIfMissingAsync(patientData, lookups:=Form1.ErrorLookups,
+                                                                   cacheFolder:=GetProjectDataDirectory(), download)
+        Catch ex As HttpRequestException
+            LogMessage(message:=$"Notification text refresh failed: {ex.Message}", level:=LogLevel.ErrorLevel)
+        Catch ex As IOException
+            LogMessage(message:=$"Notification text refresh failed: {ex.Message}", level:=LogLevel.ErrorLevel)
+        Catch ex As UnauthorizedAccessException
+            LogMessage(message:=$"Notification text refresh failed: {ex.Message}", level:=LogLevel.ErrorLevel)
+        Catch ex As TaskCanceledException
+            LogMessage(message:=$"Notification text refresh timed out: {ex.Message}", level:=LogLevel.ErrorLevel)
+        Catch ex As JsonException
+            LogMessage(message:=$"Notification text refresh failed: {ex.Message}", level:=LogLevel.ErrorLevel)
+        Catch ex As UriFormatException
+            LogMessage(message:=$"Notification text refresh failed: {ex.Message}", level:=LogLevel.ErrorLevel)
+        Catch ex As ArgumentNullException
+            LogMessage(message:=$"Notification text refresh failed: {ex.Message}", level:=LogLevel.ErrorLevel)
+        End Try
+    End Function
+
+    Friend Shared Function GetNotificationTextUri(iconBundleUrl As String) As Uri
+        Dim iconUri As New Uri(uriString:=iconBundleUrl, uriKind:=UriKind.Absolute)
+        If iconUri.Scheme <> Uri.UriSchemeHttps Then
+            Throw New InvalidDataException(message:="The resource bundle endpoint must use HTTPS.")
+        End If
+        Dim index As Integer = iconUri.AbsolutePath.IndexOf(value:="/resource/", ComparisonType)
+        If index < 0 Then
+            index = iconUri.AbsolutePath.IndexOf(value:="/resourcebundle/", ComparisonType)
+        End If
+        If index < 0 Then
+            Throw New InvalidDataException(message:="The icon bundle URL does not identify a resource endpoint.")
+        End If
+        Dim builder As New UriBuilder(iconUri) With {
+            .Path = String.Concat(iconUri.AbsolutePath.AsSpan(start:=0, length:=index), "/resource/bundles/Text"),
+            .Query = String.Empty,
+            .Fragment = String.Empty}
+        Return builder.Uri
     End Function
 
 End Class
