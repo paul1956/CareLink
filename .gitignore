@@ -408,3 +408,4 @@ FodyWeavers.xsd
 # Only reviewed, anonymized PDF fixtures may be tracked.
 !/src/TestProject/AnonymizedPdfTestData/*.pdf
 /src/TestProject/AnonymizedPdfTestData/Test11.pdf
+/src/CareLink/ProgramJsonData/Title.json

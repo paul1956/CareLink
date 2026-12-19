@@ -186,6 +186,63 @@ Public Module StringExtensions
     End Function
 
     ''' <summary>
+    '''  Removes everything after a specified string from the
+    '''  <paramref name="input"/> string, ignoring case.
+    ''' </summary>
+    ''' <param name="input">The original string.</param>
+    ''' <param name="s">The string to start removal.</param>
+    ''' <returns>
+    '''  A new string that is equivalent to the current string end at the beginning
+    '''  of the keyword, or the original string if the keyword is not found.
+    ''' </returns>
+    ''' </summary>
+    ''' <param name="input">The original string.</param>
+    ''' <param name="keyword">The string to start removal.</param>
+    ''' <returns>
+    '''  A new string that is equivalent to the current string end at the beginning of the keyword,
+    '''  or the original string if the keyword is not found.
+    ''' </returns>
+    <Extension>
+    Public Function RemoveFromKeyword(input As String, keyword As String) As String
+        If String.IsNullOrEmpty(value:=input) OrElse String.IsNullOrEmpty(value:=keyword) Then
+            Return input
+        End If
+        ' Find the position of the keyword
+        Dim startIndex As Integer = input.IndexOf(value:=keyword)
+
+        ' If found, remove everything from that position onward
+        If startIndex >= 0 Then
+            input = input.Remove(startIndex)
+        End If
+        Return input
+    End Function
+
+    ''' <summary>
+    '''  Removes everything before a specified string from the
+    '''  <paramref name="input"/> string, ignoring case.
+    ''' </summary>
+    ''' <param name="input">The original string.</param>
+    ''' <param name="keyword">The string to start removal.</param>
+    ''' <returns>
+    '''  A new string that is equivalent to the current string starting at the beginning
+    '''  of the keyword, or the original string if the keyword is not found.
+    ''' </returns>
+    <Extension>
+    Public Function RemoveBeforeKeyword(input As String, keyword As String) As String
+        If String.IsNullOrEmpty(value:=input) OrElse String.IsNullOrEmpty(value:=keyword) Then
+            Return input
+        End If
+        ' Find the position of the keyword
+        Dim startIndex As Integer = input.IndexOf(value:=keyword)
+
+        ' If found, remove everything before the keyword
+        If startIndex >= 0 Then
+            input = input.Substring(startIndex:=startIndex)
+        End If
+        Return input
+    End Function
+
+    ''' <summary>
     '''  Removes the specified suffix from the end of the string if it exists,
     '''  using the specified string comparisonType.
     ''' </summary>

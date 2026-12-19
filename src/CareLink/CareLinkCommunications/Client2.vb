@@ -821,7 +821,6 @@ Friend Class Client2
             Using response As HttpResponseMessage =
                 Await _httpClient.GetAsync(requestUri, completionOption)
                 response.EnsureSuccessStatusCode() ' Throw if not successful
-
                 ' Read the response as bytes first so we can detect if the server returned
                 ' a base64-encoded payload (common when the server sends a zip as text).
                 Dim contentBytes As Byte() = Await response.Content.ReadAsByteArrayAsync()
@@ -870,6 +869,20 @@ Friend Class Client2
                     LogMessage(message, verbose:=True)
                 End Try
 
+                If outBytes.Length >= 2 AndAlso outBytes(0) = &H1F AndAlso outBytes(1) = &H8B Then
+                    Using input As New MemoryStream(buffer:=outBytes),
+                          decompressor As New GZipStream(stream:=input, mode:=CompressionMode.Decompress),
+                          output As New MemoryStream()
+                        Await decompressor.CopyToAsync(destination:=output).ConfigureAwaitFalse()
+                        Dim jsonBytes As Byte() = output.ToArray()
+                        Using document As JsonDocument = JsonDocument.Parse(utf8Json:=New ReadOnlyMemory(Of Byte)(jsonBytes))
+                            Dim jsonPath As String = IO.Path.ChangeExtension(path, extension:=".json")
+                            File.WriteAllBytes(path:=jsonPath, bytes:=jsonBytes)
+                        End Using
+                    End Using
+                    Return
+                End If
+
                 ' Write the determined bytes to the destination file
                 File.WriteAllBytes(path, bytes:=outBytes)
 
@@ -907,7 +920,7 @@ Friend Class Client2
                             ' If all entries are under a single top-level folder that matches
                             ' the archive filename, strip that folder during extraction to avoid
                             ' duplicate nesting.
-                            Using archive As ZipArchive = ZipFile.OpenRead(path)
+                            Using archive As ZipArchive = ZipFile.OpenRead(archiveFileName:=path)
                                 Dim commonRoot As String = Nothing
                                 Dim hasEntries As Boolean = False
                                 Dim hasMixedRoots As Boolean = False
@@ -1048,6 +1061,8 @@ Friend Class Client2
 
             ' Do not set file creation/access times; manifest contains authoritative server timestamp.
         Catch ex As Exception
+            LogMessage(message:=$"{NameOf(DownloadFileAsync)} failed: {ex.Message}", level:=LogLevel.ErrorLevel)
+            Throw
         End Try
     End Function
 
@@ -1268,8 +1283,26 @@ Friend Class Client2
                 End Try
             End If
 
+            Dim baseUri As String =
+                requestUri.RemoveFromKeyword(keyword:="/resource")
+            Dim basePath As String = Path.Combine(GetMyDocuments(), "CareLink")
+            Dim path1 As String = Path.Combine(basePath, "Title.json")
+            If Not File.Exists(path:=path1) Then
+                Await Me.DownloadFileAsync(requestUri:=$"{baseUri}/resource/bundles/Title",
+                                           path:=path1,
+                                           serverTimestampUtc:=serverUtc)
+            End If
+            Dim path2 As String = Path.Combine(basePath, "Text.json")
+            If Not File.Exists(path:=path2) Then
+
+                Await Me.DownloadFileAsync(requestUri:=$"{baseUri}/resource/bundles/Text",
+                                           path:=path2,
+                                           serverTimestampUtc:=serverUtc)
+            End If
+
             If needDownload Then
                 Await Me.DownloadFileAsync(requestUri, path:=destinationPath, serverTimestampUtc:=serverUtc)
+                Stop
             End If
         Catch ex As Exception
             Stop
