@@ -72,6 +72,7 @@ Friend Module PlotSeriesBasal
     '''  with color and tag information.
     '''  Uses <see cref="AddBasalPoint"/> to add each segment of the basal series.
     ''' </remarks>
+    ''' <param name="improveBasalVisibility"></param>
     <Extension>
     Friend Sub PlotBasalSeries(basalSeries As Series,
                                markerOADateTime As OADate,
@@ -80,7 +81,8 @@ Friend Module PlotSeriesBasal
                                insulinRow As Double,
                                legendText As String,
                                DrawFromBottom As Boolean,
-                               tag As String)
+                               tag As String,
+                               Optional improveBasalVisibility As Boolean = False)
 
         Dim xValue As OADate
         Dim yValue As Double
@@ -96,7 +98,11 @@ Friend Module PlotSeriesBasal
             basalSeries.AddBasalPoint(xValue, yValue, lineColor, tag)
             basalSeries.AddBasalPoint(xValue, yValue:=0, lineColor, tag)
         Else
-            yValue = bolusRow - ((bolusRow - insulinRow) * (amount.RoundToStep() / MaxBasalPerDose))
+            Dim visibleAmount As Single =
+                If(improveBasalVisibility,
+                   amount.RoundToStep() * 4,
+                   amount.RoundToStep())
+            yValue = bolusRow - ((bolusRow - insulinRow) * (visibleAmount / MaxBasalPerDose))
             basalSeries.AddBasalPoint(xValue, yValue:=bolusRow, lineColor, tag)
             basalSeries.AddBasalPoint(xValue, yValue, lineColor, tag)
             basalSeries.AddBasalPoint(xValue, yValue:=bolusRow, lineColor, tag)
