@@ -46,7 +46,7 @@ Friend Module SgExtensions
         Dim provider As CultureInfo = CultureInfo.CurrentUICulture
         Select Case item.ValueKind
             Case JsonValueKind.String
-                itemAsSingle = Single.Parse(item.GetString(), provider)
+                itemAsSingle = Single.Parse(s:=item.GetString(), provider)
             Case JsonValueKind.Null
                 Return String.Empty
             Case JsonValueKind.Undefined
@@ -194,7 +194,7 @@ Friend Module SgExtensions
     ''' </returns>
     <Extension>
     Public Function ScaleSgStr(value As Single) As String
-        Dim result As Single = ScaleSg(value)
+        Dim result As Single = value.ScaleSg()
         Dim provider As CultureInfo = CultureInfo.CurrentUICulture
         Return result.ToString(provider)
     End Function

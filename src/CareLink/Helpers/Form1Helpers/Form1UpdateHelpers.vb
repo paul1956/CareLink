@@ -19,7 +19,7 @@ Friend Module Form1UpdateHelpers
 
     Friend ReadOnly s_basalTypes As IEnumerable(Of String) =
         {"AUTO_BASAL",
-        "SAFE_BASAL"}
+         "SAFE_BASAL"}
 
     ''' <summary>
     '''  Converts a date string to a formatted date string using the specified provider,
@@ -76,11 +76,10 @@ Friend Module Form1UpdateHelpers
 
         Dim columnNames As List(Of String) = dic.Keys.ToList()
         Dim obj As New T
+        Const bindingAttr As BindingFlags = BindingFlags.IgnoreCase Or
+                                            BindingFlags.Instance Or
+                                            BindingFlags.Public
         For Each row As KeyValuePair(Of String, String) In dic
-            Const bindingAttr As BindingFlags = BindingFlags.IgnoreCase Or
-                                                BindingFlags.Instance Or
-                                                BindingFlags.Public
-
             Dim [property] As PropertyInfo = classType.GetProperty(name:=row.Key, bindingAttr)
             If [property] IsNot Nothing Then
                 If [property].CanWrite Then ' Make sure property isn't read only
@@ -130,207 +129,6 @@ Friend Module Form1UpdateHelpers
     End Function
 
     ''' <summary>
-    '''  Converts a percentage value (as a string) representing time out of 24 hours
-    '''  to a display string in hours and minutes.
-    ''' </summary>
-    ''' <param name="value">The percentage value as a string.</param>
-    ''' <returns>
-    '''  A string describing the time in hours and minutes out of the last 24 hours.
-    ''' </returns>
-    Private Function PercentOf24HoursToString(value As String) As String
-        Dim d As Decimal = CDec(Convert.ToInt32(value) * 0.24)
-        Dim hours As Integer = CInt(Math.Floor(d))
-        Dim minutes As Integer = CInt(d.FractionalPart() * 60)
-        Dim hoursText As String = hours.ToUnits(unit:="hour")
-        Return If(d.FractionalPart().AlmostZero(),
-                  $"{hoursText}, out of last 24 hours.",
-                  $"{hoursText} and {minutes.ToUnits(unit:="minute")}, out of last 24 hours.")
-    End Function
-
-    ''' <summary>
-    '''  Sets a <see cref="Date"/> property on an object by assigning the
-    '''   string value to a corresponding property with an "AsString" suffix.
-    ''' </summary>
-    ''' <typeparam name="T">
-    '''  The type of the object, which must be a class with a parameterless constructor.
-    ''' </typeparam>
-    ''' <param name="obj">The object whose property will be set.</param>
-    ''' <param name="row">
-    '''  The key-value pair containing the property name and value.
-    ''' </param>
-    ''' <param name="[property]">
-    '''  The <see cref="PropertyInfo"/> of the property to set.
-    ''' </param>
-    Private Sub SetDateProperty(Of T As {Class, New})(
-            obj As T,
-            row As KeyValuePair(Of String, String),
-            [property] As PropertyInfo)
-        Try
-            Dim propertyInfo As PropertyInfo = obj.GetType.GetProperty(name:=$"{[property].Name}AsString")
-            If propertyInfo Is Nothing Then
-                Stop
-            End If
-            propertyInfo.SetValue(obj, row.Value, index:=Nothing)
-        Catch ex As Exception
-            Stop
-        End Try
-    End Sub
-
-    Private Sub SetupPumpTimeZoneInfo(mainForm As Form1, kvp As KeyValuePair(Of String, String))
-        If s_useLocalTimeZone Then
-            PumpTimeZoneInfo = TimeZoneInfo.Local
-        Else
-            PumpTimeZoneInfo = CalculateTimeZone(timeZoneName:=PatientData.ClientTimeZoneName)
-            Dim messageButtons As MessageBoxButtons
-            If PumpTimeZoneInfo Is Nothing Then
-                Dim text As String
-                If String.IsNullOrWhiteSpace(kvp.Value) Then
-                    text = $"Your pump appears To be off-line, " &
-                        "some values will be wrong do you want to continue? " &
-                        $"If you select OK '{TimeZoneInfo.Local.Id}' will be " &
-                        "used as you local time and you will not be prompted further. " &
-                        "Cancel will Exit."
-                    messageButtons = MessageBoxButtons.OKCancel
-                Else
-                    text = $"Your pump TimeZone '{kvp.Value}' is not recognized," &
-                        " do you want to exit? " &
-                        $"If you select No permanently use '{TimeZoneInfo.Local.Id}''? " &
-                        $"If you select Yes '{TimeZoneInfo.Local.Id}' will be used " &
-                        "and you will not be prompted further. " &
-                        $"No will use '{TimeZoneInfo.Local.Id}' until you restart program. " &
-                        "Cancel will exit program. Please open an issue and provide " &
-                        $"the name '{kvp.Value}'. " &
-                        "After selecting 'Yes' you can change the behavior " &
-                        "under the Options Menu."
-                    messageButtons = MessageBoxButtons.YesNoCancel
-                End If
-                Dim result As DialogResult =
-                    MessageBox.Show(text,
-                                    caption:="TimeZone Unknown",
-                                    buttons:=messageButtons,
-                                    icon:=MessageBoxIcon.Question)
-
-                s_useLocalTimeZone = True
-                PumpTimeZoneInfo = TimeZoneInfo.Local
-                Select Case result
-                    Case DialogResult.Yes
-                        My.Settings.UseLocalTimeZone = True
-                    Case DialogResult.Cancel
-                        mainForm.Close()
-                End Select
-            End If
-        End If
-    End Sub
-
-    Private Function ShowPumpBannerState() As Boolean
-        Return PumpBannerState.Count > 0 AndAlso
-               PumpBannerState(index:=0).Values(index:=0) <> "LOAD_RESERVOIR"
-    End Function
-
-    ''' <summary>
-    '''  Converts a JSON string representing an array of objects to a
-    '''  <see cref="List(Of SG)"/>.
-    ''' </summary>
-    ''' <param name="json">The JSON string to convert.</param>
-    ''' <returns>A <see cref="List"/> of <see cref="SG"/> objects.</returns>
-    Private Function ToListOfSgs(json As String) As List(Of SG)
-        Dim jsonList As List(Of Dictionary(Of String, JsonElement))
-        Try
-            jsonList = json.FromJson(Of List(Of Dictionary(Of String, JsonElement)))()
-        Catch ex As Exception
-            Return New List(Of SG)()
-        End Try
-        Dim resultDictionaryArray As New List(Of Dictionary(Of String, String))
-        For Each e As IndexClass(Of Dictionary(Of String, JsonElement)) In jsonList.WithIndex
-            Dim resultDictionary As New Dictionary(Of String, String)(Comparer)
-            For Each item As KeyValuePair(Of String, JsonElement) In e.Value
-                If item.Key = "sg" Then
-                    resultDictionary.Add(item.Key, value:=item.ScaleSg)
-                Else
-                    resultDictionary.Add(item.Key, value:=item.Value.ElementToString())
-                End If
-            Next
-            resultDictionaryArray.Add(item:=resultDictionary)
-        Next
-        Return resultDictionaryArray.ToSgList()
-    End Function
-
-    ''' <summary>
-    '''  Converts a list of dictionaries representing JSON objects
-    '''  to a list of <see cref="SG"/> objects.
-    ''' </summary>
-    ''' <param name="json">The list of dictionaries to convert.</param>
-    ''' <returns>A list of <see cref="SG"/> objects.</returns>
-    <Extension>
-    Private Function ToSgList(json As List(Of Dictionary(Of String, String))) As List(Of SG)
-        Dim sGs As New List(Of SG)
-        Dim yesterday As Date = PatientData.LastConduitUpdateServerDateTime.Epoch2PumpDateTime - Eleven55PmSpan
-
-        ' Build list first
-        Dim count As Integer = 0
-        For index As Integer = 0 To json.Count - 1
-            Dim item As New SG(json:=json(index), index:=count)
-            If index > 0 OrElse item.IsSgRecordValid Then
-                sGs.Add(item)
-                count += 1
-            End If
-        Next
-
-        ' Do NOT sort by Timestamp directly because New Date (default) is the minimum
-        ' and would move placeholder records to the beginning. Instead detect if the
-        ' feed is in reverse chronological order (newest->oldest) and only flip the
-        ' entire list in that case. Otherwise keep the incoming record order.
-
-        ' Collect real timestamps (skip New Date placeholders) in their current record order
-        Dim realTimestamps As New List(Of Date)
-        For Each sg As SG In sGs
-            If Not sg.Timestamp.Equals(value:=New Date) Then
-                realTimestamps.Add(item:=sg.Timestamp)
-            End If
-        Next
-
-        Dim needReverse As Boolean = False
-        If realTimestamps.Count >= 2 Then
-            Dim ascending As Boolean = True
-            Dim descending As Boolean = True
-            For index As Integer = 1 To realTimestamps.Count - 1
-                If realTimestamps(index) > realTimestamps(index:=index - 1) Then
-                    descending = False
-                End If
-                If realTimestamps(index) < realTimestamps(index:=index - 1) Then
-                    ascending = False
-                End If
-            Next
-            ' If timestamps are descending (newest->oldest) and not ascending, reverse list
-            needReverse = descending AndAlso Not ascending
-        End If
-
-        If needReverse Then
-            sGs.Reverse()
-        End If
-
-        ' Fill any placeholder timestamps (New Date) using a running base time.
-        ' Walk the (possibly reversed) list from start->end and assign times incrementally.
-        Dim lastKnown As New Date
-        For index As Integer = 0 To sGs.Count - 1
-            If sGs(index).Timestamp.Equals(value:=New Date) Then
-                If lastKnown.Equals(value:=New Date) Then
-                    lastKnown = yesterday.RoundDownToMinute()
-                    sGs(index).TimestampAsString = lastKnown.ToStringExact()
-                Else
-                    lastKnown += FiveMinuteSpan
-                    sGs(index).TimestampAsString = lastKnown.ToStringExact()
-                End If
-            Else
-                ' We have a real timestamp; remember it as the last known time for subsequent fillers
-                lastKnown = sGs(index).Timestamp
-            End If
-        Next
-
-        Return sGs
-    End Function
-
-    ''' <summary>
     '''  Handles complex items in a key-value row, splitting and processing values
     '''  for summary records.
     ''' </summary>
@@ -341,7 +139,7 @@ Friend Module Form1UpdateHelpers
     '''  The list to which summary records are added.
     ''' </param>
     ''' <param name="isTitle"></param>
-    Friend Sub HandleComplexItems(kvp As KeyValuePair(Of String, String),
+    Private Sub HandleComplexItems(kvp As KeyValuePair(Of String, String),
                                   ByRef recordNumber As Single,
                                   key As String,
                                   listOfSummaryRecords As List(Of SummaryRecord),
@@ -472,6 +270,190 @@ Friend Module Form1UpdateHelpers
     End Sub
 
     ''' <summary>
+    '''  Converts a percentage value (as a string) representing time out of 24 hours
+    '''  to a display string in hours and minutes.
+    ''' </summary>
+    ''' <param name="value">The percentage value as a string.</param>
+    ''' <returns>
+    '''  A string describing the time in hours and minutes out of the last 24 hours.
+    ''' </returns>
+    Private Function PercentOf24HoursToString(value As String) As String
+        Dim d As Decimal = CDec(Convert.ToInt32(value) * 0.24)
+        Dim hours As Integer = CInt(Math.Floor(d))
+        Dim minutes As Integer = CInt(d.FractionalPart() * 60)
+        Dim hoursText As String = hours.ToUnits(unit:="hour")
+        Return If(d.FractionalPart().AlmostZero(),
+                  $"{hoursText}, out of last 24 hours.",
+                  $"{hoursText} and {minutes.ToUnits(unit:="minute")}, out of last 24 hours.")
+    End Function
+
+    ''' <summary>
+    '''  Sets a <see cref="Date"/> property on an object by assigning the
+    '''   string value to a corresponding property with an "AsString" suffix.
+    ''' </summary>
+    ''' <typeparam name="T">
+    '''  The type of the object, which must be a class with a parameterless constructor.
+    ''' </typeparam>
+    ''' <param name="obj">The object whose property will be set.</param>
+    ''' <param name="row">
+    '''  The key-value pair containing the property name and value.
+    ''' </param>
+    ''' <param name="[property]">
+    '''  The <see cref="PropertyInfo"/> of the property to set.
+    ''' </param>
+    Private Sub SetDateProperty(Of T As {Class, New})(
+            obj As T,
+            row As KeyValuePair(Of String, String),
+            [property] As PropertyInfo)
+        Try
+            Dim propertyInfo As PropertyInfo = obj.GetType.GetProperty(name:=$"{[property].Name}AsString")
+            If propertyInfo Is Nothing Then
+                Stop
+            End If
+            propertyInfo.SetValue(obj, row.Value, index:=Nothing)
+        Catch ex As Exception
+            Stop
+        End Try
+    End Sub
+
+    Private Sub SetupPumpTimeZoneInfo(mainForm As Form1, kvp As KeyValuePair(Of String, String))
+        If s_useLocalTimeZone Then
+            PumpTimeZoneInfo = TimeZoneInfo.Local
+        Else
+            PumpTimeZoneInfo = CalculateTimeZone(timeZoneName:=PatientData.ClientTimeZoneName)
+            Dim messageButtons As MessageBoxButtons
+            If PumpTimeZoneInfo Is Nothing Then
+                Dim text As String
+                If String.IsNullOrWhiteSpace(kvp.Value) Then
+                    text = $"Your pump appears To be off-line, " &
+                        "some values will be wrong do you want to continue? " &
+                        $"If you select OK '{TimeZoneInfo.Local.Id}' will be " &
+                        "used as you local time and you will not be prompted further. " &
+                        "Cancel will Exit."
+                    messageButtons = MessageBoxButtons.OKCancel
+                Else
+                    text = $"Your pump TimeZone '{kvp.Value}' is not recognized," &
+                        " do you want to exit? " &
+                        $"If you select No permanently use '{TimeZoneInfo.Local.Id}''? " &
+                        $"If you select Yes '{TimeZoneInfo.Local.Id}' will be used " &
+                        "and you will not be prompted further. " &
+                        $"No will use '{TimeZoneInfo.Local.Id}' until you restart program. " &
+                        "Cancel will exit program. Please open an issue and provide " &
+                        $"the name '{kvp.Value}'. " &
+                        "After selecting 'Yes' you can change the behavior " &
+                        "under the Options Menu."
+                    messageButtons = MessageBoxButtons.YesNoCancel
+                End If
+                Dim result As DialogResult =
+                    MessageBox.Show(text,
+                                    caption:="TimeZone Unknown",
+                                    buttons:=messageButtons,
+                                    icon:=MessageBoxIcon.Question)
+
+                s_useLocalTimeZone = True
+                PumpTimeZoneInfo = TimeZoneInfo.Local
+                Select Case result
+                    Case DialogResult.Yes
+                        My.Settings.UseLocalTimeZone = True
+                    Case DialogResult.Cancel
+                        mainForm.Close()
+                End Select
+            End If
+        End If
+    End Sub
+
+    Private Function ShowPumpBannerState() As Boolean
+        Return PumpBannerState.Count > 0 AndAlso
+               PumpBannerState(index:=0).Values(index:=0) <> "LOAD_RESERVOIR"
+    End Function
+
+    ''' <summary>
+    '''  Creates normalized SG records from the patient data records.
+    ''' </summary>
+    ''' <param name="sourceRecords">The patient SG records to convert.</param>
+    ''' <returns>A normalized list of <see cref="SG"/> objects.</returns>
+    <Extension>
+    Private Function ToSgList(sourceRecords As List(Of SG)) As List(Of SG)
+        Dim sGs As New List(Of SG)
+        Dim yesterday As Date = PatientData.LastConduitUpdateServerDateTime.Epoch2PumpDateTime - Eleven55PmSpan
+
+        ' Build list first
+        Dim count As Integer = 0
+        For index As Integer = 0 To sourceRecords.Count - 1
+            Dim sourceRecord As SG = sourceRecords(index)
+            Dim sgValue As Single = If(NativeMmolL,
+                                       sourceRecord.Sg.ScaleSg(),
+                                       sourceRecord.Sg.RoundSg())
+            Dim item As New SG With {
+                .Sg = sgValue,
+                .SensorState = If(sourceRecord.SensorState, ""),
+                .TimestampAsString = If(sourceRecord.TimestampAsString, Date.MinValue.ToString()),
+                .TimeChange = sourceRecord.TimeChange,
+                .IsBackfill = sourceRecord.IsBackfill,
+                .Kind = If(sourceRecord.Kind, ""),
+                .RecordNumber = count + 1,
+                .Version = sourceRecord.Version}
+            If index > 0 OrElse item.IsSgRecordValid Then
+                sGs.Add(item)
+                count += 1
+            End If
+        Next
+
+        ' Do NOT sort by Timestamp directly because New Date (default) is the minimum
+        ' and would move placeholder records to the beginning. Instead detect if the
+        ' feed is in reverse chronological order (newest->oldest) and only flip the
+        ' entire list in that case. Otherwise keep the incoming record order.
+
+        ' Collect real timestamps (skip New Date placeholders) in their current record order
+        Dim realTimestamps As New List(Of Date)
+        For Each sg As SG In sGs
+            If Not sg.Timestamp.Equals(value:=New Date) Then
+                realTimestamps.Add(item:=sg.Timestamp)
+            End If
+        Next
+
+        Dim needReverse As Boolean = False
+        If realTimestamps.Count >= 2 Then
+            Dim ascending As Boolean = True
+            Dim descending As Boolean = True
+            For index As Integer = 1 To realTimestamps.Count - 1
+                If realTimestamps(index) > realTimestamps(index:=index - 1) Then
+                    descending = False
+                End If
+                If realTimestamps(index) < realTimestamps(index:=index - 1) Then
+                    ascending = False
+                End If
+            Next
+            ' If timestamps are descending (newest->oldest) and not ascending, reverse list
+            needReverse = descending AndAlso Not ascending
+        End If
+
+        If needReverse Then
+            sGs.Reverse()
+        End If
+
+        ' Fill any placeholder timestamps (New Date) using a running base time.
+        ' Walk the (possibly reversed) list from start->end and assign times incrementally.
+        Dim lastKnown As New Date
+        For index As Integer = 0 To sGs.Count - 1
+            If sGs(index).Timestamp.Equals(value:=New Date) Then
+                If lastKnown.Equals(value:=New Date) Then
+                    lastKnown = yesterday.RoundDownToMinute()
+                    sGs(index).TimestampAsString = lastKnown.ToStringExact()
+                Else
+                    lastKnown += FiveMinuteSpan
+                    sGs(index).TimestampAsString = lastKnown.ToStringExact()
+                End If
+            Else
+                ' We have a real timestamp; remember it as the last known time for subsequent fillers
+                lastKnown = sGs(index).Timestamp
+            End If
+        Next
+
+        Return sGs
+    End Function
+
+    ''' <summary>
     '''  Handles complex items in a key-value row, splitting and processing values
     '''  for summary records.
     ''' </summary>
@@ -563,8 +545,8 @@ Friend Module Form1UpdateHelpers
         End If
 
         SgRecords = If(PatientData.Sgs Is Nothing,
-                         New List(Of SG),
-                         ToListOfSgs(json:=PatientData.Sgs.ToJson))
+                       New List(Of SG),
+                       PatientData.Sgs.ToSgList())
 
         mainForm.MaxBasalPerHourLabel.Text =
             If(PatientData.Markers.Count > 0,
