@@ -14,11 +14,9 @@ Public Class Calibration
         Me.Kind = "Marker"
         Me.TimestampAsString = item.TimestampAsString
         Me.DisplayTimeAsString = item.DisplayTimeAsString
-        With item.Data.DataValues
-            Me.CalibrationSuccess = .CalibrationSuccess
-            Me.UnitValue = .UnitValue.RoundSg()
-            Me.BgUnits = .BgUnits
-        End With
+        Me.CalibrationSuccess = item.GetCalibrationSuccess
+        Me.UnitValue = item.GetUnitValueRounded()
+        Me.BgUnits = item.GetBgUnits()
     End Sub
 
     <DisplayName("Record Number")>

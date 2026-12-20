@@ -28,7 +28,7 @@ Public Class Meal
         Me.Kind = "Marker"
         Me.TimestampAsString = item.TimestampAsString
         Me.DisplayTimeAsString = item.DisplayTimeAsString
-        Me.Amount = CInt(Math.Round(item.Data.DataValues.Amount))
+        Me.Amount = item.GetAmount()
     End Sub
 
     ''' <summary>

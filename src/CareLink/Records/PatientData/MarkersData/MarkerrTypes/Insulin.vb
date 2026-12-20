@@ -22,7 +22,7 @@ Public Class Insulin
         Me.RecordNumber = recordNumber
         Me.Type = item.Type
         Me.Kind = "Marker"
-        Me.ActivationType = item.Data.DataValues.ActivationType
+        Me.ActivationType = item.GetActivationType
         Me.TimestampAsString = item.TimestampAsString
         Me.DisplayTimeAsString = item.DisplayTimeAsString
         With item.Data.DataValues

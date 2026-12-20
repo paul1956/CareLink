@@ -2,7 +2,6 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
-Imports System.Linq
 Imports System.Runtime.CompilerServices
 Imports System.Threading
 Imports System.Windows.Forms.DataVisualization.Charting
@@ -100,10 +99,8 @@ Friend Module PlotMarkers
     <Extension>
     Private Sub AddCalibrationPt(seriesPts As DataPointCollection, markerOA As OADate, f As Single, item As Marker)
         seriesPts.AddMarkerPt(markerOA, f, markerColor:=Color.Red)
-        Dim status As Boolean = item.Data.DataValues.CalibrationSuccess
-        Dim calibrationStatus As String = If(status, "accepted", "not accepted")
-        Dim unitValue As String = item.Data.DataValues.UnitValue.RoundSg().ToString
-        seriesPts.Last.Tag = $"Blood Glucose: Calibration {calibrationStatus}: {unitValue} {BgUnits}"
+        seriesPts.Last.Tag =
+            $"Blood Glucose: Calibration {item.GetCalibrationAcceptedStatus()}: {item.GetUnitValueRounded()} {BgUnits}"
     End Sub
 
     ''' <summary>
@@ -293,7 +290,7 @@ Friend Module PlotMarkers
                 Dim markerDateTimestamp As Date = item.GetMarkerTimestamp
                 Dim markerOADateTime As New OADate(asDate:=markerDateTimestamp)
 
-                Dim f As Single = item.Data.DataValues.UnitValue
+                Dim f As Single = item.GetUnitValue()
                 If Not Single.IsNaN(f) Then
                     f = Math.Min(val1:=bolusRow, val2:=f)
                     f = Math.Max(val1:=yMinNativeMmolL, val2:=f)
@@ -309,28 +306,26 @@ Friend Module PlotMarkers
                             markerSeriesPoints.AddSgReadingPoint(markerOA:=markerOADateTime, f)
                         End If
                     Case "INSULIN"
-                        Select Case item.Data.DataValues.ActivationType
+                        Select Case GetActivationType(item)
                             Case "AUTOCORRECTION"
-                                Dim amount As Single =
-                                    item.Data.DataValues.DeliveredFastAmount.RoundToStep()
+                                Dim amount As Single = GetDeliveredFastAmount(item)
                                 Dim tag As String =
                                     $"Auto Correction: {amount}U"
-                                pageChart.Series(name:=BasalSeriesName).
-                                    PlotBasalSeries(markerOADateTime,
-                                                    amount,
-                                                    bolusRow,
-                                                    insulinRow,
-                                                    legendText:="Auto Correction",
-                                                    DrawFromBottom:=False,
-                                                    tag)
+                                pageChart.Series(name:=BasalSeriesName) _
+                                    .PlotBasalSeries(markerOADateTime,
+                                                     amount,
+                                                     bolusRow,
+                                                     insulinRow,
+                                                     legendText:="Auto Correction",
+                                                     DrawFromBottom:=False,
+                                                     tag)
                             Case "MANUAL", "RECOMMENDED", "UNDETERMINED"
                                 Dim baseColor As Color
-                                Dim value As Integer = CInt(GetInsulinYValue())
-                                Dim amount As Single =
-                                    item.Data.DataValues.DeliveredFastAmount.RoundToStep()
+                                Dim amount As Single = GetDeliveredFastAmount(item)
                                 If amount.AlmostZero Then
                                     Continue For
                                 End If
+                                Dim value As Integer = CInt(GetInsulinYValue())
                                 If markerInsulinDictionary.TryAdd(key:=markerOADateTime, value) Then
                                     Dim yValue As Double = GetInsulinYValue() - highRow
                                     markerSeriesPoints.AddXY(xValue:=markerOADateTime, yValue)
@@ -349,8 +344,7 @@ Friend Module PlotMarkers
                     Case "CALIBRATION"
                         markerSeriesPoints.AddCalibrationPt(markerOA:=markerOADateTime, f, item)
                     Case "AUTO_BASAL_DELIVERY"
-                        Dim amount As Single =
-                           item.Data.DataValues.BolusAmount.RoundToStep()
+                        Dim amount As Single = GetBolusAmount(item)
                         pageChart.Series(name:=BasalSeriesName) _
                             .PlotBasalSeries(markerOADateTime,
                                              amount,
@@ -361,16 +355,15 @@ Friend Module PlotMarkers
                                              tag:=GetToolTip(item.Type, amount),
                                              improveBasalVisibility)
                     Case "MANUAL_BASAL_DELIVERY"
-                        Dim amount As Single =
-                            item.Data.DataValues.BolusAmount.RoundToStep()
-                        pageChart.Series(name:=BasalSeriesName).
-                                  PlotBasalSeries(markerOADateTime,
-                            amount,
-                            bolusRow,
-                            insulinRow,
-                            legendText:="Basal Series",
-                            DrawFromBottom:=False,
-                            tag:=GetToolTip(item.Type, amount))
+                        Dim amount As Single = GetBolusAmount(item)
+                        pageChart.Series(name:=BasalSeriesName) _
+                            .PlotBasalSeries(markerOADateTime,
+                                             amount,
+                                             bolusRow,
+                                             insulinRow,
+                                             legendText:="Basal Series",
+                                             DrawFromBottom:=False,
+                                             tag:=GetToolTip(item.Type, amount))
                     Case "MEAL"
                         If markerMealDictionary Is Nothing Then
                             Continue For
@@ -387,19 +380,17 @@ Friend Module PlotMarkers
                             markerSeriesPoints.Last.MarkerBorderColor = markerColor
                             markerSeriesPoints.Last.MarkerSize = 28
                             markerSeriesPoints.Last.MarkerStyle = MarkerStyle.Square
-                            Dim amount As Integer =
-                                CInt(Math.Round(item.Data.DataValues.Amount))
-                            markerSeriesPoints.Last.Tag = $"Meal:{amount} Grams"
+                            markerSeriesPoints.Last.Tag = $"Meal:{item.GetAmount()} Grams"
                         End If
                     Case "TIME_CHANGE"
+                        lastTimeChangeRecord = New TimeChange(item, recordNumber:=1)
+                        markerOADateTime = New OADate(asDate:=lastTimeChangeRecord.Timestamp)
                         With pageChart.Series(name:=TimeChangeSeriesName).Points
-                            lastTimeChangeRecord = New TimeChange(item, recordNumber:=1)
-                            markerOADateTime = New OADate(asDate:=lastTimeChangeRecord.Timestamp)
                             .AddXY(xValue:=markerOADateTime, yValue:=0)
                             .AddXY(xValue:=markerOADateTime, yValue:=bolusRow)
                             .AddXY(xValue:=markerOADateTime, yValue:=Double.NaN)
-                            markerTimeChangedDictionary?.Add(key:=markerOADateTime, value:=bolusRow)
                         End With
+                        markerTimeChangedDictionary?.Add(key:=markerOADateTime, value:=bolusRow)
                     Case "LOW_GLUCOSE_SUSPENDED"
                         Dim timeOrderedMarkers As SortedDictionary(Of OADate, Single)
                         If PatientData.ConduitSensorInRange AndAlso CurrentPdf?.IsValid AndAlso Not InAutoMode Then
@@ -408,20 +399,18 @@ Friend Module PlotMarkers
                                 Dim amount As Single = kvp.Value
                                 Dim tag As String =
                                     $"Manual Basal: {amount.RoundToStep()}U"
-                                pageChart.Series(name:=BasalSeriesName).
-                                          PlotBasalSeries(markerOADateTime:=kvp.Key,
-                                                          amount,
-                                                          bolusRow,
-                                                          insulinRow,
-                                                          legendText:="Basal Series",
-                                                          DrawFromBottom:=False,
-                                                          tag)
+                                pageChart.Series(name:=BasalSeriesName) _
+                                    .PlotBasalSeries(markerOADateTime:=kvp.Key,
+                                                     amount,
+                                                     bolusRow,
+                                                     insulinRow,
+                                                     legendText:="Basal Series",
+                                                     DrawFromBottom:=False,
+                                                     tag)
                             Next
                         End If
                     Case "OTHER"
                         If markerOtherDictionary Is Nothing Then Continue For
-                        Dim notes As String =
-                            item.Data.DataValues.Notes
                         Dim y As Double = GetNoteYValue() - highRow
                         If markerOtherDictionary.TryAdd(key:=markerOADateTime, value:=noteRow) Then
                             markerSeriesPoints.AddXY(xValue:=markerOADateTime, yValue:=noteRow)
@@ -431,7 +420,7 @@ Friend Module PlotMarkers
                             markerSeriesPoints.Last.MarkerBorderColor = markerColor
                             markerSeriesPoints.Last.MarkerSize = 20
                             markerSeriesPoints.Last.MarkerStyle = MarkerStyle.Square
-                            markerSeriesPoints.Last.Tag = $"Note: {notes}"
+                            markerSeriesPoints.Last.Tag = $"Note: {item.GetNotes()}"
                         End If
                     Case "RESERVOIR_SET_CHANGE"
                         ' Ignore here, handled elsewhere
@@ -492,8 +481,7 @@ Friend Module PlotMarkers
                 Dim markerBorderColor As Color
                 Select Case item.Type
                     Case "AUTO_BASAL_DELIVERY"
-                        Dim amount As Single =
-                            item.Data.DataValues.BolusAmount.RoundToStep()
+                        Dim amount As Single = GetBolusAmount(item)
                         With chart.Series(name:=BasalSeriesName)
                             .PlotBasalSeries(markerOADateTime,
                                 amount,
@@ -510,10 +498,9 @@ Friend Module PlotMarkers
                     Case "CALIBRATION"
 
                     Case "INSULIN"
-                        Select Case item.Data.DataValues.ActivationType
+                        Select Case item.GetActivationType()
                             Case "AUTOCORRECTION"
-                                Dim amount As Single =
-                                    item.Data.DataValues.DeliveredFastAmount.RoundToStep()
+                                Dim amount As Single = GetDeliveredFastAmount(item)
                                 chart.Series(name:=BasalSeriesName).
                                     PlotBasalSeries(markerOADateTime,
                                     amount,
@@ -523,9 +510,8 @@ Friend Module PlotMarkers
                                     DrawFromBottom:=True,
                                     tag:=$"Auto Correction: {amount}U")
                             Case "MANUAL", "RECOMMENDED", "UNDETERMINED"
-                                If item.Data.DataValues.ActivationType = "RECOMMENDED" Then
-                                    Dim amount As Single =
-                                        item.Data.DataValues.DeliveredFastAmount.RoundToStep()
+                                If item.GetActivationType() = "RECOMMENDED" Then
+                                    Dim amount As Single = item.GetDeliveredFastAmount()
                                     If amount.AlmostZero Then
                                         Continue For
                                     End If
@@ -541,8 +527,7 @@ Friend Module PlotMarkers
                                     Else
                                         lastDataPoint.Color = Color.FromArgb(alpha:=30, baseColor:=Color.LightBlue)
                                         markerBorderColor = Color.FromArgb(alpha:=10, baseColor:=Color.Black)
-                                        Dim singleValue As Single =
-                                            item.Data.DataValues.DeliveredFastAmount.RoundToStep()
+                                        Dim singleValue As Single = item.GetDeliveredFastAmount()
                                         Dim text As String =
                                             If(singleValue.AlmostZero,
                                                "Calibraion Only!",
@@ -578,8 +563,7 @@ Friend Module PlotMarkers
                         End If
 
                     Case "MANUAL_BASAL_DELIVERY"
-                        Dim amount As Single =
-                            item.Data.DataValues.BolusAmount.RoundToStep()
+                        Dim amount As Single = GetBolusAmount(item)
                         chart.Series(name:=BasalSeriesName).
                             PlotBasalSeries(markerOADateTime,
                             amount,
@@ -594,12 +578,10 @@ Friend Module PlotMarkers
                         If s_treatmentMarkersMeal.TryAdd(key:=markerOADateTime, value:=0) Then
                             markerSeriesPoints.AddXY(xValue:=markerOADateTime, yValue:=value)
                             markerBorderColor = Color.FromArgb(alpha:=10, baseColor:=Color.Yellow)
-                            Dim amount As Integer =
-                                CInt(item.Data.DataValues.Amount.RoundToStep())
                             CreateCallout(chart,
                                           lastDataPoint:=markerSeriesPoints.Last,
                                           markerBorderColor,
-                                          text:=$"Meal {amount} Grams")
+                                          text:=$"Meal {item.GetAmount()} Grams")
                         End If
 
                     Case "OTHER"

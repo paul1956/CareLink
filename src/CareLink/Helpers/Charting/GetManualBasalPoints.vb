@@ -25,7 +25,7 @@ Friend Module GetManualBasalPoints
 
         Debug.Assert(condition:=CurrentPdf.IsValid)
         Dim item As Marker = markerWithIndex.Value
-        If item.Data.DataValues.DeliverySuspended Then
+        If item.GetDeliverySuspended() Then
             Return New SortedDictionary(Of OADate, Single)
         End If
         Dim nextPumpSuspendTime As OADate

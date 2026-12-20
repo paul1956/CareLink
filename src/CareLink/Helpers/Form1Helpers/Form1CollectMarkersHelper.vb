@@ -15,8 +15,7 @@ Friend Module Form1CollectMarkersHelper
     <Extension>
     Private Function ScaleMarker(item As Marker) As Marker
         Dim newMarker As Marker = item
-        item.Data.DataValues.UnitValue =
-            item.Data.DataValues.UnitValue.ScaleSg
+        item.Data.DataValues.UnitValue = item.GetUnitValue().ScaleSg
         Return newMarker
     End Function
 
@@ -107,7 +106,7 @@ Friend Module Form1CollectMarkersHelper
                     InsulinMarkers.Add(item:=lastInsulinRecord)
                     Dim item5 As New LowGlucoseSuspended(item, recordNumber:=SuspendedMarkers.Count + 1)
                     SuspendedMarkers.Add(item:=item5)
-                    Select Case item.Data.DataValues.ActivationType
+                    Select Case item.GetActivationType()
                         Case "AUTOCORRECTION", "MANUAL"
                             Dim key As OADate = lastInsulinRecord.GetOaDateTime()
                             Dim value As Single = lastInsulinRecord.DeliveredFastAmount

@@ -223,7 +223,7 @@ Friend Module MathExtensions
         Dim digits As Integer = If(f < 10,
                                    2,
                                    1)
-        Return RoundToSingle(f, digits)
+        Return f.RoundToSingle(digits)
     End Function
 
     ''' <summary>
