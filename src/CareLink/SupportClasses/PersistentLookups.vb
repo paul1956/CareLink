@@ -161,7 +161,7 @@ Public Class PersistentLookups
                       "Sensor glucose Not available until a BG Is accepted."},
             {2.21D, "Blood glucose Not accepted(triggeredDateTime). Wait at least a 15 minutes before trying again."},
             {3.221D, $"Sensor grace period ending soon(triggeredDateTime), " &
-                      "you will need To change your sensor within 12 hours."},
+                      "you will need to change your sensor within 12 hours."},
             {2.222D, "Sensor expired(triggeredDateTime). Insert New sensor."},
             {2.253D, "Bolus Not delivered (alertClearType)"},
             {2.35D, "Insulin delivery stopped(triggeredDateTime). (alertClearType)!"},
