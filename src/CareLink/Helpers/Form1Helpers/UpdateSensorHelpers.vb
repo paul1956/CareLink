@@ -132,9 +132,11 @@ Friend Module UpdateSensorHelpers
         f.SensorDaysLeftLabel.AdjustFontToFitWidth(maxWidth:=70)
     End Sub
 
-    Friend Function GetSimpleraTimeLeftMessage(SensorDurationHours As Integer) As String
+    Friend Function GetSimpleraTimeLeftMessage(SensorDurationHours As Integer, Optional remainderMinutes As Integer = 0) As String
         Dim hoursStr As String
         Select Case SensorDurationHours
+            Case Is = 24
+                Return $"{(remainderMinutes - 1440).ToUnits(unit:="min")}{vbCrLf}+ 24 hour{vbCrLf}grace period"
             Case Is <= 24
                 hoursStr = SensorDurationHours.HoursToDaysAndHours(shortHr:=True)
                 Return $"{hoursStr} left{vbCrLf}in grace period"
@@ -213,6 +215,15 @@ Friend Module UpdateSensorHelpers
                 f.SensorTimeLeftLabel.Text =
                     GetSimpleraTimeLeftMessage(sensorDurationHours)
                 f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeOK)
+            Case Is = 24
+                f.SensorDaysLeftLabel.Text =
+                    Math.Ceiling(a:=durationWithoutGrace / 24).ToString()
+                Dim remainderMinutes As Integer =
+                    CInt(PatientData.SensorDurationMinutes)
+                f.SensorTimeLeftLabel.Text =
+                    GetSimpleraTimeLeftMessage(sensorDurationHours, remainderMinutes)
+                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeOK)
+
             Case Is > 0 ' Grace
                 f.SensorDaysLeftLabel.Text = EmptyString
                 f.SensorTimeLeftLabel.Text =
