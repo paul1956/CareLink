@@ -65,6 +65,130 @@ Friend Module SummaryHelpers
             {"vbCrLf", Nothing}}
     End Function
 
+    Private Function GetBundlePlaceholderValues(resourceKey As String,
+                                                additionalInfo As IReadOnlyDictionary(Of String, String)) _
+        As Dictionary(Of Integer, String)
+
+        Dim values As New Dictionary(Of Integer, String)
+        Select Case resourceKey
+            Case "page.connect.sms.message.format"
+                ' "Re: {1} - {0} at {2}"
+                Stop
+            Case "page.connect.push.message.format"
+                ' "{1} - {0} at {2}"
+                Stop
+            Case "page.connect.sms.content.ble.780.alarm.122"
+                ' "Basal {0} is delivering significantly more insulin than typically needed and may not be safe.
+                '  Consult healthcare professional"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+            Case "page.connect.sms.content.ble.780.alarm.122.001"
+                ' "Basal {0} is active and delivers {1} U per day. Basal {2} may not be safe because it delivers
+                '  significantly more insulin than typically needed. Consult healthcare professional for basal
+                '  setting. Monitor glucose"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+                GetUPerDayValues(values, additionalInfo)
+                values.Add(key:=2, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+            Case "page.connect.sms.content.ble.780.alarm.122.002"
+                ' "SmartGuard is no longer active. Basal {0} is active and delivers {1} U per day. Basal {2} may
+                '  not be safe because it delivers significantly more insulin than typically needed. Consult
+                '  healthcare professional for basal setting. Monitor glucose"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+                GetUPerDayValues(values, additionalInfo)
+                values.Add(key:=2, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+            Case "page.connect.sms.content.ble.780.alarm.123"
+                ' "When active in Manual Mode, Basal {0} delivers significantly more insulin than typically needed.
+                '  Consult healthcare professional"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+            Case "page.connect.sms.content.ble.780.alarm.123.001"
+                ' "Basal {0} will deliver {1} U per day when active in Manual Mode. Basal {2} may not be safe
+                '  because it delivers significantly more insulin than typically needed. Consult healthcare
+                '  professional for basal settings"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+                GetUPerDayValues(values, additionalInfo)
+                values.Add(key:=2, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+            Case "page.connect.sms.content.ble.nmx7.alarm.122"
+                ' "Basal {0} is delivering significantly more insulin than typically needed and may not be safe.
+                '  Consult healthcare professional"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+            Case "page.connect.sms.content.ble.nmx7.alarm.122.001"
+                ' "Basal {0} is active and delivers {1} U per day. Basal {2} may not be safe because it delivers
+                '  significantly more insulin than typically needed. Consult healthcare professional for basal
+                '  setting. Monitor glucose"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+                GetUPerDayValues(values, additionalInfo)
+                values.Add(key:=2, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+            Case "page.connect.sms.content.ble.nmx7.alarm.122.002"
+                ' "SmartGuard is no longer active. Basal {0} is active and delivers {1} U per day. Basal {2} may
+                '  not be safe because it delivers significantly more insulin than typically needed. Consult
+                '  healthcare professional for basal setting. Monitor glucose"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+                GetUPerDayValues(values, additionalInfo)
+                values.Add(key:=2, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+            Case "page.connect.sms.content.ble.nmx7.alarm.123"
+                ' "When active in Manual Mode, Basal {0} delivers significantly more insulin than typically needed.
+                '  Consult healthcare professional"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+            Case "page.connect.sms.content.ble.nmx7.alarm.123.001"
+                ' "Basal {0} will deliver {1} U per day when active in Manual Mode. Basal {2} may not be safe
+                '  because it delivers significantly more insulin than typically needed. Consult healthcare
+                '  professional for basal settings"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+                GetUPerDayValues(values, additionalInfo)
+                values.Add(key:=2, value:=additionalInfo.GetValueOrDefault(key:="basalName"))
+            Case "page.connect.sms.content.ble.alarm.-1.001"
+                ' "Some things to check:\n\n•\tIs {0} logged in to the app?\n\n•\tIs {1}'s phone connected to the
+                '  internet?\n\n•\tIs {2}'s phone in range and connected to the device via Bluetooth™?\n\n•\tIs
+                '  {3}'s app up to date?"
+                GetUserNameValues(values)
+            Case "page.connect.sms.content.ble.alarm.117.002"
+                ' "Active Insulin reset to zero. Pump Active Insulin may be incorrect until {0} due to a pump error.
+                '  Monitor glucose.\n\nPatient was instructed to call your local MiniMed team for assistance"
+                Dim key As String = "dateTime"
+                Dim activeInsulinResetTime As String =
+                    additionalInfo.GetValueOrDefault(key)
+                Dim endTime As Date = activeInsulinResetTime.ParseDate(key).AddHours(value:=CurrentUser.PumpAit)
+                values.Add(key:=0, value:=$" {endTime.ToString(format:=TimeWithMinuteFormat)}")
+            Case "page.connect.sms.content.ble.alarm.801.010"
+                ' "Sensor Updating. Sensor glucose not available until {0}"
+                values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="sensorUpdateTime"))
+            Case "page.connect.sms.content.ble.alarm.837.002"
+                ' "Enter BG to calibrate sensor. SG expires at {0}"
+                If Debugger.IsAttached Then
+                    Stop
+                End If
+            Case "page.connect.sms.content.ble.alarm.843.001"
+                ' "One more sensor calibration is needed after {0} and before SG expires at {1}"
+                ' Add values by index from additionalInfo when this key's parameters are known.
+                If Debugger.IsAttached Then
+                    Stop
+                End If
+            Case "page.connect.sms.content.ble.alarm.844.001"
+                ' "Enter BG to calibrate sensor. SG expires at {0}"
+                If Debugger.IsAttached Then
+                    Stop
+                End If
+            Case "page.connect.sms.content.cgm.alarm.-1.001"
+                ' "Some things to check:\n\n•\tIs {0} logged in to the app?\n\n•\tIs {1}'s phone connected to the
+                '  internet?\n\n•\tIs {2}'s phone in range and connected to the device via Bluetooth™?\n\n•\tIs
+                '  {3}'s app up to date?"
+                GetUserNameValues(values)
+            Case "page.connect.sms.content.simpleracc.alarm.-1.001"
+                ' "Some things to check:\n\n•\tIs {0} logged in to the app?\n\n•\tIs {1}'s phone connected to the
+                '  internet?\n\n•\tIs {2}'s phone in range and connected to the device via Bluetooth™?\n\n•\tIs
+                '  {3}'s app up to date?"
+                GetUserNameValues(values)
+            Case "page.connect.sms.content.instinct.alarm.-1.001"
+                ' "Some things to check:\n\n•\tIs {0} logged in to the app?\n\n•\tIs {1}'s phone connected to the
+                '  internet?\n\n•\tIs {2}'s phone in range and connected to the device via Bluetooth™?\n\n•\tIs
+                '  {3}'s app up to date?"
+                GetUserNameValues(values)
+            Case "page.connect.sms.content.instinct.alarm.2.333"
+                ' "Pump wear time has been lost. {0} will not receive wear time alerts"
+                values.Add(key:=0, value:=$"{PatientData.FirstName} {PatientData.LastName}")
+        End Select
+        Return values
+    End Function
+
     Private Function GetNotificationResourceKey(jsonDictionary As Dictionary(Of String, String)) As String
         Dim resourceKey As String = Nothing
         If jsonDictionary.TryGetValue(key:="AdditionalInfo:resourceBundleKey", value:=resourceKey) Then
@@ -82,6 +206,26 @@ Friend Module SummaryHelpers
         End If
         Return Nothing
     End Function
+
+    Private Sub GetUPerDayValues(values As Dictionary(Of Integer, String), additionalInfo As IReadOnlyDictionary(Of String, String))
+        Dim value As String =
+            additionalInfo.GetValueOrDefault(key:="UPerDay")
+        If String.IsNullOrWhiteSpace(value) Then
+            value = "??"
+            If Debugger.IsAttached Then
+                Stop
+            End If
+        End If
+        values.Add(key:=1, value)
+    End Sub
+
+    Private Sub GetUserNameValues(values As Dictionary(Of Integer, String))
+        values.Add(key:=0, value:=$"{PatientData.FirstName} {PatientData.LastName}")
+        Dim firstName As String = PatientData.FirstName
+        values.Add(key:=1, value:=firstName)
+        values.Add(key:=2, value:=firstName)
+        values.Add(key:=3, value:=firstName)
+    End Sub
 
     ''' <summary>
     '''  Gets the human-readable sensor update time string for a given key.
@@ -133,7 +277,9 @@ Friend Module SummaryHelpers
                         Dim message As String = String.Empty
 
                         Dim success As Boolean =
-                            TranslateNotificationMessageId(jsonDictionary, faultId:=kvp.Value, message)
+                            TranslateNotificationMessageId(jsonDictionary,
+                                                           faultId:=kvp.Value,
+                                                           message)
 
                         If kvp.Value = "811" Then
                             Dim key As String = NameOf(ActiveNotification.TriggeredDateTime)
@@ -227,11 +373,13 @@ Friend Module SummaryHelpers
                String.IsNullOrWhiteSpace(value:=existingFaultId) Then
                 If Not String.IsNullOrWhiteSpace(value:=resourceKey) Then
                     Dim message As String = Nothing
-                    If Not TranslateNotificationMessageId(jsonDictionary, faultId:=Nothing, message) Then
+                    If Not TranslateNotificationMessageId(jsonDictionary,
+                                                          faultId:=Nothing,
+                                                          message) Then
                         message = $"Unknown notification: {resourceKey}"
                     End If
                     Dim pair As New KeyValuePair(Of String, String)(key:="faultId", value:=resourceKey)
-                    listOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, pair, message))
+                    listOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp:=pair, message))
                 End If
             End If
         End If
@@ -439,7 +587,38 @@ Friend Module SummaryHelpers
         End If
         message = template.Message
         Dim list As IReadOnlyList(Of String) = template.Placeholders
+        If list.Count = 0 AndAlso Not template.HasBundlePlaceholders Then
+            Return True
+        End If
+
+        Dim additionalInfo As New Dictionary(Of String, String)(Comparer)
+        Dim jsonString As String = String.Empty
+        If jsonDictionary.TryGetValue(key:="AdditionalInfo", value:=jsonString) AndAlso jsonString IsNot Nothing Then
+            Dim entries As Dictionary(Of String, JsonElement) =
+                jsonString.FromJson(Of Dictionary(Of String, JsonElement))()
+            If entries Is Nothing Then
+                message = "Notification additional information must be a JSON object."
+                Throw New InvalidOperationException(message)
+            End If
+            For Each entry As KeyValuePair(Of String, JsonElement) In entries
+                additionalInfo.Add(entry.Key, value:=entry.Value.ElementToString())
+            Next
+        Else
+            Const prefix As String = "AdditionalInfo:"
+            For Each kvp As KeyValuePair(Of String, String) In jsonDictionary
+                If kvp.Key.StartsWithNoCase(value:=prefix) Then
+                    additionalInfo.Add(key:=kvp.Key.Substring(startIndex:=prefix.Length),
+                                       kvp.Value)
+                End If
+            Next
+        End If
+
+        Dim bundleValues As Dictionary(Of Integer, String) = Nothing
+        If template.HasBundlePlaceholders Then
+            bundleValues = GetBundlePlaceholderValues(template.ResourceKey, additionalInfo)
+        End If
         If list.Count = 0 Then
+            message = template.Render(values:=s_notificationPlaceholderValues, bundleValues)
             Return True
         End If
         Dim triggerTime As TimeOnly
@@ -461,29 +640,6 @@ Friend Module SummaryHelpers
                 Dim endTime As Date = activeInsulinResetTime.ParseDate(key).AddHours(value:=2)
                 activeInsulinResetTime = $" {endTime.ToString(format:=TimeWithMinuteFormat)}"
             End If
-        End If
-
-        Dim additionalInfo As New Dictionary(Of String, String)(Comparer)
-        key = "AdditionalInfo"
-        Dim jsonString As String = String.Empty
-        If jsonDictionary.TryGetValue(key, value:=jsonString) Then
-            Dim entries As Dictionary(Of String, JsonElement) =
-                jsonString.FromJson(Of Dictionary(Of String, JsonElement))()
-            If entries Is Nothing Then
-                message = "Notification additional information must be a JSON object."
-                Throw New InvalidOperationException(message)
-            End If
-            For Each entry As KeyValuePair(Of String, JsonElement) In entries
-                additionalInfo.Add(entry.Key, value:=entry.Value.ElementToString())
-            Next
-        Else
-            Const prefix As String = "AdditionalInfo:"
-            For Each kvp As KeyValuePair(Of String, String) In jsonDictionary
-                If kvp.Key.StartsWithNoCase(value:=prefix) Then
-                    additionalInfo.Add(key:=kvp.Key.Substring(startIndex:=prefix.Length),
-                                       kvp.Value)
-                End If
-            Next
         End If
 
         For Each keyWord As String In list
@@ -584,7 +740,7 @@ Friend Module SummaryHelpers
         replacements(key:="units") = BgUnits()
         replacements(key:="unitsRemaining") = unitsRemaining
         replacements(key:="vbCrLf") = vbCrLf
-        message = template.Render(values:=replacements)
+        message = template.Render(values:=replacements, bundleValues)
         Return True
     End Function
 

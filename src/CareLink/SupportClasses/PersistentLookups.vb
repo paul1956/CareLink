@@ -9,6 +9,11 @@ Imports System.Text.RegularExpressions
 
 Public Class PersistentLookups
 
+    Private Const BundlePlaceholderPattern As String = "(?<!\{)\{([0-9]+)\}(?!\})"
+
+    Private Shared ReadOnly s_bundlePlaceholderRegex As New Regex(pattern:=BundlePlaceholderPattern,
+                                                                  options:=RegexOptions.CultureInvariant)
+
     Private Shared ReadOnly s_flexTemplates As Dictionary(Of Decimal, NotificationTemplate)
 
     Private Shared ReadOnly s_legacyTemplates As Dictionary(Of Integer, NotificationTemplate)
@@ -148,65 +153,50 @@ Public Class PersistentLookups
         {870, "Recharge transmitter within 24 hours(triggeredDateTime)."}}
 
     Private Shared ReadOnly s_notificationMessagesFlex As New Dictionary(Of Decimal, String) From {
-            {1D, "Urgent low sensor glucose(triggeredDateTime), your sensor glucose is below (sg64)."},
-            {1.2D, "Change Infusion Set(triggeredDateTime)."},
-            {1.301D, "Pump error restart needed(triggeredDateTime), (alertClearType)"},
-            {1.307D, $"Time setting Error(triggeredDateTime), Insulin delivery stopped And SG unavailable.{vbCrLf}" &
-                      "Time settings need To be transferred To pump"},
-            {1.31D, "Insulin flow blocked(triggeredDateTime), (alertClearType)"},
-            {1.312D, "Active insulin reset To 0, Active insulin will be incorrect until(activeInsulinResetTime)."},
-            {1.341D, "Insulin delivery stoppped(triggeredDateTime), Reservior and/or infusion set load not complete!"},
-            {2.052D, "Instinct Sensor high blood glucose(triggeredDateTime)."},
-            {2.209D, $"Check blood glucose With meter(triggeredDateTime),{vbCrLf}" &
-                      "Sensor glucose Not available until a BG Is accepted."},
-            {2.21D, "Blood glucose Not accepted(triggeredDateTime). Wait at least a 15 minutes before trying again."},
-            {3.221D, $"Sensor grace period ending soon(triggeredDateTime), " &
-                      "you will need to change your sensor within 12 hours."},
-            {2.222D, "Sensor expired(triggeredDateTime). Insert New sensor."},
-            {2.253D, "Bolus Not delivered (alertClearType)"},
-            {2.35D, "Insulin delivery stopped(triggeredDateTime). (alertClearType)!"},
-            {2.5D, $"Reservoir Low(triggeredDateTime). (unitsRemaining) units remaining.{vbCrLf}" &
-                      "Change reservoir?"},
-            {3.328D, "Change Infusion Set(triggeredDateTime). Rewind required To Resume basal delivery."},
-            {3.329D, "Prolonged low sensor glucose?"},
-            {3.33D, "Sensor glucose approaching high limit?"},
-            {3.331D, "Sensor glucose approaching low limit?"},
-            {3.332D, "Sensor glucose raising rapidly?"},
-            {3.333D, "Sensor glucose falling rapidly?"},
-            {3.334D, "Sensor glucose under low limit?"},
-            {3.335D, "Sensor glucose over high limit?"}
-            }
+        {1D, "Urgent low sensor glucose(triggeredDateTime), your sensor glucose is below (sg64)."},
+        {1.2D, "Change Infusion Set(triggeredDateTime)."},
+        {1.301D, "Pump error restart needed(triggeredDateTime), (alertClearType)"},
+        {1.307D, $"Time setting Error(triggeredDateTime), Insulin delivery stopped And SG unavailable.{vbCrLf}" &
+                    "Time settings need To be transferred To pump"},
+        {1.31D, "Insulin flow blocked(triggeredDateTime), (alertClearType)"},
+        {1.312D, "Active insulin reset To 0, Active insulin will be incorrect until(activeInsulinResetTime)."},
+        {1.341D, "Insulin delivery stoppped(triggeredDateTime), Reservior and/or infusion set load not complete!"},
+        {2.052D, "Instinct Sensor high blood glucose(triggeredDateTime)."},
+        {2.209D, $"Check blood glucose With meter(triggeredDateTime),{vbCrLf}" &
+                    "Sensor glucose Not available until a BG Is accepted."},
+        {2.21D, "Blood glucose Not accepted(triggeredDateTime). Wait at least a 15 minutes before trying again."},
+        {3.221D, $"Sensor grace period ending soon(triggeredDateTime), " &
+                    "you will need to change your sensor within 12 hours."},
+        {2.222D, "Sensor expired(triggeredDateTime). Insert New sensor."},
+        {2.253D, "Bolus Not delivered (alertClearType)"},
+        {2.35D, "Insulin delivery stopped(triggeredDateTime). (alertClearType)!"},
+        {2.5D, $"Reservoir Low(triggeredDateTime). (unitsRemaining) units remaining.{vbCrLf}" &
+                    "Change reservoir?"},
+        {3.328D, "Change Infusion Set(triggeredDateTime). Rewind required To Resume basal delivery."},
+        {3.329D, "Prolonged low sensor glucose?"},
+        {3.33D, "Sensor glucose approaching high limit?"},
+        {3.331D, "Sensor glucose approaching low limit?"},
+        {3.332D, "Sensor glucose raising rapidly?"},
+        {3.333D, "Sensor glucose falling rapidly?"},
+        {3.334D, "Sensor glucose under low limit?"},
+        {3.335D, "Sensor glucose over high limit?"}
+        }
 
     Private Shared ReadOnly s_placeholderRegex As New Regex(pattern:="\(([a-z][A-Za-z0-9]*)\)",
                                                             options:=RegexOptions.CultureInvariant)
 
-    Private ReadOnly _flexErrorFileName As String
+    Private Shared ReadOnly s_renderPlaceholderRegex As New Regex(
+        pattern:="\(([a-z][A-Za-z0-9]*)\)|" & BundlePlaceholderPattern,
+        options:=RegexOptions.CultureInvariant)
 
-    Private ReadOnly _flexErrors As Dictionary(Of Decimal, NotificationTemplate)
-
-    Private ReadOnly _legacyErrorFileName As String
-
-    Private ReadOnly _legacyErrors As Dictionary(Of Integer, NotificationTemplate)
-
-    Private ReadOnly _bundleLock As New Object()
     Private ReadOnly _baseline As NotificationTextBundle
+    Private ReadOnly _bundleLock As New Object()
     Private _updatedBundle As NotificationTextBundle
 
     Friend Sub New(folder As String)
         Directory.CreateDirectory(path:=folder)
-        _flexErrorFileName = Path.Combine(folder, "FlexErrors.json")
-        _legacyErrorFileName = Path.Combine(folder, "LegacyErrors.json")
-        Dim parseKey As Func(Of String, Decimal) =
-            Function(key As String)
-                Return ParseFlexKey(key)
-            End Function
-        _flexErrors = LoadDictionary(fileName:=_flexErrorFileName, parseKey)
-        _legacyErrors = LoadDictionary(fileName:=_legacyErrorFileName,
-                                       parseKey:=Function(key As String)
-                                                     Return ParseLegacyKey(key)
-                                                 End Function)
-        Using stream As Stream = GetType(PersistentLookups).Assembly.GetManifestResourceStream(
-            name:="CareLink.ProgramJsonData.Text.json")
+        Using stream As Stream =
+            GetType(PersistentLookups).Assembly.GetManifestResourceStream(name:="CareLink.ProgramJsonData.Text.json")
             If stream Is Nothing Then
                 Throw New InvalidDataException(message:="The packaged notification text bundle is missing.")
             End If
@@ -234,7 +224,7 @@ Public Class PersistentLookups
     End Sub
 
     ''' <summary>
-    '''  Loads user notification templates from the project data directory.
+    '''  Loads the packaged notification text bundle and any cached update.
     ''' </summary>
     Public Sub New()
         Me.New(folder:=GetProjectDataDirectory())
@@ -249,37 +239,7 @@ Public Class PersistentLookups
             Function(pair As KeyValuePair(Of TKey, String))
                 Return New NotificationTemplate(message:=pair.Value)
             End Function
-        Return messages.ToDictionary(keySelector,
-                                     elementSelector)
-    End Function
-
-    Private Shared Function LoadDictionary(Of TKey)(fileName As String, parseKey As Func(Of String, TKey)) _
-        As Dictionary(Of TKey, NotificationTemplate)
-
-        Dim values As New Dictionary(Of TKey, NotificationTemplate)()
-        If Not File.Exists(path:=fileName) Then
-            Return values
-        End If
-
-        Using document As JsonDocument = JsonDocument.Parse(json:=File.ReadAllText(path:=fileName))
-            If document.RootElement.ValueKind <> JsonValueKind.Object Then
-                Throw New InvalidDataException(message:=$"The lookup file must contain an object: {fileName}")
-            End If
-            For Each item As JsonProperty In document.RootElement.EnumerateObject()
-                Dim key As TKey = parseKey(arg:=item.Name)
-                If item.Value.ValueKind <> JsonValueKind.String OrElse
-                   String.IsNullOrWhiteSpace(value:=item.Value.GetString()) Then
-
-                    Dim message As String =
-                        $"Invalid message for fault ID {item.Name} in {fileName}."
-                    Throw New InvalidDataException(message)
-                End If
-                If Not values.TryAdd(key, value:=New NotificationTemplate(message:=item.Value.GetString())) Then
-                    Throw New InvalidDataException(message:=$"Duplicate fault ID {item.Name} in {fileName}.")
-                End If
-            Next
-        End Using
-        Return values
+        Return messages.ToDictionary(keySelector, elementSelector)
     End Function
 
     Private Shared Function ParseFlexKey(key As String) As Decimal
@@ -300,24 +260,11 @@ Public Class PersistentLookups
                                     parts(1).TrimEnd(trimChar:="0"c),
                                     String.Empty)
         Dim normalized As String = $"{whole}{If(fraction.Length > 0,
-                                                "." & fraction,
+                                                $".{fraction}",
                                                 String.Empty)}"
         Const format As String = "0.############################"
         If normalized <> value.ToString(format, provider:=CultureInfo.InvariantCulture) Then
             Throw New FormatException(message:=$"Flex fault ID cannot be represented exactly: {key}")
-        End If
-        Return value
-    End Function
-
-    Private Shared Function ParseLegacyKey(key As String) As Integer
-        Dim value As Integer
-        If Not Regex.IsMatch(input:=key, pattern:="^[0-9]+$") OrElse
-           Not Integer.TryParse(s:=key,
-                                style:=NumberStyles.None,
-                                provider:=CultureInfo.InvariantCulture,
-                                result:=value) Then
-
-            Throw New FormatException(message:=$"Invalid legacy fault ID: {key}")
         End If
         Return value
     End Function
@@ -331,14 +278,12 @@ Public Class PersistentLookups
                Decimal.TryParse(s:=faultId, style:=NumberStyles.AllowDecimalPoint,
                                 provider:=CultureInfo.InvariantCulture, result:=flexKey) Then
                 flexKey = ParseFlexKey(key:=faultId)
-                If s_flexTemplates.TryGetValue(key:=flexKey, value:=template) OrElse
-                   _flexErrors.TryGetValue(key:=flexKey, value:=template) Then
+                If s_flexTemplates.TryGetValue(key:=flexKey, value:=template) Then
                     Return template
                 End If
             ElseIf Integer.TryParse(s:=faultId, style:=NumberStyles.None,
                                     provider:=CultureInfo.InvariantCulture, result:=legacyKey) Then
-                If s_legacyTemplates.TryGetValue(key:=legacyKey, value:=template) OrElse
-                   _legacyErrors.TryGetValue(key:=legacyKey, value:=template) Then
+                If s_legacyTemplates.TryGetValue(key:=legacyKey, value:=template) Then
                     Return template
                 End If
             End If
@@ -366,23 +311,12 @@ Public Class PersistentLookups
         SyncLock _bundleLock
             If _updatedBundle IsNot Nothing AndAlso
                _updatedBundle.TryGetMessage(resourceKey, culture:=CultureInfo.CurrentUICulture, message:=text) Then
-                Return New NotificationTemplate(message:=text)
+                Return New NotificationTemplate(message:=text, resourceKey)
             End If
         End SyncLock
         Return If(_baseline.TryGetMessage(resourceKey, culture:=CultureInfo.CurrentUICulture, message:=text),
-                  New NotificationTemplate(message:=text),
+                  New NotificationTemplate(message:=text, resourceKey),
                   Nothing)
-    End Function
-
-    Friend Function HasResourceKey(resourceKey As String) As Boolean
-        Dim text As String = Nothing
-        SyncLock _bundleLock
-            If _updatedBundle IsNot Nothing AndAlso
-               _updatedBundle.TryGetMessage(resourceKey, culture:=CultureInfo.CurrentUICulture, message:=text) Then
-                Return True
-            End If
-        End SyncLock
-        Return _baseline.TryGetMessage(resourceKey, culture:=CultureInfo.CurrentUICulture, message:=text)
     End Function
 
     Friend Function HasFaultId(faultId As String) As Boolean
@@ -390,8 +324,23 @@ Public Class PersistentLookups
             Return True
         End If
         SyncLock _bundleLock
-            Return _updatedBundle IsNot Nothing AndAlso _updatedBundle.GetFaultKeys(faultId).Count > 0
+            Return _updatedBundle IsNot Nothing AndAlso
+                _updatedBundle.GetFaultKeys(faultId).Count > 0
         End SyncLock
+    End Function
+
+    Friend Function HasResourceKey(resourceKey As String) As Boolean
+        Dim message As String = Nothing
+        Dim culture As CultureInfo =
+            CultureInfo.CurrentUICulture
+
+        SyncLock _bundleLock
+            If _updatedBundle IsNot Nothing AndAlso
+               _updatedBundle.TryGetMessage(resourceKey, culture, message) Then
+                Return True
+            End If
+        End SyncLock
+        Return _baseline.TryGetMessage(resourceKey, culture, message)
     End Function
 
     Friend Sub SetUpdatedBundle(bundle As NotificationTextBundle)
@@ -403,29 +352,51 @@ Public Class PersistentLookups
 
     Friend NotInheritable Class NotificationTemplate
 
-        Friend Sub New(message As String)
+        Friend Sub New(message As String, Optional resourceKey As String = Nothing)
             Me.Message = message
+            Me.ResourceKey = resourceKey
+            Me.HasBundlePlaceholders = resourceKey IsNot Nothing AndAlso
+                s_bundlePlaceholderRegex.IsMatch(input:=message)
             Dim selector As Func(Of Match, String) =
                 Function(match As Match)
                     Return match.Groups(groupnum:=1).Value
                 End Function
-            Me.Placeholders = s_placeholderRegex.Matches(input:=message).
-                Cast(Of Match)().Select(selector).
-                Distinct(Comparer).ToArray()
+            Me.Placeholders = s_placeholderRegex.Matches(input:=message) _
+                                                .Cast(Of Match)() _
+                                                .Select(selector) _
+                                                .Distinct(Comparer) _
+                                                .ToArray()
         End Sub
 
+        Friend ReadOnly Property HasBundlePlaceholders As Boolean
         Friend ReadOnly Property Message As String
         Friend ReadOnly Property Placeholders As IReadOnlyList(Of String)
+        Friend ReadOnly Property ResourceKey As String
 
-        Friend Function Render(values As IReadOnlyDictionary(Of String, String)) As String
-            Return s_placeholderRegex.Replace(Me.Message,
-                evaluator:=Function(match As Match)
-                               Dim value As String = Nothing
-                               Dim key As String = match.Groups(groupnum:=1).Value
-                               Return If(values.TryGetValue(key, value) AndAlso value IsNot Nothing,
-                              value,
-                              match.Value)
-                           End Function)
+        Friend Function Render(values As IReadOnlyDictionary(Of String, String),
+                               Optional bundleValues As IReadOnlyDictionary(Of Integer, String) = Nothing) As String
+
+            Dim evaluator As MatchEvaluator =
+                Function(match As Match)
+                    Dim value As String = Nothing
+                    If match.Groups(groupnum:=1).Success Then
+                        Dim key As String = match.Groups(groupnum:=1).Value
+                        If values.TryGetValue(key, value) AndAlso value IsNot Nothing Then
+                            Return value
+                        End If
+                    ElseIf bundleValues IsNot Nothing Then
+                        Dim index As Integer
+                        If Integer.TryParse(s:=match.Groups(groupnum:=2).Value, result:=index) AndAlso
+                           bundleValues.TryGetValue(key:=index, value) AndAlso
+                           value IsNot Nothing Then
+
+                            Return value
+                        End If
+                    End If
+                    Return match.Value
+                End Function
+
+            Return s_renderPlaceholderRegex.Replace(input:=Me.Message, evaluator)
         End Function
 
     End Class

@@ -69,20 +69,23 @@ than 30 days old are automatically deleted; newer logs and other files are left 
 
 ## Notification messages
 
-When CareLink encounters an unknown numeric fault ID, it asks for a message and saves it in
-`LegacyErrors.json` or `FlexErrors.json` in the project data directory. Built-in messages take
-precedence over saved messages, so a later release can replace a user-supplied entry. Legacy IDs
-have no decimal point; Flex IDs do, and trailing fractional zeros do not change their value.
+CareLink first checks its curated legacy and Flex fault-ID templates. If no template matches, it uses
+an explicit notification resource key when available, or infers one from the fault ID only when the
+match is unambiguous in the embedded `Text.json` bundle or its downloaded cache. Legacy IDs have no
+decimal point; Flex IDs do, and trailing fractional zeros do not change their value.
 
-Messages can contain placeholders such as `(triggeredDateTime)` and `(unitsRemaining)`.
+Curated messages can contain placeholders such as `(triggeredDateTime)` and `(unitsRemaining)`.
 Placeholder names start with a lowercase letter and contain only letters and digits, without spaces.
 Supported names are `activeInsulinResetTime`, `alertClearType`, `basalName`, `bgValue`,
 `criticalLow`, `deliveredAmount`, `lastSetChange`, `lowLimit`, `notDeliveredAmount`,
 `programmedAmount`, `reminderName`, `resolved`, `secondaryTime`, `secondaryTimeReminder`,
 `sensorUpdateTime`, `sg`, `sg64`, `suspendedSince`, `triggeredDateTime`, `units`,
 `unitsRemaining`, and `vbCrLf`. Values are substituted when available; otherwise the placeholder
-remains visible. Unknown placeholders produce a warning, with options to save anyway, edit, or
-cancel. If saved, they remain visible until a release supports them.
+remains visible.
+
+Bundle messages can also contain indexed placeholders such as `{0}` and `{1}`. Add per-key mappings
+in `GetBundlePlaceholderValues` using the notification's additional information; placeholders without
+mapped values remain visible. Only a few per-key values are populated yet.
 
 ## PDF parser tests
 
@@ -121,6 +124,7 @@ New in 6.2.1.3
 - Improve logging of errors and exceptions to help diagnose issues with the application.
 - Added additional error handling to prevent crashes and improve stability of the application.
 - Add support to remove old and stale logs.
+- Use resourceBundle strings when FaultId is not available
 
 New in 6.2.1.2
 - Update Vb skills and instructions

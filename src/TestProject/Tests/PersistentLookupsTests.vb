@@ -19,21 +19,15 @@ Public Class PersistentLookupsTests
     End Function
 
     <Fact>
-    Public Sub BuiltInLookups_DistinguishFamiliesAndNormalizeFlexKeys()
-        Directory.CreateDirectory(path:=_folder)
-        File.WriteAllText(path:=Path.Combine(_folder, "LegacyErrors.json"), contents:="{""1"":""legacy one""}")
+    Public Sub BuiltInLookups_PreferCuratedMessagesAndNormalizeFlexKeys()
         Dim lookups As PersistentLookups = Me.CreateLookups()
         Dim savedCulture As CultureInfo = CultureInfo.CurrentCulture
         Try
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name:="fr-FR")
-            Assert.Equal(expected:="legacy one",
-                         actual:=lookups.ErrorLookup(faultId:="1").Message)
             Assert.Contains(expectedSubstring:="Urgent low sensor glucose",
                             actualString:=lookups.ErrorLookup(faultId:="1.0").Message)
             Assert.Contains(expectedSubstring:="Urgent low sensor glucose",
                             actualString:=lookups.ErrorLookup(faultId:="1.000").Message)
-            Assert.Equal(expected:="legacy one",
-                         actual:=Me.CreateLookups().ErrorLookup(faultId:="1").Message)
             Assert.NotNull([object]:=lookups.ErrorLookup(faultId:="1.0500"))
             Assert.Contains(expectedSubstring:="Pump Error",
                             actualString:=lookups.ErrorLookup(faultId:="2").Message)
@@ -55,74 +49,58 @@ Public Class PersistentLookupsTests
     End Sub
 
     <Fact>
-    Public Sub UnknownFault_DoesNotCreateUserLookup()
+    Public Sub UnknownFault_ReturnsNothing()
         Dim lookups As PersistentLookups = Me.CreateLookups()
         Assert.Null([object]:=lookups.ErrorLookup(faultId:="9000"))
-        Assert.False(condition:=File.Exists(path:=Path.Combine(_folder, "LegacyErrors.json")))
     End Sub
 
     Public Sub Dispose() Implements IDisposable.Dispose
         If Directory.Exists(path:=_folder) Then
-            For Each name As String In New String() {"FlexErrors.json",
-                                                     "LegacyErrors.json",
-                                                     "FlexErrors.json.tmp",
-                                                     "LegacyErrors.json.tmp"}
-                Dim filePath As String = Path.Combine(_folder, name)
-                If File.Exists(path:=filePath) Then
-                    File.Delete(path:=filePath)
-                End If
-            Next
-            Directory.Delete(path:=_folder)
+            Directory.Delete(path:=_folder, recursive:=True)
         End If
         GC.SuppressFinalize(obj:=Me)
     End Sub
 
     <Fact>
-    Public Sub DuplicateNormalizedKeys_AreRejected()
-        Directory.CreateDirectory(path:=_folder)
-        File.WriteAllText(path:=Path.Combine(_folder, "FlexErrors.json"),
-                          contents:="{""1.05"":""a"",""1.050"":""b""}")
-        Dim testCode As Func(Of Object) =
-            Function()
-                Return Me.CreateLookups()
-            End Function
-        Assert.Throws(Of InvalidDataException)(testCode)
-    End Sub
-
-    <Fact>
-    Public Sub Merge_UsesCurrentValuesAndKeepsUnknownOrMissingPlaceholders()
-        Directory.CreateDirectory(path:=_folder)
-        File.WriteAllText(path:=Path.Combine(_folder, "LegacyErrors.json"),
-                          contents:="{""9000"":""(deliveredAmount) (futureValue) (unitsRemaining)""}")
+    Public Sub Render_UsesCurrentValuesAndKeepsMissingPlaceholders()
         Dim lookups As PersistentLookups = Me.CreateLookups()
         Dim message As String = Nothing
         Dim data As New Dictionary(Of String, String)(Comparer) From {
             {"AdditionalInfo", "{""deliveredAmount"":""1.2""}"}}
 
         Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data,
-                                                              faultId:="9000",
+                                                              faultId:="51",
                                                               message,
                                                               lookups))
-        Assert.Equal(expected:="1.2 (futureValue) (unitsRemaining)",
-                     actual:=message)
-        data(key:="AdditionalInfo") = "{""deliveredAmount"":""2.4"",""unitsRemaining"":""10""}"
+        Assert.Contains(expectedSubstring:="1.2 of (programmedAmount) U delivered",
+                        actualString:=message)
+        Assert.Contains(expectedSubstring:="(notDeliveredAmount) U not delivered",
+                        actualString:=message)
+        data(key:="AdditionalInfo") =
+            "{""deliveredAmount"":""2.4"",""programmedAmount"":""5.0"",""notDeliveredAmount"":""2.6""}"
         Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data,
-                                                              faultId:="9000",
+                                                              faultId:="51",
                                                               message,
                                                               lookups))
-        Assert.Equal(expected:="2.4 (futureValue) 10",
-                     actual:=message)
+        Assert.Contains(expectedSubstring:="2.4 of 5.0 U delivered",
+                        actualString:=message)
+        Assert.Contains(expectedSubstring:="2.6 U not delivered",
+                        actualString:=message)
         data.Remove(key:="AdditionalInfo")
         data.Add(key:="AdditionalInfo:deliveredAmount",
-                 value:="(unitsRemaining)")
-        data.Add(key:="AdditionalInfo:unitsRemaining",
-                 value:="12")
+                 value:="3.0")
+        data.Add(key:="AdditionalInfo:programmedAmount",
+                 value:="5.0")
+        data.Add(key:="AdditionalInfo:notDeliveredAmount",
+                 value:="2.0")
         Assert.True(condition:=TranslateNotificationMessageId(jsonDictionary:=data,
-                                                              faultId:="9000",
+                                                              faultId:="51",
                                                               message,
                                                               lookups))
-        Assert.Equal(expected:="(unitsRemaining) (futureValue) 12",
-                     actual:=message)
+        Assert.Contains(expectedSubstring:="3.0 of 5.0 U delivered",
+                        actualString:=message)
+        Assert.Contains(expectedSubstring:="2.0 U not delivered",
+                        actualString:=message)
     End Sub
 
     <Fact>
@@ -151,23 +129,6 @@ Public Class PersistentLookupsTests
                     Return lookups.ErrorLookup(faultId:="1.00000000000000000000000000001")
                 End Function
         Assert.Throws(Of FormatException)(testCode)
-    End Sub
-
-    <Fact>
-    Public Sub UserMessages_ArePersistedAndBuiltInsTakePrecedence()
-        Directory.CreateDirectory(path:=_folder)
-        File.WriteAllText(path:=Path.Combine(_folder, "FlexErrors.json"),
-                          contents:="{""1.0"":""old built-in"",""9.500"":""saved (sg)""}")
-        Dim lookups As PersistentLookups = Me.CreateLookups()
-
-        Assert.Contains(expectedSubstring:="Urgent low sensor glucose",
-                        actualString:=lookups.ErrorLookup(faultId:="1.00").Message)
-        Assert.Equal(expected:="saved (sg)",
-                     actual:=lookups.ErrorLookup(faultId:="9.5").Message)
-        Assert.Null([object]:=lookups.ErrorLookup(faultId:="9000"))
-        Dim reloaded As PersistentLookups = Me.CreateLookups()
-        Assert.Equal(expected:="saved (sg)",
-                     actual:=reloaded.ErrorLookup(faultId:="9.5000").Message)
     End Sub
 
 End Class

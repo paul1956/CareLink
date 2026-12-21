@@ -236,8 +236,8 @@ Friend Module Form1UpdateHelpers
                                     ' Skip malformed entry
                                     Continue For
                                 End If
-                                If kvp.Key.EqualsNoCase("AdditionalInfo") AndAlso
-                                    strings(0).EqualsNoCase("sensorUpdateTime") Then
+                                If kvp.Key.EqualsNoCase(b:="AdditionalInfo") AndAlso
+                                    strings(0).EqualsNoCase(b:="sensorUpdateTime") Then
 
                                     message = GetSensorUpdateTime(key:=strings(1))
                                 End If
