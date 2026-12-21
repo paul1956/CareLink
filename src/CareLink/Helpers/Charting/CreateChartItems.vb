@@ -599,11 +599,17 @@ Friend Module CreateChartItems
             ' Legend item not found, nothing to do
             Return
         End If
-        activeInsulinChartLegend.CustomItems(index:=i).Enabled = showLegend
+        If activeInsulinChartLegend.CustomItems(index:=i).Enabled <> showLegend Then
+            activeInsulinChartLegend.CustomItems(index:=i).Enabled = showLegend
+        End If
         i = homeChartLegend.CustomItems.IndexOfLabel(legendString)
-        homeChartLegend.CustomItems(index:=i).Enabled = showLegend
+        If homeChartLegend.CustomItems(index:=i).Enabled <> showLegend Then
+            homeChartLegend.CustomItems(index:=i).Enabled = showLegend
+        End If
         i = treatmentMarkersChartLegend.CustomItems.IndexOfLabel(legendString)
-        treatmentMarkersChartLegend.CustomItems(index:=i).Enabled = showLegend
+        If treatmentMarkersChartLegend.CustomItems(index:=i).Enabled <> showLegend Then
+            treatmentMarkersChartLegend.CustomItems(index:=i).Enabled = showLegend
+        End If
     End Sub
 
     ''' <summary>
@@ -619,6 +625,7 @@ Friend Module CreateChartItems
         With c
             With .AxisX
                 .Interval = 2
+                .IntervalOffset = 0
                 .IntervalType = DateTimeIntervalType.Hours
                 With .MajorGrid
                     .Interval = 1

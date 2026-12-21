@@ -40,6 +40,8 @@ Public Class Form1
     Private ReadOnly _sgMiniDisplay As New SgMiniForm(form1:=Me)
     Private ReadOnly _updatingLock As New Object()
     Private _activeInsulinChartAbsoluteRectangle As RectangleF = RectangleF.Empty
+    Private _chartColors As New Dictionary(Of String, KnownColor)(Comparer)
+    Private _chartNativeMmolL As Boolean
     Private _dgvSummaryPrevColIndex As Integer = -1
     Private _dgvSummaryPrevRowIndex As Integer = -1
     Private _fallbackLogPollTicks As Integer
@@ -325,8 +327,12 @@ Public Class Form1
         ' Temp Target legend item only exists on the summary chart legend.
         Dim tempTargetIndex As Integer = _summaryChartLegend.CustomItems.IndexOfLabel(legendString:="Temp Target")
         If tempTargetIndex >= 0 Then
-            _summaryChartLegend.CustomItems(index:=tempTargetIndex).Enabled =
+            Dim tempTargetItem As LegendItem = _summaryChartLegend.CustomItems(index:=tempTargetIndex)
+            Dim showTempTarget As Boolean =
                 Me.SummaryTempTargetSeries IsNot Nothing AndAlso Me.SummaryTempTargetSeries.Points.Count > 0
+            If tempTargetItem.Enabled <> showTempTarget Then
+                tempTargetItem.Enabled = showTempTarget
+            End If
         End If
     End Sub
 
@@ -5317,12 +5323,44 @@ Public Class Form1
 #Region "Initialize Summary Charts"
 
     ''' <summary>
+    '''  Initializes the charts or rebuilds them when their configuration changes.
+    ''' </summary>
+    ''' <param name="forceRebuild">Whether to rebuild the charts even when their configuration is unchanged.</param>
+    Friend Sub EnsureChartConfiguration(forceRebuild As Boolean)
+        Dim predicate As Func(Of KeyValuePair(Of String, KnownColor), Boolean) =
+            Function(entry As KeyValuePair(Of String, KnownColor)) As Boolean
+                Return Not _chartColors.ContainsKey(entry.Key) OrElse
+                        _chartColors(entry.Key) <> entry.Value
+            End Function
+
+        Dim colorsChanged As Boolean =
+            GraphColorDictionary.Any(predicate)
+
+        If Me.SummaryChart Is Nothing OrElse
+           forceRebuild OrElse
+           _chartNativeMmolL <> NativeMmolL OrElse
+           colorsChanged Then
+
+            Me.InitializeSummaryTabCharts()
+            Me.InitializeActiveInsulinTabChart()
+            Me.InitializeTreatmentMarkersChart()
+            _chartNativeMmolL = NativeMmolL
+            _chartColors = New Dictionary(Of String, KnownColor)(dictionary:=GraphColorDictionary,
+                                                                 Comparer)
+        End If
+    End Sub
+
+    ''' <summary>
     '''  Initializes the summary tab charts, including setting up
     '''  chart areas, series, and legends.
     '''  This method is called to prepare the summary chart for displaying
     '''  data related to insulin therapy.
     ''' </summary>
     Friend Sub InitializeSummaryTabCharts()
+        If Me.SummaryChart IsNot Nothing Then
+            Me.SummaryChart.Annotations.Remove(item:=s_calloutAnnotations(key:=NameOf(SummaryChart)))
+            Me.SummaryChart.Dispose()
+        End If
         Me.SplitContainer3.Panel1.Controls.Clear()
         Me.SummaryChart = CreateChart(key:=NameOf(SummaryChart))
         Dim summaryTitle As Title = CreateTitle(
@@ -5367,9 +5405,6 @@ Public Class Form1
         Me.SummaryMarkerSeries = CreateSeriesWithoutVisibleLegend(YAxisType:=AxisType.Secondary)
         Me.SummaryTimeChangeSeries = CreateSeriesTimeChange(basalLegend:=_summaryChartLegend)
 
-        Me.SplitContainer3.Panel1.Controls.Add(Me.SummaryChart)
-        Application.DoEvents()
-
         With Me.SummaryChart
             With .Series
                 .Add(item:=Me.SummarySuspendSeries)
@@ -5395,7 +5430,7 @@ Public Class Form1
             .Legends.Add(item:=_summaryChartLegend)
             .Titles.Add(item:=summaryTitle)
         End With
-        Application.DoEvents()
+        Me.SplitContainer3.Panel1.Controls.Add(Me.SummaryChart)
     End Sub
 
     ''' <summary>
@@ -5459,9 +5494,13 @@ Public Class Form1
     ''' - Adds all required series for displaying active insulin, basal,
     '''   auto correction, min basal, suspend, sensor glucose, markers, and time change.
     ''' - Adds the chart legend and title.
-    ''' - Adds the chart to the panel and processes UI events.
+    ''' - Adds the chart to the panel.
     ''' </remarks>
     Friend Sub InitializeActiveInsulinTabChart()
+        If Me.ActiveInsulinChart IsNot Nothing Then
+            Me.ActiveInsulinChart.Annotations.Remove(item:=s_calloutAnnotations(key:=NameOf(ActiveInsulinChart)))
+            Me.ActiveInsulinChart.Dispose()
+        End If
         Me.SplitContainer1.Panel2.Controls.Clear()
         Me.ActiveInsulinChart = CreateChart(key:=NameOf(ActiveInsulinChart))
         Dim activeInsulinChartArea As ChartArea = CreateChartArea(containingChart:=Me.ActiveInsulinChart)
@@ -5543,8 +5582,6 @@ Public Class Form1
 
         Me.ActiveInsulinChart.Titles.Add(item:=Me.ActiveInsulinChartTitle)
         Me.SplitContainer1.Panel2.Controls.Add(value:=Me.ActiveInsulinChart)
-        Application.DoEvents()
-
     End Sub
 
 #End Region ' Initialize Active Insulin Chart
@@ -5575,27 +5612,20 @@ Public Class Form1
     '''   </item>
     '''   <item>Sets the legend and title for the chart.</item>
     '''   <item>
-    '''    Adds the chart to the treatment details tab page and processes UI events.
+    '''    Adds the chart to the treatment details tab page.
     '''   </item>
     '''  </list>
     ''' </remarks>
     Private Sub InitializeTreatmentMarkersChart()
+        If Me.TreatmentMarkersChart IsNot Nothing Then
+            Me.TreatmentMarkersChart.Annotations.Remove(item:=s_calloutAnnotations(key:=NameOf(TreatmentMarkersChart)))
+            Me.TreatmentMarkersChart.Dispose()
+        End If
         Me.TabPage03TreatmentDetails.Controls.Clear()
         Me.TreatmentMarkersChart = CreateChart(key:=NameOf(TreatmentMarkersChart))
         Dim treatmentMarkersChartArea As ChartArea = CreateChartArea(containingChart:=Me.TreatmentMarkersChart)
 
-        Select Case MaxBasalPerDose
-            Case < 0.5
-                TreatmentInsulinRow = 0.5
-            Case < 1
-                TreatmentInsulinRow = 1
-            Case < 1.5
-                TreatmentInsulinRow = 1.5
-            Case < 2
-                TreatmentInsulinRow = 2
-            Case Else
-                TreatmentInsulinRow = (MaxBasalPerDose + GetMinBasal()).RoundToStep()
-        End Select
+        UpdateTreatmentInsulinRow()
 
         Dim baseColor As Color =
             Me.TreatmentMarkersChart.BackColor.ContrastingColor()
@@ -5679,7 +5709,21 @@ Public Class Form1
 
         Me.TreatmentMarkersChart.Titles.Add(item:=Me.TreatmentMarkersChartTitle)
         Me.TabPage03TreatmentDetails.Controls.Add(value:=Me.TreatmentMarkersChart)
-        Application.DoEvents()
+    End Sub
+
+    Private Shared Sub UpdateTreatmentInsulinRow()
+        Select Case MaxBasalPerDose
+            Case < 0.5
+                TreatmentInsulinRow = 0.5
+            Case < 1
+                TreatmentInsulinRow = 1
+            Case < 1.5
+                TreatmentInsulinRow = 1.5
+            Case < 2
+                TreatmentInsulinRow = 2
+            Case Else
+                TreatmentInsulinRow = (MaxBasalPerDose + GetMinBasal()).RoundToStep()
+        End Select
     End Sub
 
 #End Region ' Initialize Treatment Markers Chart
@@ -6028,7 +6072,11 @@ Public Class Form1
             If Me.ActiveInsulinChart Is Nothing Then
                 Exit Sub
             End If
-            For Each s As Series In Me.ActiveInsulinChart?.Series
+            With s_calloutAnnotations(key:=NameOf(ActiveInsulinChart))
+                .Visible = False
+                .AnchorDataPoint = Nothing
+            End With
+            For Each s As Series In Me.ActiveInsulinChart.Series
                 s.Points.Clear()
             Next
 
@@ -6196,6 +6244,10 @@ Public Class Form1
     Private Sub UpdateAllSummarySeries()
         Try
             With Me.SummaryChart
+                With s_calloutAnnotations(key:=NameOf(SummaryChart))
+                    .Visible = False
+                    .AnchorDataPoint = Nothing
+                End With
                 For Each s As Series In .Series
                     s.Points.Clear()
                 Next
@@ -6211,7 +6263,6 @@ Public Class Form1
                     markerTimeChangedDictionary:=s_summaryMarkersTimeChanged)
                 .PlotSgSeries(HomePageMealRow:=GetYMinNativeMmolL())
                 .PlotHighLowLimitsAndTargetSg(targetSgOnly:=False)
-                Application.DoEvents()
             End With
         Catch innerException As Exception
             Stop
@@ -6424,9 +6475,9 @@ Public Class Form1
     '''  Updates the Treatment Markers chart with the latest data and settings.
     ''' </summary>
     ''' <remarks>
-    '''  This method reinitializes the Treatment Markers chart,
-    '''  updates its title, axes, and series. It plots suspend areas,
-    '''  treatment markers, sensor glucose series, and high/low/target limits.
+    '''  This method updates the Treatment Markers chart title, axes, and series.
+    '''  It plots suspend areas, treatment markers, sensor glucose series,
+    '''  and high/low/target limits.
     '''  If the program is not initialized, the method exits without making changes.
     '''  Any exceptions encountered during the update are caught, the debugger is stopped,
     '''  and an <see cref="ApplicationException"/> is thrown.
@@ -6436,8 +6487,24 @@ Public Class Form1
             Exit Sub
         End If
         Try
-            Me.InitializeTreatmentMarkersChart()
             With Me.TreatmentMarkersChart
+                Dim callout As CalloutAnnotation = s_calloutAnnotations(key:=NameOf(TreatmentMarkersChart))
+                callout.AnchorDataPoint = Nothing
+                callout.Visible = False
+                For i As Integer = .Annotations.Count - 1 To 0 Step -1
+                    If .Annotations(index:=i) IsNot callout Then
+                        .Annotations.RemoveAt(index:=i)
+                    End If
+                Next
+                For Each s As Series In .Series
+                    s.Points.Clear()
+                Next
+                UpdateTreatmentInsulinRow()
+                Dim axis As Axis = .ChartAreas(name:=NameOf(ChartArea)).AxisY
+                Dim interval As Single = (TreatmentInsulinRow / 10).RoundToStep()
+                axis.Maximum = TreatmentInsulinRow
+                axis.Interval = interval
+                axis.MajorTickMark.Interval = interval
                 .Titles(name:=NameOf(TreatmentMarkersChartTitle)).Text = $"Treatment Details{BasalList.Subtitle()}"
                 .ChartAreas(name:=NameOf(ChartArea)).UpdateChartAreaSgAxisX()
                 .PlotSuspendArea(SuspendSeries:=Me.TreatmentSuspendSeries)
@@ -6989,7 +7056,7 @@ Public Class Form1
             PatientData.LastMedicalDeviceDataUpdateServerTime
 
         ' The server times change every minute but the SG, marker and basal data only change every 5 minutes.
-        ' Charts and DataGridViews are only rebuilt when that data really changed, or when a refresh is forced.
+        ' Chart data and DataGridViews are only refreshed when that data changes or a refresh is forced.
         Dim notificationHash As String = ComputeNotificationHash(json:=PatientDataElement)
         Dim sgHash As String = ComputeSgHash(json:=PatientDataElement)
         Dim stableHash As String = ComputeStableHash(json:=PatientDataElement)
@@ -7023,12 +7090,6 @@ Public Class Form1
             _updating = False
         End SyncLock
 
-        If dataChanged Then
-            Me.InitializeSummaryTabCharts()
-            Me.InitializeActiveInsulinTabChart()
-            Me.InitializeTimeInRangeArea()
-        End If
-
         Me.UpdateTrendArrows()
         UpdateSummaryTab(dgv:=Me.DgvSummary,
                          classCollection:=ListOfSummaryRecords,
@@ -7041,11 +7102,14 @@ Public Class Form1
         Me.UpdateSensorLife()
         ThreadSafeForm1SensorDataUpdate()
         Me.UpdatePumpBannerStateTab()
+        Me.UpdateDosingAndCarbs()
         If dataChanged Then
+            Me.EnsureChartConfiguration(forceRebuild:=fromFile)
+            Me.InitializeTimeInRangeArea()
             Me.UpdateTimeInRange()
             Me.UpdateAllSummarySeries()
+            Me.ShowHideLegends()
         End If
-        Me.UpdateDosingAndCarbs()
 
         Me.FullNameLabel.Text =
             $"{PatientData.FirstName} {PatientData.LastName}"
