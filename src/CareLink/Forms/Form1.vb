@@ -453,7 +453,7 @@ Public Class Form1
         Catch ex As Exception
             yInPixels = Double.NaN
         End Try
-        If Double.IsNaN(yInPixels) Then
+        If Double.IsNaN(d:=yInPixels) Then
             _inMouseMove = False
             Me.ShowCursorControls(showWhat:=CursorInfo.Hide1, showInfusionSet:=True)
             Exit Sub
@@ -7194,6 +7194,10 @@ Public Class Form1
         ' assertion must run after CursorFinished so it observes the post-cleanup
         ' state rather than the intentionally-started operation.
         Me.CursorFinished(pumpMessages:=True)
+
+        Me.SummaryChart.Invalidate()
+        Me.ActiveInsulinChart.Invalidate()
+        Me.TreatmentMarkersChart.Invalidate()
     End Sub
 
 #End Region ' Update Home Tab
