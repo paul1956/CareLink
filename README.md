@@ -117,9 +117,12 @@ Legacy reports retain all eight fixed basal names; Flex reports retain the names
 Both formats require at least one active basal pattern with valid rates for the report to be valid.
 
 ## Updated
-12/15/2026
+12/22/2026
 
 ## What's New
+New in 6.3.0.0
+- Fix refresh issues with charts and other data when using the new CareLink™ API.
+
 New in 6.2.1.3
 - Improve logging of errors and exceptions to help diagnose issues with the application.
 - Added additional error handling to prevent crashes and improve stability of the application.
