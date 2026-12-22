@@ -38,10 +38,22 @@ Public Class LastSG
     <Column(Order:=6, TypeName:=NameOf([String]))>
     Public Property Filler As String
 
+    ''' <summary>
+    '''  Returns the sensor glucose value as a string formatted
+    '''  according to the current culture and unit preference (mg/dL or mmol/L).
+    ''' </summary>
+    ''' <param name="NativeMmolL">
+    '''  Indicates whether to format the value in mmol/L (True) or mg/dL (False).
+    ''' </param>
+    ''' <returns>A string representation of the sensor glucose value in native units.</returns>
+    ''' </summary>
+    ''' <returns></returns>
     Public Overrides Function ToString() As String
         Dim provider As CultureInfo = CultureInfo.CurrentUICulture
         Dim format As String = GetSgFormat(NativeMmolL)
-        Return Me.Sg.ToString(format, provider)
+        Return If(NativeMmolL,
+                  (Me.Sg / 18).ToString(format, provider),
+                  Me.Sg.ToString(format, provider))
     End Function
 
 End Class

@@ -536,8 +536,6 @@ Friend Module Form1UpdateHelpers
         ListOfSummaryRecords.Clear()
 
         PumpTimeZoneInfo = CalculateTimeZone(timeZoneName:=PatientData.ClientTimeZoneName)
-        NativeMmolL =
-            MapUnitString(key:=PatientData.BgUnits).Equals(value:="mmol/L")
 
         If PatientData.TherapyAlgorithmState IsNot Nothing Then
             InAutoMode = PatientData.TherapyAlgorithmState.AutoModeReadinessState = "NO_ACTION_REQUIRED" AndAlso
@@ -1083,6 +1081,9 @@ Friend Module Form1UpdateHelpers
                             .PumpBannerStateLabel.Dock = DockStyle.Top
 
                         Case "DELIVERY_SUSPEND"
+                            If Not PatientData.PumpSuspended Then
+                                Continue For
+                            End If
                             .PumpBannerStateLabel.BackColor = Color.Blue
                             .PumpBannerStateLabel.ForeColor = .PumpBannerStateLabel.BackColor.ContrastingColor
                             .PumpBannerStateLabel.Text = "Delivery Suspended"

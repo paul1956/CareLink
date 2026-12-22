@@ -28,7 +28,8 @@ Public Class NotificationGridTests
                     Dim json As String = File.ReadAllText(path:=FileIoHelpers.GetTestDataPath())
                     Dim root As JsonElement = ParseJsonElement(json)
                     PatientData = New PatientDataInfo With {
-                        .MedicalDeviceFamily = root.GetProperty(propertyName:="medicalDeviceFamily").GetString()}
+                        .MedicalDeviceFamily = root.GetProperty(propertyName:="medicalDeviceFamily").GetString(),
+                        .BgUnits = root.GetProperty(propertyName:="bgUnits").GetString()}
 
                     Dim history As JsonElement = root.GetProperty(propertyName:="notificationHistory")
                     NotificationHistoryDic = New Dictionary(Of String, String) From {

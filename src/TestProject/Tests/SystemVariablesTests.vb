@@ -3,19 +3,30 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.Drawing
+Imports System.Runtime.ExceptionServices
+Imports System.Threading
+Imports System.Windows.Forms
 Imports CareLink
 Imports FluentAssertions
 Imports Xunit
 
 <Collection("Sequential")>
 Public Class SystemVariablesTests
+    Implements IDisposable
+
+    Private ReadOnly _units As New TestNativeUnitsScope()
+
+    Public Sub Dispose() Implements IDisposable.Dispose
+        GC.SuppressFinalize(obj:=Me)
+        _units.Dispose()
+    End Sub
 
     <Fact>
     Public Sub GetTirHighLimit_ReturnsCorrectValue_ForUnits()
-        NativeMmolL = True
+        TestNativeUnitsScope.SetUnits(asMmolL:=True)
         Dim highLimitMmol As Single = GetTirHighLimit()
         highLimitMmol.Should().Be(expected:=TirHighMmol10)
-        NativeMmolL = False
+        TestNativeUnitsScope.SetUnits(asMmolL:=False)
         Dim highLimitMgdl As Single = GetTirHighLimit()
         highLimitMgdl.Should().Be(expected:=TirHighMmDl180)
         Dim convertedHighLimit As Single = highLimitMmol * 18.0F
@@ -26,18 +37,33 @@ Public Class SystemVariablesTests
 
     <Fact>
     Public Sub GetTirHighLimitWithUnits_UsesDecimalSeparator()
-        NativeMmolL = True
+        TestNativeUnitsScope.SetUnits(asMmolL:=True)
         Dim expected As String = "10 Mmol/l"
         GetTirHighLimitWithUnits().Should().Be(expected)
         RestoreDefaults()
     End Sub
 
+    <Theory>
+    <InlineData(True)>
+    <InlineData(False)>
+    Public Sub TirLimits_UseNativeUnitsOnlyWhenUnitIsOmitted(nativeUnits As Boolean)
+        TestNativeUnitsScope.SetUnits(asMmolL:=nativeUnits)
+        GetTirHighLimit().Should().Be(expected:=If(nativeUnits, 10.0F, 180.0F))
+        GetTirLowLimit().Should().Be(expected:=If(nativeUnits, 3.89F, 70.0F))
+        GetTirHighLimit(asMmolL:=Nothing).Should().Be(expected:=If(nativeUnits, 10.0F, 180.0F))
+        GetTirLowLimit(asMmolL:=Nothing).Should().Be(expected:=If(nativeUnits, 3.89F, 70.0F))
+        GetTirHighLimit(asMmolL:=True).Should().Be(expected:=10.0F)
+        GetTirLowLimit(asMmolL:=True).Should().Be(expected:=3.89F)
+        GetTirHighLimit(asMmolL:=False).Should().Be(expected:=180.0F)
+        GetTirLowLimit(asMmolL:=False).Should().Be(expected:=70.0F)
+    End Sub
+
     <Fact>
     Public Sub GetTirLowLimit_ReturnsCorrectValue_ForUnits()
-        NativeMmolL = True
+        TestNativeUnitsScope.SetUnits(asMmolL:=True)
         Dim lowLimitMmol As Single = GetTirLowLimit()
         lowLimitMmol.Should().Be(expected:=TirLowMmDl3_89)
-        NativeMmolL = False
+        TestNativeUnitsScope.SetUnits(asMmolL:=False)
         Dim lowLimitMgdl As Single = GetTirLowLimit()
         lowLimitMgdl.Should().Be(expected:=TirLowMmol70)
         Dim convertedLowLimit As Single = lowLimitMmol * 18.0F
@@ -48,11 +74,73 @@ Public Class SystemVariablesTests
 
     <Fact>
     Public Sub GetTirLowLimitWithUnits_UsesDecimalSeparator()
-        NativeMmolL = True
+        TestNativeUnitsScope.SetUnits(asMmolL:=True)
         DecimalSeparator = ","
         Dim expected As String = "3,89 Mmol/l"
         GetTirLowLimitWithUnits().Should().Be(expected)
         RestoreDefaults()
+    End Sub
+
+    <Theory>
+    <InlineData(True, "HighLimitMgdL", "HighLimit", 190.0F, True)>
+    <InlineData(True, "HighLimitMgdL", "HighLimit", 170.0F, False)>
+    <InlineData(False, "HighLimitMgdL", "HighLimit", 190.0F, True)>
+    <InlineData(False, "HighLimitMgdL", "HighLimit", 170.0F, False)>
+    <InlineData(True, "LowLimitMgdL", "LowLimit", 60.0F, True)>
+    <InlineData(True, "LowLimitMgdL", "LowLimit", 80.0F, False)>
+    <InlineData(False, "LowLimitMgdL", "LowLimit", 60.0F, True)>
+    <InlineData(False, "LowLimitMgdL", "LowLimit", 80.0F, False)>
+    <InlineData(True, "HighLimitMmolL", "HighLimit", 11.0F, True)>
+    <InlineData(True, "HighLimitMmolL", "HighLimit", 9.0F, False)>
+    <InlineData(False, "HighLimitMmolL", "HighLimit", 11.0F, True)>
+    <InlineData(False, "HighLimitMmolL", "HighLimit", 9.0F, False)>
+    <InlineData(True, "LowLimitMmolL", "LowLimit", 3.0F, True)>
+    <InlineData(True, "LowLimitMmolL", "LowLimit", 4.5F, False)>
+    <InlineData(False, "LowLimitMmolL", "LowLimit", 3.0F, True)>
+    <InlineData(False, "LowLimitMmolL", "LowLimit", 4.5F, False)>
+    Public Sub CellFormattingSg_UsesTheColumnUnits(nativeUnits As Boolean,
+                                                    columnName As String,
+                                                    partialKey As String,
+                                                    sensorValue As Single,
+                                                    highlighted As Boolean)
+        Dim failure As Exception = Nothing
+        Dim start As ThreadStart =
+            Sub()
+                Try
+                    TestNativeUnitsScope.SetUnits(asMmolL:=nativeUnits)
+                    Using grid As New DataGridView(), font As New Font("Segoe UI", 9.0F)
+                        grid.Columns.Add(columnName, headerText:=columnName)
+                        grid.Rows.Add()
+                        Dim style As New DataGridViewCellStyle With {
+                            .BackColor = Color.Black, .ForeColor = Color.White, .Font = font}
+                        Dim e As New DataGridViewCellFormattingEventArgs(columnIndex:=0, rowIndex:=0,
+                                                                        value:=sensorValue,
+                                                                        desiredType:=GetType(String), cellStyle:=style)
+                        Try
+                            grid.CellFormattingSg(e, partialKey)
+                            Dim expected As Color = If(highlighted,
+                                                       If(partialKey = NameOf(Limit.HighLimit),
+                                                          Color.Yellow, Color.FromArgb(red:=255, green:=160, blue:=160)),
+                                                       Color.White)
+                            e.CellStyle.ForeColor.ToArgb().Should().Be(expected:=expected.ToArgb())
+                        Finally
+                            If e.CellStyle.Font IsNot font Then
+                                e.CellStyle.Font.Dispose()
+                            End If
+                        End Try
+                    End Using
+                Catch ex As Exception
+                    failure = ex
+                End Try
+            End Sub
+
+        Dim thread As New Thread(start)
+        thread.SetApartmentState(state:=ApartmentState.STA)
+        thread.Start()
+        thread.Join()
+        If failure IsNot Nothing Then
+            ExceptionDispatchInfo.Capture(source:=failure).Throw()
+        End If
     End Sub
 
     <Fact>

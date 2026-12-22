@@ -48,11 +48,10 @@ Friend Module TimeInRangeHelpers
     ''' <returns>
     '''  The high limit for TIR.
     ''' </returns>
-    Friend Function GetTirHighLimit(Optional asMmolL As Boolean = Nothing) As Single
-        If asMmolL = Nothing Then
-            asMmolL = NativeMmolL
-        End If
-        Return If(asMmolL, TirHighMmol10, TirHighMmDl180)
+    Friend Function GetTirHighLimit(Optional asMmolL As Boolean? = Nothing) As Single
+        Return If(If(asMmolL, NativeMmolL),
+                  TirHighMmol10,
+                  TirHighMmDl180)
     End Function
 
     ''' <summary>
@@ -76,11 +75,8 @@ Friend Module TimeInRangeHelpers
     ''' <returns>
     '''  The low limit for TIR.
     ''' </returns>
-    Friend Function GetTirLowLimit(Optional asMmolL As Boolean = Nothing) As Single
-        If asMmolL = Nothing Then
-            asMmolL = NativeMmolL
-        End If
-        Return If(asMmolL,
+    Friend Function GetTirLowLimit(Optional asMmolL As Boolean? = Nothing) As Single
+        Return If(If(asMmolL, NativeMmolL),
                   TirLowMmDl3_89,
                   TirLowMmol70)
     End Function

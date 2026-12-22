@@ -11,6 +11,8 @@ Imports System.Windows.Forms.DataVisualization.Charting
 ''' </summary>
 Friend Module CalloutHelpers
 
+    Friend Const HoverCalloutName As String = NameOf(HoverCalloutName)
+
     ''' <summary>
     '''  Adds or updates a callout annotation for the last data point in the treatment chart.
     '''  If an annotation already exists for the last data point, it updates the text
@@ -151,7 +153,7 @@ Friend Module CalloutHelpers
 
             Return
         End If
-        With s_calloutAnnotations(key:=chart.Name)
+        With DirectCast(chart.Annotations(name:=HoverCalloutName), CalloutAnnotation)
             .AnchorDataPoint = currentDataPoint
             .Text = text
             If .Visible = False Then

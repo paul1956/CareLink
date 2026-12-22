@@ -6,15 +6,6 @@ Imports System.Runtime.CompilerServices
 
 Friend Module UpdateSensorHelpers
 
-    ''' <summary>
-    '''  Updates the sensor life display for Simplera sensors on the home tab.
-    '''  This method updates the sensor days left label and sensor time left
-    '''  picture box based on the current sensor duration hours for Simplera sensors.
-    ''' </summary>
-    ''' <remarks>
-    '''  The sensor days left label is set based on the remaining sensor duration,
-    '''  and the sensor time left picture box is updated accordingly for Simplera sensors.
-    ''' </remarks>
     <Extension>
     Private Function GetInstinctTimeLeftMessage(SensorDurationHours As Integer) As String
         If SensorDurationHours <= 24 Then
@@ -27,197 +18,90 @@ Friend Module UpdateSensorHelpers
                   $"{timeLeft(0)}{vbCrLf}left")
     End Function
 
-    Private Function GetSimpleraTimeLeftMessage(SensorDurationHours As Integer, Optional remainderMinutes As Integer = 0) As String
-        Dim hoursStr As String
-        Select Case SensorDurationHours
-            Case Is = 24
-                Return $"{(remainderMinutes - 1440).ToUnits(unit:="min")}{vbCrLf}+ 24 hour{vbCrLf}grace period"
-            Case Is <= 24
-                hoursStr = SensorDurationHours.HoursToDaysAndHours(shortHr:=True)
-                Return $"{hoursStr} left{vbCrLf}in grace period"
-            Case Is < 48
-                hoursStr = (SensorDurationHours - 24).HoursToDaysAndHours(shortHr:=True)
-                Return $"{hoursStr}{vbCrLf}+ 24 hour{vbCrLf}grace period"
-            Case Else  ' sensorDurationHours >= 48
-                hoursStr = (SensorDurationHours - 24).HoursToDaysAndHours(shortHr:=True)
-                Return $"{hoursStr}{vbCrLf}+ 24 hour{vbCrLf}grace period"
+    Private Function GetSensorLifeMinutes(sensorDurationMinutes As Integer?) As SensorLifeDisplay
+        Return If(Not sensorDurationMinutes.HasValue OrElse sensorDurationMinutes.Value < 0,
+                  New SensorLifeDisplay(daysLeft:=String.Empty,
+                                        timeLeft:="Unknown",
+                                        imageId:=ImageEnum.SensorExpirationUnknown),
+                  If(sensorDurationMinutes.Value = 0,
+                     New SensorLifeDisplay(daysLeft:=String.Empty,
+                                           timeLeft:="Expired",
+                                           imageId:=ImageEnum.SensorExpired),
+                     New SensorLifeDisplay(daysLeft:="0",
+                                           timeLeft:=sensorDurationMinutes.Value.ToUnits(unit:="minute",
+                                                                                         separator:=vbCrLf),
+                                           imageId:=ImageEnum.SensorLifeNotOK)))
+    End Function
+
+    Friend Function GetG4SensorLife(sensorDurationHours As Integer,
+                                        sensorDurationMinutes As Integer?) As SensorLifeDisplay
+        Select Case sensorDurationHours
+            Case Is >= 255
+                Return New SensorLifeDisplay(daysLeft:=String.Empty, timeLeft:="Unknown",
+                                             imageId:=ImageEnum.SensorExpirationUnknown)
+            Case Is >= 168
+                Return New SensorLifeDisplay(daysLeft:="~7", timeLeft:="7 Days", imageId:=ImageEnum.SensorLifeOK)
+            Case Is >= 24
+                Dim days As Integer = CInt(Math.Ceiling(a:=sensorDurationHours / 24))
+                Return New SensorLifeDisplay(daysLeft:=days.ToString(), timeLeft:=days.ToUnits(unit:="Day"),
+                                             imageId:=ImageEnum.SensorLifeOK)
+            Case Is > 0
+                Return New SensorLifeDisplay(daysLeft:="<1",
+                                             timeLeft:=sensorDurationHours.ToUnits(unit:="Hour", separator:=vbCrLf),
+                                             imageId:=ImageEnum.SensorLifeNotOK)
+            Case Is = 0
+                Return GetSensorLifeMinutes(sensorDurationMinutes)
+            Case Else
+                Return New SensorLifeDisplay(daysLeft:=String.Empty, timeLeft:="Unknown",
+                                             imageId:=ImageEnum.SensorExpirationUnknown)
         End Select
     End Function
 
-    ''' <summary>
-    '''  Updates the sensor life display for G4 sensors on the home tab.
-    '''  This method updates the sensor days left label and sensor time left
-    '''  picture box based on the current sensor duration hours for G4 sensors.
-    ''' </summary>
-    ''' <remarks>
-    '''  The sensor days left label is set based on the remaining sensor duration,
-    '''  and the sensor time left picture box is updated accordingly for G4 sensors.
-    ''' </remarks>
-    <Extension>
-    Private Sub UpdateSensorLifeG4(f As Form1)
-        Dim sensorDurationHours As Integer = PatientData.SensorDurationHours
-        Dim sensorDurationDays As Integer = CInt(Math.Ceiling(a:=sensorDurationHours / 24))
-        Select Case sensorDurationHours
-            Case Is >= 255
-                f.SensorDaysLeftLabel.Text = EmptyString
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpirationUnknown)
-                f.SensorTimeLeftLabel.Text = "Unknown"
-            Case Is >= 168
-                f.SensorDaysLeftLabel.Text = "~7"
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeOK)
-                f.SensorTimeLeftLabel.Text = "7 Days"
-            Case Is >= 24
-                f.SensorDaysLeftLabel.Text = sensorDurationDays.ToString()
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeOK)
-                f.SensorTimeLeftLabel.Text = sensorDurationDays.ToUnits(unit:="Day")
-            Case Is > 0
-                f.SensorDaysLeftLabel.Text =
-                                $"<{sensorDurationDays}"
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeNotOK)
-                f.SensorTimeLeftLabel.Text =
-                                sensorDurationHours.ToUnits(unit:="Hour", separator:=vbCrLf)
-            Case Is = 0
-                Dim sensorDurationMinutes As Integer =
-                                If(PatientData.SensorDurationMinutes Is Nothing,
-                                   -1,
-                                   CInt(PatientData.SensorDurationMinutes))
-                Select Case sensorDurationMinutes
-                    Case Is > 0
-                        f.SensorDaysLeftLabel.Text = "0"
-                        f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeNotOK)
-                        f.SensorTimeLeftLabel.Text = sensorDurationMinutes.ToUnits(unit:="minute", separator:=vbCrLf)
-                    Case Is = 0
-                        f.SensorDaysLeftLabel.Text = EmptyString
-                        f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpired)
-                        f.SensorTimeLeftLabel.Text = "Expired"
-                    Case Else
-                        f.SensorDaysLeftLabel.Text = EmptyString
-                        Const imageId As ImageEnum = ImageEnum.SensorExpirationUnknown
-                        f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId)
-                        f.SensorTimeLeftLabel.Text = "Unknown"
-                End Select
-        End Select
-    End Sub
-
-    ''' <summary>
-    '''  Updates the sensor life display for Instinct sensors on the home tab.
-    '''  This method updates the sensor days left label and sensor time left
-    '''  picture box based on the current sensor duration hours for Instinct sensors.
-    ''' </summary>
-    ''' <remarks>
-    '''  The sensor days left label is set based on the remaining sensor duration,
-    '''  and the sensor time left picture box is updated accordingly for Instinct sensors.
-    ''' </remarks>
-    <Extension>
-    Private Sub UpdateSensorLifeInstinct(f As Form1)
-        Dim sensorDurationHours As Integer = PatientData.SensorDurationHours
+    Friend Function GetInstinctSensorLife(sensorDurationHours As Integer,
+                                          sensorDurationMinutes As Integer?) As SensorLifeDisplay
         Select Case sensorDurationHours
             Case Is >= 360
-                f.SensorDaysLeftLabel.Text = EmptyString
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpirationUnknown)
-                f.SensorTimeLeftLabel.Text = "Unknown"
+                Return New SensorLifeDisplay(daysLeft:=String.Empty, timeLeft:="Unknown",
+                                             imageId:=ImageEnum.SensorExpirationUnknown)
             Case Is > 24
-                f.SensorDaysLeftLabel.Text =
-                    Math.Ceiling(a:=sensorDurationHours / 24).ToString()
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeOK)
-                f.SensorTimeLeftLabel.Text =
-                    GetInstinctTimeLeftMessage(sensorDurationHours)
+                Return New SensorLifeDisplay(daysLeft:=Math.Ceiling(a:=sensorDurationHours / 24).ToString(),
+                                             timeLeft:=GetInstinctTimeLeftMessage(sensorDurationHours),
+                                             imageId:=ImageEnum.SensorLifeOK)
             Case Is = 0
-                Dim sensorDurationMinutes As Integer =
-                    If(PatientData.SensorDurationMinutes Is Nothing,
-                       -1,
-                       CInt(PatientData.SensorDurationMinutes))
-                Select Case sensorDurationMinutes
-                    Case Is > 0
-                        f.SensorDaysLeftLabel.Text = "0"
-                        f.SensorTimeLeftLabel.Text = sensorDurationMinutes.ToUnits(unit:="minute", separator:=vbCrLf)
-                        f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeNotOK)
-                    Case Is = 0
-                        f.SensorDaysLeftLabel.Text = EmptyString
-                        f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpired)
-                        f.SensorTimeLeftLabel.Text = "Expired"
-                    Case Else
-                        f.SensorDaysLeftLabel.Text = EmptyString
-                        f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpirationUnknown)
-                        f.SensorTimeLeftLabel.Text = "Unknown"
-                End Select
+                Return GetSensorLifeMinutes(sensorDurationMinutes)
             Case Else
-                f.SensorDaysLeftLabel.Text = EmptyString
-                f.SensorTimeLeftLabel.Text = "Unknown"
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpirationUnknown)
+                Return New SensorLifeDisplay(daysLeft:=String.Empty, timeLeft:="Unknown",
+                                             imageId:=ImageEnum.SensorExpirationUnknown)
         End Select
-        f.SensorDaysLeftLabel.AdjustFontToFitWidth(maxWidth:=70)
-    End Sub
+    End Function
 
-    ''' <summary>
-    '''  Updates the sensor life display for Simplera sensors on the home tab.
-    '''  This method updates the sensor days left label and sensor time left
-    '''  picture box based on the current sensor duration hours for Simplera sensors.
-    ''' </summary>
-    ''' <remarks>
-    '''  The sensor days left label is set based on the remaining sensor duration,
-    '''  and the sensor time left picture box is updated accordingly for Simplera sensors.
-    ''' </remarks>
-    <Extension>
-    Private Sub UpdateSensorLifeSimplera(f As Form1)
-        Dim sensorDurationHours As Integer = PatientData.SensorDurationHours
-        Dim durationWithoutGrace As Integer = sensorDurationHours - 24
+    Friend Function GetSimpleraSensorLife(sensorDurationHours As Integer,
+                                          sensorDurationMinutes As Integer?) As SensorLifeDisplay
+        If sensorDurationHours < 0 OrElse sensorDurationHours >= 360 Then
+            Return New SensorLifeDisplay(daysLeft:=String.Empty, timeLeft:="Unknown",
+                                         imageId:=ImageEnum.SensorExpirationUnknown)
+        End If
 
-        Select Case sensorDurationHours
-            Case Is >= 255
-                f.SensorDaysLeftLabel.Text = EmptyString
-                f.SensorTimeLeftLabel.Text = "Unknown"
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpirationUnknown)
-            Case Is >= 48
-                f.SensorDaysLeftLabel.Text = CStr(Math.Ceiling(a:=durationWithoutGrace / 24))
-                f.SensorTimeLeftLabel.Text = GetSimpleraTimeLeftMessage(sensorDurationHours)
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeOK)
-            Case Is > 24
-                f.SensorDaysLeftLabel.Text =
-                    Math.Ceiling(a:=durationWithoutGrace / 24).ToString()
-                f.SensorTimeLeftLabel.Text =
-                    GetSimpleraTimeLeftMessage(sensorDurationHours)
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeOK)
-            Case Is = 24
-                f.SensorDaysLeftLabel.Text =
-                    Math.Ceiling(a:=durationWithoutGrace / 24).ToString()
-                Dim remainderMinutes As Integer =
-                    CInt(PatientData.SensorDurationMinutes)
-                f.SensorTimeLeftLabel.Text =
-                    GetSimpleraTimeLeftMessage(sensorDurationHours, remainderMinutes)
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeOK)
+        If sensorDurationHours = 0 Then
+            Return GetSensorLifeMinutes(sensorDurationMinutes)
+        End If
 
-            Case Is > 0 ' Grace
-                f.SensorDaysLeftLabel.Text = EmptyString
-                f.SensorTimeLeftLabel.Text =
-                    GetSimpleraTimeLeftMessage(sensorDurationHours)
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpiringSoon)
-            Case Is = 0
-                Dim sensorDurationMinutes As Integer =
-                    If(PatientData.SensorDurationMinutes Is Nothing,
-                       -1,
-                       CInt(PatientData.SensorDurationMinutes))
-                Select Case sensorDurationMinutes
-                    Case Is > 0
-                        f.SensorDaysLeftLabel.Text = "0"
-                        f.SensorTimeLeftLabel.Text = sensorDurationMinutes.ToUnits(unit:="minute", separator:=vbCrLf)
-                        f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorLifeNotOK)
-                    Case Is = 0
-                        f.SensorDaysLeftLabel.Text = EmptyString
-                        f.SensorTimeLeftLabel.Text = "Expired"
-                        f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpired)
-                    Case Else
-                        f.SensorDaysLeftLabel.Text = EmptyString
-                        f.SensorTimeLeftLabel.Text = "Unknown"
-                        f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpirationUnknown)
-                End Select
-            Case Else
-                f.SensorDaysLeftLabel.Text = EmptyString
-                f.SensorTimeLeftLabel.Text = "Unknown"
-                f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpirationUnknown)
-        End Select
-        f.SensorDaysLeftLabel.AdjustFontToFitWidth(maxWidth:=70)
-    End Sub
+        If sensorDurationHours < 24 Then
+            Dim timeLeft As String = sensorDurationHours.HoursToDaysAndHours(shortHr:=True)
+            Return New SensorLifeDisplay(daysLeft:=String.Empty, timeLeft:=$"{timeLeft} left{vbCrLf}in grace period",
+                                         imageId:=ImageEnum.SensorExpiringSoon)
+        End If
+
+        Dim hoursWithoutGrace As Integer = sensorDurationHours - 24
+        Dim daysLeft As String = Math.Ceiling(a:=hoursWithoutGrace / 24).ToString()
+        Dim regularTime As String = hoursWithoutGrace.HoursToDaysAndHours(shortHr:=True)
+        If sensorDurationHours = 24 AndAlso sensorDurationMinutes.HasValue AndAlso
+           sensorDurationMinutes.Value >= 1440 AndAlso sensorDurationMinutes.Value < 1500 Then
+            regularTime = (sensorDurationMinutes.Value - 1440).ToUnits(unit:="min")
+        End If
+        Return New SensorLifeDisplay(daysLeft, timeLeft:=$"{regularTime}{vbCrLf}+ 24 hour{vbCrLf}grace period",
+                                     imageId:=ImageEnum.SensorLifeOK)
+    End Function
 
     ''' <summary>
     '''  Updates the sensor life display on the home tab.
@@ -230,27 +114,32 @@ Friend Module UpdateSensorHelpers
     ''' </remarks>
     <Extension>
     Friend Sub UpdateSensorLife(f As Form1)
+        Dim display As SensorLifeDisplay
+        Dim adjustDaysFont As Boolean = False
         Dim haveCGM As Boolean = PatientData.ConduitInRange AndAlso PatientData.CgmInfo IsNot Nothing
-        Dim sensorProductModel As String
-        sensorProductModel = PatientData.CgmInfo.SensorProductModel?.Trim
         If haveCGM Then
-            If sensorProductModel Is Nothing Then
-                If PatientData.CgmInfo.SensorType = "DISPOSABLE" Then
-                    f.UpdateSensorLifeSimplera()
-                Else
-                    ' Instinct
-                    f.UpdateSensorLifeInstinct()
-                End If
-            ElseIf IsSimplera(sensorProductModel) Then
-                f.UpdateSensorLifeSimplera()
+            Dim sensorProductModel As String = PatientData.CgmInfo.SensorProductModel?.Trim()
+            Dim hours As Integer = PatientData.SensorDurationHours
+            Dim minutes As Integer? = PatientData.SensorDurationMinutes
+            If sensorProductModel Is Nothing AndAlso PatientData.CgmInfo.SensorType <> "DISPOSABLE" Then
+                display = GetInstinctSensorLife(sensorDurationHours:=hours, sensorDurationMinutes:=minutes)
+                adjustDaysFont = True
+            ElseIf sensorProductModel Is Nothing OrElse IsSimplera(sensorProductModel) Then
+                display = GetSimpleraSensorLife(sensorDurationHours:=hours, sensorDurationMinutes:=minutes)
+                adjustDaysFont = True
             Else
-                f.UpdateSensorLifeG4()
+                display = GetG4SensorLife(sensorDurationHours:=hours, sensorDurationMinutes:=minutes)
             End If
         Else
-            f.SensorDaysLeftLabel.Text = EmptyString
-            f.SensorTimeLeftLabel.Text = "Unknown"
-            f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=ImageEnum.SensorExpirationUnknown)
-            f.SensorTimeLeftPanel.Visible = True
+            display = New SensorLifeDisplay(daysLeft:=String.Empty, timeLeft:="Unknown",
+                                            imageId:=ImageEnum.SensorExpirationUnknown)
+        End If
+
+        f.SensorDaysLeftLabel.Text = display.DaysLeft
+        f.SensorTimeLeftLabel.Text = display.TimeLeft
+        f.SensorTimeLeftPictureBox.UpdatePictureBox(imageId:=display.ImageId)
+        If adjustDaysFont Then
+            f.SensorDaysLeftLabel.AdjustFontToFitWidth(maxWidth:=70)
         End If
         f.SensorDaysLeftLabel.Visible = f.SensorDaysLeftLabel.Text <> String.Empty
         f.SensorTimeLeftPanel.Visible = PatientData.ConduitInRange

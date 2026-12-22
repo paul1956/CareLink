@@ -13,11 +13,29 @@ Public Module NativeMmolLSupport
     ''' </returns>
     Public ReadOnly Property BgUnits As String
         Get
-            Return If(NativeMmolL, "Mmol/l", "mg/dL")
+            Return If(NativeMmolL,
+                      "Mmol/l",
+                      "mg/dL")
         End Get
     End Property
 
-    Public Property NativeMmolL As Boolean = False
+    ''' <summary>
+    '''  Gets whether the current patient's blood glucose units are mmol/L.
+    ''' </summary>
+    ''' <exception cref="InvalidOperationException">Patient data or recognized glucose units are unavailable.</exception>
+    Public ReadOnly Property NativeMmolL As Boolean
+        Get
+            Dim patient As PatientDataInfo = PatientData
+            If patient Is Nothing Then
+                Throw New InvalidOperationException(message:="Patient data is unavailable; glucose units are unknown.")
+            End If
+            Dim units As Boolean? = patient.NativeMmolL
+            If Not units.HasValue Then
+                Throw New InvalidOperationException(message:=$"Unrecognized or missing blood glucose units: '{patient.BgUnits}'.")
+            End If
+            Return units.Value
+        End Get
+    End Property
 
     ''' <summary>
     '''  Gets the current SG target value.

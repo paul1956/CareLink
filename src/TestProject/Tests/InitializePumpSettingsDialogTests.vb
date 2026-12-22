@@ -21,7 +21,9 @@ Public Class InitializePumpSettingsDialogTests
         Dim start As ThreadStart =
             Sub()
                 Try
-                    action()
+                    Using units As New TestNativeUnitsScope()
+                        action()
+                    End Using
                 Catch ex As Exception
                     failure = ex
                 End Try

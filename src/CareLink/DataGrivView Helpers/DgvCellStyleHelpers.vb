@@ -300,13 +300,13 @@ Friend Module DgvCellStyleHelpers
                     e.Value = sensorValue.ToString(format:=GetSgFormat(nativeMmolL:=False),
                                                    provider)
                     If partialKey = "HighLimit" Then
-                        If sensorValue > GetTirHighLimit(asMmolL:=NativeMmolL = True) Then
+                        If sensorValue > GetTirHighLimit(asMmolL:=False) Then
                             dgv.CellFormattingApplyColor(e, textColor:=Color.Yellow)
                         Else
                             dgv.CellFormattingDefault(e)
                         End If
                     Else
-                        If sensorValue < GetTirLowLimit(asMmolL:=NativeMmolL = True) Then
+                        If sensorValue < GetTirLowLimit(asMmolL:=False) Then
                             dgv.CellFormattingApplyColor(e, textColor:=Color.Red)
                         Else
                             dgv.CellFormattingDefault(e)
@@ -316,13 +316,13 @@ Friend Module DgvCellStyleHelpers
                     e.Value = sensorValue.ToString(format:=GetSgFormat(nativeMmolL:=True),
                                                    provider)
                     If partialKey = "HighLimit" Then
-                        If sensorValue > GetTirHighLimit(asMmolL:=NativeMmolL = False) Then
+                        If sensorValue > GetTirHighLimit(asMmolL:=True) Then
                             dgv.CellFormattingApplyColor(e, textColor:=Color.Yellow)
                         Else
                             dgv.CellFormattingDefault(e)
                         End If
                     Else
-                        If sensorValue < GetTirLowLimit(asMmolL:=NativeMmolL = False) Then
+                        If sensorValue < GetTirLowLimit(asMmolL:=True) Then
                             dgv.CellFormattingApplyColor(e, textColor:=Color.Red)
                             If NativeMmolL Then
                                 e.CellFormattingApplyBold()

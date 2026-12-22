@@ -78,7 +78,7 @@ Friend Module CreateChartItems
             .Dock = DockStyle.Fill,
             .Name = key,
             .TabIndex = 0}
-        chart.Annotations.Add(item:=s_calloutAnnotations(key))
+        chart.Annotations.Add(New CalloutAnnotation With {.Name = HoverCalloutName, .Visible = False})
         Return chart
     End Function
 

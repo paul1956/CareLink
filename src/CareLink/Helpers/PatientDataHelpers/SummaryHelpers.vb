@@ -566,11 +566,10 @@ Friend Module SummaryHelpers
         Dim secondaryTime As String = Nothing
         Dim secondaryTimeReminder As String = Nothing
         Dim sg As String = Nothing
-        Dim sg64 As String = If(NativeMmolL,
-                                "3.5 mmol/L",
-                                "64 mg/dL")
+        Dim sg64 As String = Nothing
         Dim sensorUpdateTime As String = Nothing
         Dim triggeredDate As String = Nothing
+        Dim units As String = Nothing
         Dim unitsRemaining As String = Nothing
 
         ' Initialize variables to hold extracted values Post-Flex
@@ -712,6 +711,10 @@ Friend Module SummaryHelpers
                     If additionalInfo.TryGetValue(key:=keyWord, value) Then
                         lowLimit = value
                     End If
+                Case "sg64"
+                    sg64 = If(NativeMmolL, "3.5 mmol/L", "64 mg/dL")
+                Case "units"
+                    units = BgUnits
                 Case "unitsRemaining"
                     additionalInfo.TryGetValue(key:=keyWord, value:=unitsRemaining)
             End Select
@@ -737,7 +740,7 @@ Friend Module SummaryHelpers
         replacements(key:="sg64") = sg64
         replacements(key:="triggeredDateTime") = triggeredDate
         replacements(key:="activeInsulinResetTime") = activeInsulinResetTime
-        replacements(key:="units") = BgUnits()
+        replacements(key:="units") = units
         replacements(key:="unitsRemaining") = unitsRemaining
         replacements(key:="vbCrLf") = vbCrLf
         message = template.Render(values:=replacements, bundleValues)

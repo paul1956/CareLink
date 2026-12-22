@@ -2,8 +2,6 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
-Imports System.Windows.Forms.DataVisualization.Charting
-
 Public Module SystemConstants
     Friend Const BaseDownloadName As String = "CareLinkLastDownload"
     Friend Const BaseErrorReportName As String = "CareLinkErrorReport"
@@ -22,11 +20,6 @@ Public Module SystemConstants
     Friend Const TimeFormatMilitaryWithoutMinutes As String = "HH"
     Friend Const TimeFormatTwelveHourWithMinutes As String = " h:mm tt"
     Friend Const TimeFormatTwelveHourWithoutMinutes As String = " h tt"
-
-    Friend ReadOnly s_calloutAnnotations As New Dictionary(Of String, CalloutAnnotation)(Comparer) From {
-        {"SummaryChart", New CalloutAnnotation},
-        {"ActiveInsulinChart", New CalloutAnnotation},
-        {"TreatmentMarkersChart", New CalloutAnnotation}}
 
     Friend ReadOnly s_common_Headers As New Dictionary(Of String, String)(Comparer) From {
         {"Accept", "application/json,text/html,application/xhtml+xml,application/" &
@@ -141,6 +134,7 @@ Public Module SystemConstants
         {$"{Target6_7mmol.ToCommaDelimited} mmol/L", Target6_7mmol}}
 
     Friend ReadOnly Property MmolLItemsPeriod As New Dictionary(Of String, Single)(Comparer) From {
+        {$"{Target5mmol.ToPeriodDelimited} mmol/L", Target5mmol},
         {$"{Target5_6mmol.ToPeriodDelimited} mmol/L", Target5_6mmol},
         {$"{Target6_1mmol.ToPeriodDelimited} mmol/L", Target6_1mmol},
         {$"{Target6_7mmol.ToPeriodDelimited} mmol/L", Target6_7mmol}}

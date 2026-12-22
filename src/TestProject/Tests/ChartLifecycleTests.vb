@@ -19,13 +19,12 @@ Public Class ChartLifecycleTests
         Dim failure As Exception = Nothing
         Dim start As ThreadStart =
             Sub()
-                Dim previousUnits As Boolean = NativeMmolL
+                Dim units As New TestNativeUnitsScope()
                 Dim previousMaxBasal As Double = MaxBasalPerDose
                 Dim previousTreatmentRow As Single = TreatmentInsulinRow
                 Dim previousSgRecords As List(Of SG) = SgRecords
                 Dim previousColor As KnownColor = GraphColorDictionary(key:="SG Series")
                 Try
-                    NativeMmolL = False
                     MaxBasalPerDose = 0
                     Using owner As New Form1()
                         Try
@@ -95,7 +94,7 @@ Public Class ChartLifecycleTests
                             area.AxisY2.Minimum.Should().Be(expected:=yMinimum)
                             area.AxisY2.Maximum.Should().Be(expected:=yMaximum)
 
-                            NativeMmolL = True
+                            TestNativeUnitsScope.SetUnits(asMmolL:=True)
                             owner.EnsureChartConfiguration(forceRebuild:=False)
                             Dim updated As Chart = owner.SplitContainer3.Panel1.Controls.OfType(Of Chart)() _
                                                                                         .Single()
@@ -117,24 +116,58 @@ Public Class ChartLifecycleTests
                                                                        Should().
                                                                        Be(expected:=changedColor)
 
+                            Dim oldCharts As Chart() = {
+                                recolored,
+                                owner.SplitContainer1.Panel2.Controls.OfType(Of Chart)().Single(),
+                                owner.TabPage03TreatmentDetails.Controls.OfType(Of Chart)().Single()}
+                            Dim oldCallouts As New List(Of Annotation)
+                            For Each chart As Chart In oldCharts
+                                Dim point As New DataPoint(xValue:=1, yValue:=2)
+                                chart.Series(name:=SgSeriesName).Points.Add(point)
+                                chart.SetupCallout(currentDataPoint:=point, text:="Old patient marker")
+                                oldCallouts.Add(chart.Annotations(index:=0))
+                                chart.Annotations.Add(New CalloutAnnotation With {.Text = "Old patient note"})
+                            Next
+
                             owner.EnsureChartConfiguration(forceRebuild:=True)
-                            owner.SplitContainer3.Panel1.Controls.OfType(Of Chart)().
-                                                                  Single().
-                                                                  Should().
-                                                                  NotBeSameAs(unexpected:=recolored)
+                            Dim newCharts As Chart() = {
+                                owner.SplitContainer3.Panel1.Controls.OfType(Of Chart)().Single(),
+                                owner.SplitContainer1.Panel2.Controls.OfType(Of Chart)().Single(),
+                                owner.TabPage03TreatmentDetails.Controls.OfType(Of Chart)().Single()}
+                            For index As Integer = 0 To newCharts.Length - 1
+                                Dim chart As Chart = newCharts(index)
+                                chart.Should().NotBeSameAs(unexpected:=oldCharts(index))
+                                chart.Annotations.Should().ContainSingle()
+                                Dim callout As CalloutAnnotation = DirectCast(chart.Annotations(index:=0), CalloutAnnotation)
+                                callout.Should().NotBeSameAs(unexpected:=oldCallouts(index))
+                                callout.Visible.Should().BeFalse()
+                                callout.AnchorDataPoint.Should().BeNull()
+                                callout.Text.Should().BeNullOrEmpty()
+
+                                Dim dataPoint As New DataPoint(xValue:=3, yValue:=4)
+                                chart.Series(name:=SgSeriesName).Points.Add(dataPoint)
+                                chart.SetupCallout(currentDataPoint:=dataPoint, text:="New patient marker")
+                                callout.AnchorDataPoint.Should().BeSameAs(expected:=dataPoint)
+                                callout.Text.Should().Be(expected:="New patient marker")
+                                callout.Visible.Should().BeTrue()
+                                chart.Size = New Size(width:=640, height:=300)
+                                Using image As New Bitmap(width:=chart.Width, height:=chart.Height)
+                                    chart.DrawToBitmap(image, New Rectangle(Point.Empty, chart.Size))
+                                End Using
+                            Next
                         Finally
                             For Each chart As Chart In New Chart() {
                                 owner.SplitContainer3.Panel1.Controls.OfType(Of Chart)().SingleOrDefault(),
                                 owner.SplitContainer1.Panel2.Controls.OfType(Of Chart)().SingleOrDefault(),
                                 owner.TabPage03TreatmentDetails.Controls.OfType(Of Chart)().SingleOrDefault()}
-                                chart?.Annotations.Remove(item:=s_calloutAnnotations(key:=chart.Name))
+                                chart?.Annotations.Clear()
                             Next
                         End Try
                     End Using
                 Catch ex As Exception
                     failure = ex
                 Finally
-                    NativeMmolL = previousUnits
+                    units.Dispose()
                     MaxBasalPerDose = previousMaxBasal
                     TreatmentInsulinRow = previousTreatmentRow
                     SgRecords = previousSgRecords

@@ -876,8 +876,7 @@ Public Class Form1
     ''' <param name="sender">The source chart control.</param>
     ''' <param name="e">A <see cref="ChartPaintEventArgs"/> containing event data.</param>
     <DebuggerNonUserCode()>
-    Private Sub SummaryChart_PostPaint(sender As Object, e As ChartPaintEventArgs) _
-        Handles SummaryChart.PostPaint
+    Private Sub SummaryChart_PostPaint(sender As Object, e As ChartPaintEventArgs) Handles SummaryChart.PostPaint
         If _inMouseMove Then
             Exit Sub
         End If
@@ -5293,7 +5292,7 @@ Public Class Form1
                 Else
                     Me.SetLastUpdateTime(isDaylightSavingTime:=epochAsLocalDate.IsDaylightSavingTime)
                     If PatientData.LastSG IsNot Nothing Then
-                        sgString = PatientData.LastSG.ToString
+                        sgString = PatientData.LastSG.ToString()
                     End If
                     _sgMiniDisplay.SetCurrentSgString(sgString, f:=PatientData.LastSG.Sg)
                 End If
@@ -5357,31 +5356,28 @@ Public Class Form1
     '''  data related to insulin therapy.
     ''' </summary>
     Friend Sub InitializeSummaryTabCharts()
-        If Me.SummaryChart IsNot Nothing Then
-            Me.SummaryChart.Annotations.Remove(item:=s_calloutAnnotations(key:=NameOf(SummaryChart)))
-            Me.SummaryChart.Dispose()
-        End If
+        Me.SummaryChart?.Dispose()
         Me.SplitContainer3.Panel1.Controls.Clear()
         Me.SummaryChart = CreateChart(key:=NameOf(SummaryChart))
-        Dim summaryTitle As Title = CreateTitle(
-            chartTitle:="Summary",
-            name:=NameOf(summaryTitle),
-            foreColor:=Me.SummaryChart.BackColor.ContrastingColor())
+        Dim summaryTitle As Title =
+            CreateTitle(chartTitle:="Summary",
+                        name:=NameOf(summaryTitle),
+                        foreColor:=Me.SummaryChart.BackColor.ContrastingColor())
 
         Dim summaryChartArea As ChartArea = CreateChartArea(containingChart:=Me.SummaryChart)
         Me.SummaryChart.ChartAreas.Add(item:=summaryChartArea)
         _summaryChartLegend = CreateChartLegend(legendName:=NameOf(_summaryChartLegend))
 
-        Me.SummaryAutoCorrectionSeries = CreateSeriesBasal(
-            name:=AutoCorrectionSeriesName,
-            basalLegend:=_summaryChartLegend,
-            legendText:="Auto Correction",
-            yAxisType:=AxisType.Secondary)
-        Me.SummaryBasalSeries = CreateSeriesBasal(
-            name:=BasalSeriesName,
-            basalLegend:=_summaryChartLegend,
-            legendText:="Basal Series",
-            yAxisType:=AxisType.Secondary)
+        Me.SummaryAutoCorrectionSeries =
+            CreateSeriesBasal(name:=AutoCorrectionSeriesName,
+                              basalLegend:=_summaryChartLegend,
+                              legendText:="Auto Correction",
+                              yAxisType:=AxisType.Secondary)
+        Me.SummaryBasalSeries =
+            CreateSeriesBasal(name:=BasalSeriesName,
+                              basalLegend:=_summaryChartLegend,
+                              legendText:="Basal Series",
+                              yAxisType:=AxisType.Secondary)
         Me.SummaryMinBasalSeries = CreateSeriesBasal(
             name:=MinBasalSeriesName,
             basalLegend:=_summaryChartLegend,
@@ -5393,17 +5389,22 @@ Public Class Form1
         Me.SummaryHighTiTRSeries =
             CreateSeriesLimitsAndTarget(limitsLegend:=_summaryChartLegend,
                                         seriesName:=HighTiTRSeriesName)
-        Me.SummarySuspendSeries = CreateSeriesSuspend(basalLegend:=_summaryChartLegend)
-        Me.SummaryTempTargetSeries = CreateSeriesTempTarget(tempLegend:=_summaryChartLegend)
-        Me.SummaryTargetSgSeries = CreateSeriesLimitsAndTarget(
-            limitsLegend:=_summaryChartLegend,
-            seriesName:=TargetSgSeriesName)
-        Me.SummarySgSeries = CreateSeriesSg(sgLegend:=_summaryChartLegend)
-        Me.SummaryLowLimitSeries = CreateSeriesLimitsAndTarget(
-            limitsLegend:=_summaryChartLegend,
-            seriesName:=LowLimitSeriesName)
-        Me.SummaryMarkerSeries = CreateSeriesWithoutVisibleLegend(YAxisType:=AxisType.Secondary)
-        Me.SummaryTimeChangeSeries = CreateSeriesTimeChange(basalLegend:=_summaryChartLegend)
+        Me.SummarySuspendSeries =
+            CreateSeriesSuspend(basalLegend:=_summaryChartLegend)
+        Me.SummaryTempTargetSeries =
+            CreateSeriesTempTarget(tempLegend:=_summaryChartLegend)
+        Me.SummaryTargetSgSeries =
+            CreateSeriesLimitsAndTarget(limitsLegend:=_summaryChartLegend,
+                                        seriesName:=TargetSgSeriesName)
+        Me.SummarySgSeries =
+            CreateSeriesSg(sgLegend:=_summaryChartLegend)
+        Me.SummaryLowLimitSeries =
+            CreateSeriesLimitsAndTarget(limitsLegend:=_summaryChartLegend,
+                                        seriesName:=LowLimitSeriesName)
+        Me.SummaryMarkerSeries =
+            CreateSeriesWithoutVisibleLegend(YAxisType:=AxisType.Secondary)
+        Me.SummaryTimeChangeSeries =
+            CreateSeriesTimeChange(basalLegend:=_summaryChartLegend)
 
         With Me.SummaryChart
             With .Series
@@ -5430,7 +5431,7 @@ Public Class Form1
             .Legends.Add(item:=_summaryChartLegend)
             .Titles.Add(item:=summaryTitle)
         End With
-        Me.SplitContainer3.Panel1.Controls.Add(Me.SummaryChart)
+        Me.SplitContainer3.Panel1.Controls.Add(value:=Me.SummaryChart)
     End Sub
 
     ''' <summary>
@@ -5497,14 +5498,14 @@ Public Class Form1
     ''' - Adds the chart to the panel.
     ''' </remarks>
     Friend Sub InitializeActiveInsulinTabChart()
-        If Me.ActiveInsulinChart IsNot Nothing Then
-            Me.ActiveInsulinChart.Annotations.Remove(item:=s_calloutAnnotations(key:=NameOf(ActiveInsulinChart)))
-            Me.ActiveInsulinChart.Dispose()
-        End If
+        Me.ActiveInsulinChart?.Dispose()
         Me.SplitContainer1.Panel2.Controls.Clear()
-        Me.ActiveInsulinChart = CreateChart(key:=NameOf(ActiveInsulinChart))
-        Dim activeInsulinChartArea As ChartArea = CreateChartArea(containingChart:=Me.ActiveInsulinChart)
-        Dim labelColor As Color = Me.ActiveInsulinChart.BackColor.ContrastingColor()
+        Me.ActiveInsulinChart =
+            CreateChart(key:=NameOf(ActiveInsulinChart))
+        Dim activeInsulinChartArea As ChartArea =
+            CreateChartArea(containingChart:=Me.ActiveInsulinChart)
+        Dim labelColor As Color =
+            Me.ActiveInsulinChart.BackColor.ContrastingColor()
 
         With activeInsulinChartArea.AxisY
             .Interval = 2
@@ -5552,11 +5553,15 @@ Public Class Form1
             legendText:="Min Basal",
             yAxisType:=AxisType.Secondary)
 
-        Me.ActiveInsulinSuspendSeries = CreateSeriesSuspend(basalLegend:=_activeInsulinChartLegend)
+        Me.ActiveInsulinSuspendSeries =
+            CreateSeriesSuspend(basalLegend:=_activeInsulinChartLegend)
 
-        Me.ActiveInsulinSgSeries = CreateSeriesSg(sgLegend:=_activeInsulinChartLegend)
-        Me.ActiveInsulinMarkerSeries = CreateSeriesWithoutVisibleLegend(YAxisType:=AxisType.Secondary)
-        Me.ActiveInsulinTimeChangeSeries = CreateSeriesTimeChange(basalLegend:=_activeInsulinChartLegend)
+        Me.ActiveInsulinSgSeries =
+            CreateSeriesSg(sgLegend:=_activeInsulinChartLegend)
+        Me.ActiveInsulinMarkerSeries =
+            CreateSeriesWithoutVisibleLegend(YAxisType:=AxisType.Secondary)
+        Me.ActiveInsulinTimeChangeSeries =
+            CreateSeriesTimeChange(basalLegend:=_activeInsulinChartLegend)
 
         With Me.ActiveInsulinChart
             With .Series
@@ -5617,10 +5622,7 @@ Public Class Form1
     '''  </list>
     ''' </remarks>
     Private Sub InitializeTreatmentMarkersChart()
-        If Me.TreatmentMarkersChart IsNot Nothing Then
-            Me.TreatmentMarkersChart.Annotations.Remove(item:=s_calloutAnnotations(key:=NameOf(TreatmentMarkersChart)))
-            Me.TreatmentMarkersChart.Dispose()
-        End If
+        Me.TreatmentMarkersChart?.Dispose()
         Me.TabPage03TreatmentDetails.Controls.Clear()
         Me.TreatmentMarkersChart = CreateChart(key:=NameOf(TreatmentMarkersChart))
         Dim treatmentMarkersChartArea As ChartArea = CreateChartArea(containingChart:=Me.TreatmentMarkersChart)
@@ -5657,28 +5659,32 @@ Public Class Form1
         _treatmentMarkersChartLegend = CreateChartLegend(
             legendName:=NameOf(_treatmentMarkersChartLegend))
 
-        Me.TreatmentMarkersChartTitle = CreateTitle(
-            chartTitle:="Treatment Details",
-            name:=NameOf(TreatmentMarkersChartTitle),
-            foreColor:=Me.TreatmentMarkersChart.BackColor.ContrastingColor())
-        Me.TreatmentTargetSeries = CreateSeriesLimitsAndTarget(
-            limitsLegend:=_treatmentMarkersChartLegend,
-            seriesName:=TargetSgSeriesName)
-        Me.TreatmentAutoCorrectionSeries = CreateSeriesBasal(
-            name:=AutoCorrectionSeriesName,
-            basalLegend:=_treatmentMarkersChartLegend,
-            legendText:="Auto Correction",
-            yAxisType:=AxisType.Primary)
-        Me.TreatmentBasalSeries = CreateSeriesBasal(
-            name:=BasalSeriesName,
-            basalLegend:=_treatmentMarkersChartLegend,
-            legendText:="Basal Series",
-            yAxisType:=AxisType.Primary)
-        Me.TreatmentMinBasalSeries = CreateSeriesBasal(
-            name:=MinBasalSeriesName,
-            basalLegend:=_treatmentMarkersChartLegend,
-            legendText:="Min Basal",
-            yAxisType:=AxisType.Primary)
+        Me.TreatmentMarkersChartTitle =
+            CreateTitle(chartTitle:="Treatment Details",
+                        name:=NameOf(TreatmentMarkersChartTitle),
+                        foreColor:=Me.TreatmentMarkersChart.BackColor.ContrastingColor())
+        Me.TreatmentTargetSeries =
+            CreateSeriesLimitsAndTarget(
+                limitsLegend:=_treatmentMarkersChartLegend,
+                seriesName:=TargetSgSeriesName)
+        Me.TreatmentAutoCorrectionSeries =
+            CreateSeriesBasal(
+                name:=AutoCorrectionSeriesName,
+                basalLegend:=_treatmentMarkersChartLegend,
+                legendText:="Auto Correction",
+                yAxisType:=AxisType.Primary)
+        Me.TreatmentBasalSeries =
+            CreateSeriesBasal(
+                name:=BasalSeriesName,
+                basalLegend:=_treatmentMarkersChartLegend,
+                legendText:="Basal Series",
+                yAxisType:=AxisType.Primary)
+        Me.TreatmentMinBasalSeries =
+            CreateSeriesBasal(
+                name:=MinBasalSeriesName,
+                basalLegend:=_treatmentMarkersChartLegend,
+                legendText:="Min Basal",
+                yAxisType:=AxisType.Primary)
 
         Me.TreatmentSgSeries = CreateSeriesSg(sgLegend:=_treatmentMarkersChartLegend)
         Me.TreatmentMarkersSeries = CreateSeriesWithoutVisibleLegend(YAxisType:=AxisType.Primary)
@@ -5748,8 +5754,8 @@ Public Class Form1
             Using bitmapText As New Bitmap(width:=16, height:=16)
                 Using g As Graphics = Graphics.FromImage(bitmapText)
                     Dim backColor As Color
-                    Select Case sg
-                        Case <= GetTirLowLimit()
+                    Select Case sg.ScaleSg()
+                        Case < GetTirLowLimit()
                             backColor = Color.Yellow
                             tipText = $"SG below {GetTirLowLimitWithUnits()} {BgUnits}"
                             If _showBalloonTip Then
@@ -5808,7 +5814,8 @@ Public Class Form1
                                 _sgMiniDisplay.SetCurrentDeltaValue(deltaString, delta)
                             End If
                             Me.TrendValueLabel.ForeColor = backColor
-                            strBuilder.AppendLine($"SG Trend { deltaString}")
+                            Dim value As String = $"SG Trend { deltaString}"
+                            strBuilder.AppendLine(value)
                             Me.TrendValueLabel.Visible = True
                         End If
                     Else
@@ -6072,9 +6079,10 @@ Public Class Form1
             If Me.ActiveInsulinChart Is Nothing Then
                 Exit Sub
             End If
-            With s_calloutAnnotations(key:=NameOf(ActiveInsulinChart))
+            With DirectCast(Me.ActiveInsulinChart.Annotations(name:=HoverCalloutName), CalloutAnnotation)
                 .Visible = False
                 .AnchorDataPoint = Nothing
+                .Text = String.Empty
             End With
             For Each s As Series In Me.ActiveInsulinChart.Series
                 s.Points.Clear()
@@ -6244,9 +6252,10 @@ Public Class Form1
     Private Sub UpdateAllSummarySeries()
         Try
             With Me.SummaryChart
-                With s_calloutAnnotations(key:=NameOf(SummaryChart))
+                With DirectCast(.Annotations(name:=HoverCalloutName), CalloutAnnotation)
                     .Visible = False
                     .AnchorDataPoint = Nothing
+                    .Text = String.Empty
                 End With
                 For Each s As Series In .Series
                     s.Points.Clear()
@@ -6364,11 +6373,11 @@ Public Class Form1
                 Me.ShieldUnitsLabel.CenterLabelOnParent()
                 Me.ShieldUnitsLabel.Top = Me.CurrentSgLabel.Bottom + 2
                 Me.UpdateNotifyIcon(sgString)
-                _sgMiniDisplay.SetCurrentSgString(sgString, f:=PatientData.LastSG.Sg)
+                _sgMiniDisplay.SetCurrentSgString(sgString, f:=PatientData.LastSG.Sg.ScaleSg())
                 message = SG.FormatSensorMessage(key:=PatientData.SensorState, truncate:=True)
                 Me.LastSgOrExitTimeLabel.Visible = True
             Else
-                _sgMiniDisplay.SetCurrentSgString(sgString:="---", f:=PatientData.LastSG.Sg)
+                _sgMiniDisplay.SetCurrentSgString(sgString:="---", f:=PatientData.LastSG.Sg.ScaleSg())
                 Me.CurrentSgLabel.Visible = False
                 Me.LastSgOrExitTimeLabel.Visible = False
                 Me.SensorMessageLabel.Visible = True
@@ -6488,9 +6497,10 @@ Public Class Form1
         End If
         Try
             With Me.TreatmentMarkersChart
-                Dim callout As CalloutAnnotation = s_calloutAnnotations(key:=NameOf(TreatmentMarkersChart))
-                callout.AnchorDataPoint = Nothing
+                Dim callout As CalloutAnnotation = DirectCast(.Annotations(name:=HoverCalloutName), CalloutAnnotation)
                 callout.Visible = False
+                callout.AnchorDataPoint = Nothing
+                callout.Text = String.Empty
                 For i As Integer = .Annotations.Count - 1 To 0 Step -1
                     If .Annotations(index:=i) IsNot callout Then
                         .Annotations.RemoveAt(index:=i)
@@ -7049,7 +7059,8 @@ Public Class Form1
         If IsPatientDataEmpty() Then
             Exit Sub
         End If
-        If PatientData.LastMedicalDeviceDataUpdateServerTime = PreviousMedicalDeviceDataUpdateServerTime Then
+        If Not fromFile AndAlso
+           PatientData.LastMedicalDeviceDataUpdateServerTime = PreviousMedicalDeviceDataUpdateServerTime Then
             Exit Sub
         End If
         PreviousMedicalDeviceDataUpdateServerTime =

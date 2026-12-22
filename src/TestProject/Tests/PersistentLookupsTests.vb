@@ -5,6 +5,7 @@
 Imports System.Globalization
 Imports System.IO
 Imports CareLink
+Imports FluentAssertions
 Imports Xunit
 
 <Collection("Sequential")>
@@ -17,6 +18,20 @@ Public Class PersistentLookupsTests
     Private Function CreateLookups() As PersistentLookups
         Return New PersistentLookups(folder:=_folder)
     End Function
+
+    <Fact>
+    Public Sub BuiltInLookups_InitializeTemplatesAndPlaceholders()
+        Dim lookups As PersistentLookups = Me.CreateLookups()
+        Dim legacy As PersistentLookups.NotificationTemplate =
+            lookups.ErrorLookup(faultId:="51")
+        Dim flex As PersistentLookups.NotificationTemplate =
+            lookups.ErrorLookup(faultId:="2.5")
+
+        Assert.Contains(expected:="deliveredAmount",
+                        collection:=legacy.Placeholders)
+        Assert.Contains(expected:="unitsRemaining",
+                        collection:=flex.Placeholders)
+    End Sub
 
     <Fact>
     Public Sub BuiltInLookups_PreferCuratedMessagesAndNormalizeFlexKeys()
@@ -36,22 +51,6 @@ Public Class PersistentLookupsTests
         Finally
             CultureInfo.CurrentCulture = savedCulture
         End Try
-    End Sub
-
-    <Fact>
-    Public Sub BuiltInLookups_InitializeTemplatesAndPlaceholders()
-        Dim lookups As PersistentLookups = Me.CreateLookups()
-        Dim legacy As PersistentLookups.NotificationTemplate = lookups.ErrorLookup(faultId:="51")
-        Dim flex As PersistentLookups.NotificationTemplate = lookups.ErrorLookup(faultId:="2.5")
-
-        Assert.Contains(expected:="deliveredAmount", collection:=legacy.Placeholders)
-        Assert.Contains(expected:="unitsRemaining", collection:=flex.Placeholders)
-    End Sub
-
-    <Fact>
-    Public Sub UnknownFault_ReturnsNothing()
-        Dim lookups As PersistentLookups = Me.CreateLookups()
-        Assert.Null([object]:=lookups.ErrorLookup(faultId:="9000"))
     End Sub
 
     Public Sub Dispose() Implements IDisposable.Dispose
@@ -119,6 +118,40 @@ Public Class PersistentLookupsTests
                                                                lookups))
         Assert.Equal(expected:=String.Empty,
                      actual:=message)
+    End Sub
+
+    <Theory>
+    <InlineData("MGDL", "64 mg/dL", "mg/dL")>
+    <InlineData("MMOLL", "3.5 mmol/L", "Mmol/l")>
+    Public Sub Translate_UsesCurrentPatientUnitsForGlucosePlaceholders(units As String,
+                                                                       expectedLow As String,
+                                                                       expectedUnits As String)
+        Dim previousPatient As PatientDataInfo = PatientData
+        Try
+            PatientData = New PatientDataInfo With {.BgUnits = units}
+            Dim lookups As PersistentLookups = Me.CreateLookups()
+            Dim data As New Dictionary(Of String, String)(Comparer)
+            Dim message As String = Nothing
+
+            TranslateNotificationMessageId(jsonDictionary:=data,
+                                           faultId:="1.0",
+                                           message,
+                                           lookups).Should().BeTrue()
+            message.Should().Contain(expected:=expectedLow)
+            TranslateNotificationMessageId(jsonDictionary:=data,
+                                           faultId:="787",
+                                           message,
+                                           lookups).Should().BeTrue()
+            message.Should().Contain(expected:=expectedUnits)
+        Finally
+            PatientData = previousPatient
+        End Try
+    End Sub
+
+    <Fact>
+    Public Sub UnknownFault_ReturnsNothing()
+        Dim lookups As PersistentLookups = Me.CreateLookups()
+        Assert.Null([object]:=lookups.ErrorLookup(faultId:="9000"))
     End Sub
 
     <Fact>

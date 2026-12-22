@@ -6,6 +6,9 @@ Imports System.Text.Json.Serialization
 
 Public Class PatientDataInfo
 
+    Private _bgUnits As String
+    Private _nativeMmolL As Boolean?
+
     <JsonPropertyName("clientTimeZoneName")>
     Public Property ClientTimeZoneName As String
 
@@ -150,8 +153,35 @@ Public Class PatientDataInfo
     <JsonPropertyName("timeFormat")>
     Public Property TimeFormat As String
 
+    ''' <summary>
+    '''  Gets or sets the blood glucose units reported for this patient.
+    ''' </summary>
     <JsonPropertyName("bgUnits")>
     Public Property BgUnits As String
+        Get
+            Return _bgUnits
+        End Get
+        Set(value As String)
+            Dim mappedUnits As String =
+                If(value Is Nothing,
+                   Nothing,
+                   MapUnitString(key:=value.Trim()))
+            If Comparer.Equals(x:=mappedUnits, y:="mmol/L") Then
+                _nativeMmolL = True
+            ElseIf Comparer.Equals(x:=mappedUnits, y:="mg/dL") Then
+                _nativeMmolL = False
+            Else
+                _nativeMmolL = Nothing
+            End If
+            _bgUnits = value
+        End Set
+    End Property
+
+    Friend ReadOnly Property NativeMmolL As Boolean?
+        Get
+            Return _nativeMmolL
+        End Get
+    End Property
 
     <JsonPropertyName("maxAutoBasalRate")>
     Public Property MaxAutoBasalRate As Double

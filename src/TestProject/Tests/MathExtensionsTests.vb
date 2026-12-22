@@ -9,10 +9,13 @@ Imports Xunit
 
 <Collection("Sequential")>
 Public Class MathExtensionsTests
+    Implements IDisposable
 
-    Public Sub New()
-        ' Ensure default state
-        NativeMmolL = False
+    Private ReadOnly _units As New TestNativeUnitsScope()
+
+    Public Sub Dispose() Implements IDisposable.Dispose
+        GC.SuppressFinalize(obj:=Me)
+        _units.Dispose()
     End Sub
 
     <Fact>

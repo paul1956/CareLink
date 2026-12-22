@@ -37,7 +37,7 @@ Partial Class SgMiniForm
         ' SgTextBox
         ' 
         SgTextBox.BorderStyle = BorderStyle.None
-        SgTextBox.Font = New Font("Segoe UI", 36.0F)
+        SgTextBox.Font = New Font("Segoe UI", 36F)
         SgTextBox.Location = New Point(4, 29)
         SgTextBox.Margin = New Padding(0)
         SgTextBox.Name = "SgTextBox"
@@ -53,7 +53,7 @@ Partial Class SgMiniForm
         ActiveInsulinTextBox.Font = New Font("Segoe UI", 14.25F)
         ActiveInsulinTextBox.Location = New Point(0, 0)
         ActiveInsulinTextBox.Name = "ActiveInsulinTextBox"
-        ActiveInsulinTextBox.Size = New Size(264, 26)
+        ActiveInsulinTextBox.Size = New Size(266, 26)
         ActiveInsulinTextBox.TabIndex = 0
         ActiveInsulinTextBox.Text = "Active Insulin: ???"
         ActiveInsulinTextBox.TextAlign = HorizontalAlignment.Center
@@ -69,8 +69,8 @@ Partial Class SgMiniForm
         ' 
         DeltaTextBox.Anchor = AnchorStyles.Top Or AnchorStyles.Right
         DeltaTextBox.BorderStyle = BorderStyle.None
-        DeltaTextBox.Font = New Font("Segoe UI", 36.0F)
-        DeltaTextBox.Location = New Point(126, 29)
+        DeltaTextBox.Font = New Font("Segoe UI", 36F)
+        DeltaTextBox.Location = New Point(128, 29)
         DeltaTextBox.Margin = New Padding(0)
         DeltaTextBox.Name = "DeltaTextBox"
         DeltaTextBox.Size = New Size(133, 64)
@@ -81,9 +81,10 @@ Partial Class SgMiniForm
         ' CloseButton
         ' 
         CloseButton.Anchor = AnchorStyles.Top Or AnchorStyles.Right
-        CloseButton.Location = New Point(82, 99)
+        CloseButton.AutoSize = True
+        CloseButton.Location = New Point(84, 105)
         CloseButton.Name = "CloseButton"
-        CloseButton.Size = New Size(182, 23)
+        CloseButton.Size = New Size(182, 30)
         CloseButton.TabIndex = 3
         CloseButton.Text = "Show Main Display ALT+W"
         CloseButton.UseVisualStyleBackColor = True
@@ -93,7 +94,7 @@ Partial Class SgMiniForm
         ChkTopMost.AutoSize = True
         ChkTopMost.Checked = True
         ChkTopMost.CheckState = CheckState.Checked
-        ChkTopMost.Location = New Point(4, 103)
+        ChkTopMost.Location = New Point(4, 111)
         ChkTopMost.Name = "ChkTopMost"
         ChkTopMost.Size = New Size(73, 19)
         ChkTopMost.TabIndex = 4
@@ -105,7 +106,7 @@ Partial Class SgMiniForm
         Me.AutoScaleDimensions = New SizeF(7F, 15F)
         Me.AutoScaleMode = AutoScaleMode.Font
         Me.BackColor = SystemColors.Control
-        Me.ClientSize = New Size(264, 123)
+        Me.ClientSize = New Size(266, 141)
         Me.ControlBox = False
         Me.Controls.Add(ChkTopMost)
         Me.Controls.Add(CloseButton)

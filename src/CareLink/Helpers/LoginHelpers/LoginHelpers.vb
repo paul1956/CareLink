@@ -543,7 +543,6 @@ Friend Module LoginHelpers
         Dim currentUserUpdateNeeded As Boolean = False
         Dim ait As Single = 2
         Dim currentTarget As Single
-        NativeMmolL = Not PatientData.BgUnits.Equals(value:="MGDL")
         Dim useAdvancedAitDecay As CheckState
         Select Case True
             Case Is700Series()

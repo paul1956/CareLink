@@ -10,10 +10,13 @@ Imports Xunit
 
 <Collection("Sequential")>
 Public Class SgExtensionsTests
+    Implements IDisposable
 
-    Public Sub New()
-        ' Ensure default state
-        NativeMmolL = False
+    Private ReadOnly _units As New TestNativeUnitsScope()
+
+    Public Sub Dispose() Implements IDisposable.Dispose
+        GC.SuppressFinalize(obj:=Me)
+        _units.Dispose()
     End Sub
 
     <Fact>
@@ -33,7 +36,7 @@ Public Class SgExtensionsTests
     <Fact>
     Public Sub ScaleSg_KeyValuePair_With_Number_JsonElement_ReturnsFormatted()
         ' Arrange
-        NativeMmolL = False
+        TestNativeUnitsScope.SetUnits(asMmolL:=False)
         Dim element As JsonElement = JsonElement.Parse(json:="100")
         Dim kvp As New KeyValuePair(Of String, JsonElement)(key:="sg", value:=element)
         Dim expected As String = 100.0F.ToString(provider:=CultureInfo.CurrentUICulture)
@@ -49,7 +52,7 @@ Public Class SgExtensionsTests
     <Fact>
     Public Sub ScaleSg_Single_Mgdl_ReturnsFormattedString()
         ' Arrange
-        NativeMmolL = False
+        TestNativeUnitsScope.SetUnits(asMmolL:=False)
         Dim value As Single = 100.0F
         Dim provider As CultureInfo = CultureInfo.CurrentUICulture
         Dim expected As String = value.ToString(provider)
@@ -65,7 +68,7 @@ Public Class SgExtensionsTests
     <Fact>
     Public Sub ScaleSg_Single_MmolL_ReturnsScaledAndRoundedString()
         ' Arrange
-        NativeMmolL = True
+        TestNativeUnitsScope.SetUnits(asMmolL:=True)
         Dim value As Single = 100.0F
         Dim scaled As Single =
             (value / MmolLUnitsDivisor).RoundSg()
@@ -85,7 +88,7 @@ Public Class SgExtensionsTests
     <Fact>
     Public Sub ScaleSg_String_DelegatesToParseSingle_And_Scale()
         ' Arrange
-        NativeMmolL = True
+        TestNativeUnitsScope.SetUnits(asMmolL:=True)
         Dim input As String = "100"
         Dim parsed As Single = input.ParseSingle()
         Dim scaled As Single = (parsed / MmolLUnitsDivisor).RoundSg()

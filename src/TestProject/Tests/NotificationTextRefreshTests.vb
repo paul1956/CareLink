@@ -278,7 +278,10 @@ Public Class NotificationTextRefreshTests
                 Dim savedTimeFormat As String = TimeWithMinuteFormat
                 Try
                     CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(name:="en-US")
-                    PatientData = Nothing
+                    PatientData = New PatientDataInfo With {
+                        .BgUnits = "MGDL",
+                        .MedicalDeviceInformation = New MedicalDeviceInformation With {.ModelNumber = "MMT-1885"}}
+                    IsFlexFitReset()
                     CurrentUser = New CurrentUserRecord(userName:="Test", useAdvancedAitDecay:=CheckState.Unchecked) With {
                         .PumpAit = 5.5F}
                     TimeWithMinuteFormat = "HH:mm"
@@ -299,6 +302,7 @@ Public Class NotificationTextRefreshTests
                 Finally
                     CurrentUser = savedUser
                     PatientData = savedPatient
+                    IsFlexFitReset()
                     TimeWithMinuteFormat = savedTimeFormat
                     CultureInfo.CurrentUICulture = savedCulture
                     Directory.Delete(path:=folder, recursive:=True)
