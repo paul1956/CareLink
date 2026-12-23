@@ -6932,7 +6932,7 @@ Public Class Form1
         Dim averageSgStr As String = PatientData.AverageSG.ToString
         Me.AverageSGValueLabel.Text =
             If(NativeMmolL,
-               CSng(PatientData.AverageSG / 18).RoundSg(),
+               CSng(PatientData.AverageSG / MmolLUnitsDivisor).RoundSg(),
                PatientData.AverageSG).ToString
 
         Me.AverageSGMessageLabel.Text = $"Average SG in {BgUnits}"

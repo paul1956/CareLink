@@ -123,7 +123,7 @@ Public Class SgMiniForm
         Dim firstName As String = If(PatientData?.FirstName, "Patient")
         Dim textToSpeak As String = $"alarm for {firstName}, {CurrentSgMsg} {_currentSgValue}. Please check levels."
         Select Case True
-            Case Single.IsNaN(_normalizedSg), _normalizedSg = 0
+            Case Single.IsNaN(f:=_normalizedSg), _normalizedSg = 0
                 Me.SgTextBox.ForeColor = SystemColors.ControlText
             Case _normalizedSg < 70
                 Me.SgTextBox.ForeColor = Color.Red

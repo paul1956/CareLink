@@ -267,10 +267,11 @@ Friend Module LoginHelpers
                         Using openFileDialog1 As New OpenFileDialog With {
                             .AddExtension = True,
                             .AddToRecent = False,
+                            .AutoUpgradeEnabled = True,
                             .CheckFileExists = True,
                             .CheckPathExists = True,
                             .DefaultExt = "json",
-                            .Filter = $"json files (*.json)|CareLink*.json",
+                            .Filter = $"Snapshot files (CareLink*.json)|CareLink*.json",
                             .InitialDirectory = path,
                             .Multiselect = False,
                             .ReadOnlyChecked = True,

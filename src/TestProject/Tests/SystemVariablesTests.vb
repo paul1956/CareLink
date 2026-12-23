@@ -29,7 +29,7 @@ Public Class SystemVariablesTests
         TestNativeUnitsScope.SetUnits(asMmolL:=False)
         Dim highLimitMgdl As Single = GetTirHighLimit()
         highLimitMgdl.Should().Be(expected:=TirHighMmDl180)
-        Dim convertedHighLimit As Single = highLimitMmol * 18.0F
+        Dim convertedHighLimit As Single = highLimitMmol * MmolLUnitsDivisor
         convertedHighLimit.Should().BeApproximately(expectedValue:=highLimitMgdl,
                                                     precision:=0.01F)
         RestoreDefaults()
@@ -66,7 +66,7 @@ Public Class SystemVariablesTests
         TestNativeUnitsScope.SetUnits(asMmolL:=False)
         Dim lowLimitMgdl As Single = GetTirLowLimit()
         lowLimitMgdl.Should().Be(expected:=TirLowMmol70)
-        Dim convertedLowLimit As Single = lowLimitMmol * 18.0F
+        Dim convertedLowLimit As Single = lowLimitMmol * MmolLUnitsDivisor
         convertedLowLimit.Should().BeApproximately(expectedValue:=lowLimitMgdl,
                                                    precision:=0.5F)
         RestoreDefaults()

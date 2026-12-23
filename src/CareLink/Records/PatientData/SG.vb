@@ -160,12 +160,12 @@ Public Class SG
         Dim value As String = EmptyString
         If s_sensorMessages.TryGetValue(key, value) Then
             Dim startIndex As Integer =
-                value.IndexOf(value:="mg/dL", startIndex:=0, comparisonType:=StringComparison.Ordinal)
+                value.IndexOf(value:="mg/dL", startIndex:=0, ComparisonType)
             If startIndex > 0 AndAlso NativeMmolL Then
                 startIndex -= 3
                 Dim sgValue As Single =
                     value.Substring(startIndex, length:=2).ParseSingle()
-                sgValue /= 18
+                sgValue /= MmolLUnitsDivisor
                 value = $"{value.Substring(startIndex:=0, length:=startIndex)}{sgValue.RoundSg()} mmol/L"
             End If
             If Not truncate Then

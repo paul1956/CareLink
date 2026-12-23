@@ -52,7 +52,7 @@ Public Class LastSG
         Dim provider As CultureInfo = CultureInfo.CurrentUICulture
         Dim format As String = GetSgFormat(NativeMmolL)
         Return If(NativeMmolL,
-                  (Me.Sg / 18).ToString(format, provider),
+                  (Me.Sg / MmolLUnitsDivisor).ToString(format, provider),
                   Me.Sg.ToString(format, provider))
     End Function
 
