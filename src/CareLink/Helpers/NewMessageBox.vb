@@ -91,8 +91,6 @@ Friend Module NewMessageBox
             Case MsgBoxStyle.RetryCancel
                 buttonCollection.Add(item:=TaskDialogButton.Retry)
                 buttonCollection.Add(item:=TaskDialogButton.Cancel)
-            Case Else
-                Stop
         End Select
 
         Select Case buttonStyle And &H70
@@ -106,7 +104,7 @@ Friend Module NewMessageBox
             Case MsgBoxStyle.Question
                 page.Icon = New TaskDialogIcon(icon:=My.Resources.QuestionMark)
             Case Else
-                Stop
+                Debugger.Break()
         End Select
 
         Select Case buttonStyle And &H300
@@ -129,7 +127,7 @@ Friend Module NewMessageBox
             Case MsgBoxStyle.MsgBoxSetForeground
                 Exit Select
             Case Else
-                Stop
+                Debugger.Break()
         End Select
         page.Buttons = buttonCollection
 

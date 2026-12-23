@@ -70,7 +70,7 @@ Public Class SummaryRecord
 
                     Case Else
                         If s_showLogger Then
-                            Stop
+                            Debugger.Break()
                             Dim stackFrame As New StackFrame(skipFrames:=0, needFileInfo:=True)
                             MsgBox(heading:=$"{kvp.Value} is unknown message for {messageTableName}!",
                                    prompt:="",

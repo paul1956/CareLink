@@ -146,7 +146,7 @@ Friend Module PlotSeriesLimits
                             140.0F)
                 chart.Series(name:=HighTiTRSeriesName).Points.AddXY(xValue, yValue)
             Catch innerException As Exception
-                Stop
+                Debugger.Break()
                 Dim str As String = innerException.DecodeException()
                 Dim local As String = NameOf(PlotHighLowLimitsAndTargetSg)
                 Dim message As String = $"{str} exception while plotting Limits in {local}"

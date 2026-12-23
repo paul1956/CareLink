@@ -22,7 +22,7 @@ Friend Module UiInvoker
                 dgv.CurrentCell.Value = text
             End If
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
 
     End Sub
@@ -49,7 +49,7 @@ Friend Module UiInvoker
                 lbl.Text = text
             End If
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -75,7 +75,7 @@ Friend Module UiInvoker
                 txtBox.Text = text
             End If
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -101,7 +101,7 @@ Friend Module UiInvoker
                 form.Text = text
             End If
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -155,7 +155,7 @@ Friend Module UiInvoker
                 method()
             End If
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 

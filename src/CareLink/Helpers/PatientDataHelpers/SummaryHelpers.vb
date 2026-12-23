@@ -73,10 +73,10 @@ Friend Module SummaryHelpers
         Select Case resourceKey
             Case "page.connect.sms.message.format"
                 ' "Re: {1} - {0} at {2}"
-                Stop
+                Debugger.Break()
             Case "page.connect.push.message.format"
                 ' "{1} - {0} at {2}"
-                Stop
+                Debugger.Break()
             Case "page.connect.sms.content.ble.780.alarm.122"
                 ' "Basal {0} is delivering significantly more insulin than typically needed and may not be safe.
                 '  Consult healthcare professional"
@@ -153,20 +153,14 @@ Friend Module SummaryHelpers
                 values.Add(key:=0, value:=additionalInfo.GetValueOrDefault(key:="sensorUpdateTime"))
             Case "page.connect.sms.content.ble.alarm.837.002"
                 ' "Enter BG to calibrate sensor. SG expires at {0}"
-                If Debugger.IsAttached Then
-                    Stop
-                End If
+                Debugger.Break()
             Case "page.connect.sms.content.ble.alarm.843.001"
                 ' "One more sensor calibration is needed after {0} and before SG expires at {1}"
                 ' Add values by index from additionalInfo when this key's parameters are known.
-                If Debugger.IsAttached Then
-                    Stop
-                End If
+                Debugger.Break()
             Case "page.connect.sms.content.ble.alarm.844.001"
                 ' "Enter BG to calibrate sensor. SG expires at {0}"
-                If Debugger.IsAttached Then
-                    Stop
-                End If
+                Debugger.Break()
             Case "page.connect.sms.content.cgm.alarm.-1.001"
                 ' "Some things to check:\n\n•\tIs {0} logged in to the app?\n\n•\tIs {1}'s phone connected to the
                 '  internet?\n\n•\tIs {2}'s phone in range and connected to the device via Bluetooth™?\n\n•\tIs
@@ -212,9 +206,7 @@ Friend Module SummaryHelpers
             additionalInfo.GetValueOrDefault(key:="UPerDay")
         If String.IsNullOrWhiteSpace(value) Then
             value = "??"
-            If Debugger.IsAttached Then
-                Stop
-            End If
+            Debugger.Break()
         End If
         values.Add(key:=1, value)
     End Sub
@@ -239,7 +231,7 @@ Friend Module SummaryHelpers
         If s_sensorUpdateTimes.TryGetValue(key, value:=sensorUpdateTime) Then
             Return sensorUpdateTime
         End If
-        Stop
+        Debugger.Break()
         Return $"Unknown key {key}"
     End Function
 
@@ -425,11 +417,11 @@ Friend Module SummaryHelpers
                 End If
             Next
             If throwError Then
-                Stop
+                Debugger.Break()
                 Throw New ArgumentException(message:="Key not found", paramName:=NameOf(key))
             End If
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
         If defaultValue IsNot Nothing Then
             Return defaultValue

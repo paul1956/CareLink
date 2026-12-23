@@ -434,7 +434,7 @@ Friend Module DgvDataTableHelpers
                     ' Notify form that a binding is starting so cursor stays busy until all bindings finish
                     BindingStarted(owner:=My.Forms.Form1, dgv)
                 Catch
-                    Stop
+                    Debugger.Break()
                 End Try
                 dgv.DataSource = Nothing
                 dgv.DataSource = table

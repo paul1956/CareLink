@@ -151,20 +151,16 @@ Public Class Form1
                     'headerText passed when system is resumed from critical
                     'suspension possibly due to battery failure
                     Case PBT_APMRESUMECRITICAL
-                        Stop
 
                     'headerText passed when system is low on battery
                     Case PBT_APMBATTERYLOW
-                        Stop
 
                     'headerText passed when system power status changed
                     'from battery to AC power or vice-a-versa
                     Case PBT_APMPOWERSTATUSCHANGE
-                        Stop
 
                     'headerText passed when OEM Event is fired. Not sure what that is??
                     Case PBT_APMOEMEVENT
-                        Stop
                 End Select
             Case Else
         End Select
@@ -237,7 +233,7 @@ Public Class Form1
                     Else
                         If s_wrappedDataGridView.Contains(item:=dgv.Name) Then
                             If .Index = 0 Then
-                                Stop
+                                Debugger.Break()
                             End If
                             Dim result As String = String.Empty
                             If s_wrappedStrings.TryGetPrefixMatch(.HeaderText, result) Then
@@ -546,7 +542,7 @@ Public Class Form1
                                             Me.CursorMessage3Label.Text = markerTag1
                                             Me.CursorPictureBoxUpdate(imageId:=ImageEnum.MealImageLarge)
                                         Case Else
-                                            Stop
+                                            Debugger.Break()
                                             Me.InfusionSetDataRestore()
                                             Return
                                     End Select
@@ -618,10 +614,10 @@ Public Class Form1
                     Me.ShowCursorControls(showWhat:=CursorInfo.Show3,
                                           showInfusionSet:=False)
                 Case Else
-                    Stop
+                    Debugger.Break()
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
             result = Nothing
         Finally
             _inMouseMove = False
@@ -639,7 +635,7 @@ Public Class Form1
             Me.CursorMarkerPictureBox.Visible = True
             Me.CursorMarkerPictureBox.CenterXOnControl(parent:=Me.CursorMessage2Label)
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -662,7 +658,7 @@ Public Class Form1
             ' updates to markers do not change the infusion PictureBox SizeMode/Size.
             Me.InfusionSetDataRestore()
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -786,7 +782,7 @@ Public Class Form1
                                     Try
                                         prev.Dispose()
                                     Catch
-                                        Stop
+                                        Debugger.Break()
                                     End Try
                                 End If
                             End Sub)
@@ -796,7 +792,7 @@ Public Class Form1
                         Try
                             newBmp.Dispose()
                         Catch
-                            Stop
+                            Debugger.Break()
                         End Try
                     End If
                 Catch ex As Exception
@@ -804,7 +800,7 @@ Public Class Form1
                         Try
                             newBmp.Dispose()
                         Catch
-                            Stop
+                            Debugger.Break()
                         End Try
                     End If
                 End Try
@@ -1026,7 +1022,7 @@ Public Class Form1
             Try
                 Me.BindingFinished(dgv)
             Catch
-                Stop
+                Debugger.Break()
             End Try
         End Try
     End Sub
@@ -1092,7 +1088,7 @@ Public Class Form1
 
         ' Prevent the exception from being thrown again
         e.ThrowException = False
-        Stop
+        Debugger.Break()
     End Sub
 
     ''' <summary>
@@ -1264,12 +1260,11 @@ Public Class Form1
                     ' Ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
             e.FormattingApplied = True
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -1372,11 +1367,10 @@ Public Class Form1
                     ' Ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -1480,11 +1474,10 @@ Public Class Form1
                     ' ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -1588,11 +1581,10 @@ Public Class Form1
                     ' ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -1683,12 +1675,11 @@ Public Class Form1
                     ' Ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
 
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -1774,11 +1765,10 @@ Public Class Form1
                     ' Ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -1878,11 +1868,10 @@ Public Class Form1
                     ' Ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -2046,7 +2035,7 @@ Public Class Form1
         Try
             dgv.CellFormattingDefault(e)
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -2259,7 +2248,7 @@ Public Class Form1
                 dgv.CellFormattingSingleWord(e)
             End If
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -2356,11 +2345,10 @@ Public Class Form1
                     dgv.CellFormattingDefault(e)
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -2505,11 +2493,10 @@ Public Class Form1
                     ' Ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -2617,11 +2604,10 @@ Public Class Form1
                     ' Ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -2700,11 +2686,10 @@ Public Class Form1
                     ' Ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -2794,11 +2779,10 @@ Public Class Form1
                     ' Ignore filler column for formatting; no action needed.
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -2867,11 +2851,10 @@ Public Class Form1
                     dgv.CellFormattingDefault(e)
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -2975,11 +2958,10 @@ Public Class Form1
                     dgv.CellFormattingDefault(e)
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -3277,7 +3259,6 @@ Public Class Form1
                                 pad:=New Padding(all:=1))
 
                         Case Else
-                            Stop
                             dgv.CellFormattingDefault(e)
                     End Select
                 End If
@@ -3437,9 +3418,8 @@ Public Class Form1
                     e.CellStyle.SetCellStyle(
                         align:=DataGridViewContentAlignment.MiddleRight,
                         pad:=New Padding(left:=0, top:=1, right:=1, bottom:=1))
-
                 Case Else
-                    Stop
+                    Exit Select
             End Select
         End If
         dgv.CellFormattingDefault(e)
@@ -3539,11 +3519,10 @@ Public Class Form1
                     dgv.CellFormattingDefault(e)
 
                 Case Else
-                    Stop
                     dgv.CellFormattingDefault(e)
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -5132,14 +5111,13 @@ Public Class Form1
             Dim row As DataGridViewRow = dgv.Rows(index)
             Dim message As String = row.Cells(index:=1).FormattedValue.ToString
             Debug.WriteLine(message)
-            If message.EqualsNoCase(tabName) Then
+            If message.EqualsNoCase(b:=tabName) Then
                 Me.TabControlPage1.SelectedIndex = 3
                 dgv.CurrentCell = dgv.Rows(index).Cells(index:=2)
                 s_currentSummaryRow = index
                 Exit Sub
             End If
         Next
-        Stop
     End Sub
 
 #End Region ' TableLayoutPanelTop Button Events
@@ -5216,7 +5194,7 @@ Public Class Form1
         ' Prevent concurrent updates without holding the lock across awaits
         SyncLock _updatingLock
             If _updating Then
-                Stop
+                Debugger.Break()
                 Return
             End If
             _updating = True
@@ -5830,7 +5808,6 @@ Public Class Form1
                 End Using
             End Using
         Catch ex As Exception
-            Stop
             ' ignore errors
         End Try
     End Sub
@@ -6039,11 +6016,11 @@ Public Class Form1
             Me.ActiveInsulinValue.Text = activeInsulinStr
             _sgMiniDisplay.ActiveInsulinTextBox.Text = activeInsulinStr
         Catch ex As ArithmeticException
-            Stop
+            Debugger.Break()
             Throw New ArithmeticException(
                 message:=$"{ex.DecodeException()} exception in {NameOf(UpdateActiveInsulin)}")
         Catch innerException As Exception
-            Stop
+            Debugger.Break()
             Throw New ApplicationException(
                 message:=$"{innerException.DecodeException()} exception in {NameOf(UpdateActiveInsulin)}",
                 innerException)
@@ -6138,13 +6115,12 @@ Public Class Form1
 
                         Case "OTHER"
                             ' Ignored marker types
-                            Stop
 
                         Case "RESERVOIR_SET_CHANGE"
                             ' Ignored marker types
 
                         Case Else
-                            Stop
+                            Debugger.Break()
                     End Select
 
                     If shouldAdd Then
@@ -6226,7 +6202,7 @@ Public Class Form1
             End With
             Application.DoEvents()
         Catch innerException As Exception
-            Stop
+            Debugger.Break()
             Throw New ApplicationException(
                 message:=$"{innerException.DecodeException()} exception in {NameOf(UpdateActiveInsulinChart)}",
                 innerException)
@@ -6274,7 +6250,7 @@ Public Class Form1
                 .PlotHighLowLimitsAndTargetSg(targetSgOnly:=False)
             End With
         Catch innerException As Exception
-            Stop
+            Debugger.Break()
             Dim str As String = innerException.DecodeException()
             Dim message As String = $"{str} exception while plotting Markers in {NameOf(UpdateAllSummarySeries)}"
             Throw New ApplicationException(message, innerException)
@@ -6338,14 +6314,14 @@ Public Class Form1
                                          "RESERVOIR_SET_CHANGE"
                                         .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShield)
                                     Case Else
-                                        Stop
+                                        Debugger.Break()
                                 End Select
                             Else
                                 .UpdatePictureBox(imageId:=ImageEnum.SmartGuardShield)
                             End If
 
                         Case "RECONNECTING_TO_PUMP"
-                            Stop
+                            Debugger.Break()
 
                         Case "WARM_UP"
                             .UpdatePictureBox(imageId:=ImageEnum.ShieldDisabled)
@@ -6407,7 +6383,7 @@ Public Class Form1
                 Application.DoEvents()
             End If
         Catch innerException As Exception
-            Stop
+            Debugger.Break()
             Throw New ApplicationException(
                 message:=$"{innerException.DecodeException()} exception in {NameOf(UpdateAutoModeShield)}",
                 innerException)
@@ -6471,7 +6447,7 @@ Public Class Form1
             End If
             Me.CalibrationDueImage.Visible = PatientData.ConduitInRange
         Catch innerException As Exception
-            Stop
+            Debugger.Break()
             Throw New ApplicationException(
                 message:=$"{innerException.DecodeException()} exception in {NameOf(UpdateCalibrationTimeRemaining)}",
                 innerException)
@@ -6523,7 +6499,7 @@ Public Class Form1
                 .PlotHighLowLimitsAndTargetSg(targetSgOnly:=True)
             End With
         Catch innerException As Exception
-            Stop
+            Debugger.Break()
             Throw New ApplicationException(
                 message:=$"{innerException.DecodeException()} exception in {NameOf(UpdateChartTreatment)}",
                 innerException)
@@ -6582,14 +6558,13 @@ Public Class Form1
                 Case "LOW_GLUCOSE_SUSPENDED"
                     ' IGNORE HERE
                 Case "OTHER"
-                    Stop
                     ' IGNORE HERE
                 Case "TIME_CHANGE"
                     ' IGNORE HERE
                 Case "RESERVOIR_SET_CHANGE"
                     ' IGNORE HERE
                 Case Else
-                    Stop
+                    Debugger.Break()
             End Select
         Next
 
@@ -6854,7 +6829,6 @@ Public Class Form1
     ''' </remarks>
     Private Sub UpdateTimeInRange()
         If Me.TimeInRangeChart Is Nothing Then
-            Stop
             Exit Sub
         End If
 
@@ -6975,7 +6949,7 @@ Public Class Form1
                        "SmartGuard 100%",
                        $"SmartGuard {CInt(timeInAutoMode / OneDaySpan * 100)}%")
             Catch ex As Exception
-                Stop
+                Debugger.Break()
                 Me.SmartGuardLabel.Text = "SmartGuard ???%"
             End Try
         End If
@@ -7093,7 +7067,7 @@ Public Class Form1
             Try
                 Me.CursorStarted(pumpMessages:=True)
             Catch
-                Stop
+                Debugger.Break()
             End Try
 
             Me.UpdateAutoModeShield()

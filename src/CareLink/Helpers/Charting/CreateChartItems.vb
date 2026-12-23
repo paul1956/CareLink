@@ -313,7 +313,7 @@ Friend Module CreateChartItems
                                       image:=EmptyString)
                 basalLegend.CustomItems.Add(item)
             Case Else
-                Stop
+                Debugger.Break()
         End Select
         With s.EmptyPointStyle
             .BorderWidth = 2
@@ -562,7 +562,7 @@ Friend Module CreateChartItems
                 Return item.Index
             End If
         Next
-        Stop
+        Debugger.Break()
         Return -1
     End Function
 

@@ -35,7 +35,7 @@ Friend Module SgExtensions
     '''    to mmol/L using <see cref="MmolLUnitsDivisor"/> and rounded to one decimal place
     '''    by <see cref="RoundToSingle"/>.
     '''  - If <paramref name="item"/> has an unexpected <see cref="JsonValueKind"/>, the code
-    '''    triggers a debugger break (via <c>Stop</c>) in debug builds; such cases indicate
+    '''    triggers a debugger break (via  <see cref="Debugger.Break"/>) in debug builds; such cases indicate
     '''    a programming error or malformed JSON and should be investigated.
     ''' </remarks>
     ''' <exception cref="FormatException">Thrown when a string value cannot be parsed to a Single.</exception>
@@ -54,7 +54,7 @@ Friend Module SgExtensions
             Case JsonValueKind.Number
                 itemAsSingle = item.GetSingle
             Case Else
-                Stop
+                Debugger.Break()
         End Select
         Return If(itemAsSingle = 0,
                   "NaN",

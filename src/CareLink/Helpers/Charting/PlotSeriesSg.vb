@@ -73,7 +73,7 @@ Friend Module PlotSeriesSg
                     End If
                 End With
             Catch innerException As Exception
-                Stop
+                Debugger.Break()
                 Dim str As String = innerException.DecodeException()
                 Dim local As String = $"{NameOf(PlotSgSeries)}"
                 Throw New ApplicationException(

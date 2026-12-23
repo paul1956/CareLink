@@ -16,8 +16,6 @@ Public Module DeviceCarbRatioRecordExtensions
         If TimeOnly.TryParse(s:=s(0), result:=this.Time) Then
             this.Ratio = ParseSingle(s:=s(1)).RoundToSingle(digits:=1)
             this.IsValid = True
-        Else
-            ' preserve behavior: Stop was previously called on parse failure
         End If
     End Sub
 

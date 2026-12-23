@@ -38,7 +38,7 @@ Public Module CareLinkUserDataRecordHelpers
                 If String.IsNullOrWhiteSpace(value:=columnName) Then
                     cellStyle.SetCellStyle(align:=DataGridViewContentAlignment.MiddleRight, pad:=New Padding(all:=1))
                 Else
-                    Stop
+                    Debugger.Break()
                     Throw GetUnreachableException(
                         paramName:=$"Column {NameOf(columnName)} = {columnName}",
                         memberName:=NameOf(CareLinkUserDataRecordHelpers))

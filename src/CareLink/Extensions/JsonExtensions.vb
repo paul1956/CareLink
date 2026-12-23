@@ -44,8 +44,6 @@ Public Module JsonExtensions
             Return
         End If
         Select Case item.Value.ValueKind
-            Case JsonValueKind.Array
-                Stop
             Case JsonValueKind.Object
                 Dim jsonItem As String = item.Value.ElementToString()
                 Dim extendedInfo As Dictionary(Of String, JsonElement)
@@ -62,6 +60,12 @@ Public Module JsonExtensions
                  JsonValueKind.True,
                  JsonValueKind.False
                 resultDictionary.Add(item.Key, value:=item.Value.ElementToString())
+            Case JsonValueKind.Array
+                Debugger.Break()
+            Case JsonValueKind.Undefined
+                Debugger.Break()
+            Case JsonValueKind.Null
+                Debugger.Break()
         End Select
     End Sub
 
@@ -156,7 +160,7 @@ Public Module JsonExtensions
         Try
             Return JsonSerializer.Deserialize(Of T)(json, options:=DeserializationOptions)
         Catch ex As JsonException
-            Stop
+            Debugger.Break()
             LogMessage(message:=$"ERROR: failed deserializing JSON string: {ex.Message}", level:=LogLevel.ErrorLevel)
             Throw
         End Try
@@ -174,7 +178,7 @@ Public Module JsonExtensions
         Try
             Return JsonSerializer.Deserialize(Of T)(element, options:=DeserializationOptions)
         Catch ex As JsonException
-            Stop
+            Debugger.Break()
             LogMessage(message:=$"ERROR: failed deserializing JSON element: {ex.Message}", level:=LogLevel.ErrorLevel)
             Throw
         End Try
@@ -372,7 +376,7 @@ Public Module JsonExtensions
                         End If
                 End Select
             Catch ex As Exception
-                Stop
+                Debugger.Break()
                 'Throw
             End Try
         Next
@@ -461,7 +465,7 @@ Public Module JsonExtensions
         Try
             json = JsonSerializer.Serialize(value, options:=SerializerOptions)
         Catch ex As Exception
-            Stop
+            Debugger.Break()
             LogMessage(message:=$"ERROR: failed serializing object to JSON: {ex.Message}",
                        level:=LogLevel.ErrorLevel)
             Throw
@@ -518,7 +522,7 @@ Public Module JsonExtensions
         Try
             result = raw.ToDictionary(keySelector, elementSelector)
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
         Return result
     End Function

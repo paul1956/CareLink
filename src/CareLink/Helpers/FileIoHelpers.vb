@@ -138,7 +138,7 @@ Public Module FileIoHelpers
 
             Return New FileNameStruct(withPath, withoutPath:=filenameWithExtension)
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
         Return New FileNameStruct
     End Function

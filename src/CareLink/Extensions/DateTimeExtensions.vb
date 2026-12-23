@@ -229,7 +229,7 @@ Friend Module DateTimeExtensions
         Try
             Return marker.Timestamp.RoundDownToMinute()
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
         Return Nothing
     End Function
@@ -325,7 +325,7 @@ Friend Module DateTimeExtensions
         If dateAsString.TryParseDate(key, result) Then
             Return result
         End If
-        Stop
+        Debugger.Break()
         Dim message As String = $"String '{dateAsString}' with {NameOf(key)} = {key} from " &
                                 $"{memberName} line {sourceLineNumber} was not recognized as a valid " &
                                 "DateTime in any supported culture."

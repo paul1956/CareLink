@@ -128,7 +128,7 @@ Friend Class Client2
             Dim message As String =
                 $"No or malformed access {NameOf(tokenDataElement)} found: {exception} in {location}"
             LogMessage(message, level:=LogLevel.ErrorLevel)
-            Stop
+            Debugger.Break()
             Return Nothing
         End Try
     End Function
@@ -1077,12 +1077,14 @@ Friend Class Client2
     '''  Async variant of GetRecentData that uses Await and centralized resp inspection.
     ''' </summary>
     ''' <param name="retryTransientErrors">Whether to retry transient data requests immediately.</param>
+    ''' <param name="auditPatientFields">Whether to report unrecognized patient data fields.</param>
     ''' <returns>
     '''  Returns the last error message if the operation fails;
     '''  otherwise, returns the same <see langword="String"/> result as GetRecentData after setting
     '''  the PatientData and RecentData public variables.
     ''' </returns>
-    Public Async Function GetRecentDataAsync(Optional retryTransientErrors As Boolean = True) As Task(Of String)
+    Public Async Function GetRecentDataAsync(Optional retryTransientErrors As Boolean = True,
+                                             Optional auditPatientFields As Boolean = False) As Task(Of String)
         Dim message As String = ""
         Dim refreshTask As Task(Of JsonElement) = Nothing
         Dim hadAuthException As Boolean = False
@@ -1254,7 +1256,7 @@ Friend Class Client2
             Try
                 metaData = metaDataElement.FromJson(Of Metadata)()
             Catch ex As Exception
-                Stop
+                Debugger.Break()
                 Const parseFailed As String = "Failed to parse metadata element."
                 Throw New ApplicationException(message:=parseFailed)
             End Try
@@ -1294,15 +1296,14 @@ Friend Class Client2
 
             If needDownload Then
                 Await Me.DownloadFileAsync(requestUri, path:=destinationPath, serverTimestampUtc:=serverUtc)
-                Stop
+                Debugger.Break()
             End If
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
 
         Try
-            PatientDataElement = data.Values(index:=1)
-            DeserializePatientElement()
+            DeserializePatientElement(element:=data.Values(index:=1), auditFields:=auditPatientFields)
             WriteTokenFile(token:=PatientDataElement, path:=GetLastDownloadFileWithPath())
             Await Me.RefreshNotificationTextsAsync(patientData:=PatientDataElement, iconBundleUrl)
             NotifyPatientDataElementUpdated()

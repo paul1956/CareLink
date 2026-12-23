@@ -34,7 +34,7 @@ Public Class SG
             Me.RecordNumber = index + 1
             Me.Version = CInt(json(key:=NameOf(Version)))
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -177,7 +177,7 @@ Public Class SG
                       line1)
         Else
             If Debugger.IsAttached Then
-                Stop
+                Debugger.Break()
                 Dim stackFrame As New StackFrame(skipFrames:=0, needFileInfo:=True)
                 MsgBox(
                     heading:=$"{PatientData.SensorState} is unknown sensor message",

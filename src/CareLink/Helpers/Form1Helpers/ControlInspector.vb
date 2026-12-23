@@ -78,7 +78,7 @@ Friend Module ControlInspector
                         ' If the unnamed control is not a native ScrollBar or other native window,
                         ' break into debugger.
                         If Not IsNativeControl(ctrl:=current) Then
-                            Stop
+                            Debugger.Break()
                         End If
                     End If
                 End If
@@ -88,7 +88,7 @@ Friend Module ControlInspector
                     stack.Push(item:=child)
                 Next
             Else
-                Stop
+                Debugger.Break()
             End If
         End While
 

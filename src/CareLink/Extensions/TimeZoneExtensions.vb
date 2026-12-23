@@ -96,7 +96,7 @@ Friend Module TimeZoneExtensions
         Catch ex As TimeZoneNotFoundException
             ' Ignore and continue to search by name
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
 
         ' Cache system time zones for search

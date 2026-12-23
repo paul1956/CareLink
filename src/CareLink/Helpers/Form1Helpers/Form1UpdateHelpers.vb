@@ -102,7 +102,7 @@ Friend Module Form1UpdateHelpers
                                     row.Value,
                                     conversionType:=[property].PropertyType)
                             Case "Data"
-                                Stop
+                                Debugger.Break()
                             Case Else
                                 Throw GetUnreachableException(
                                     paramName:=[property].PropertyType.Name)
@@ -201,9 +201,9 @@ Friend Module Form1UpdateHelpers
                                         Next
                                         Return
                                     Case JsonValueKind.Undefined
-                                        Stop
+                                        Debugger.Break()
                                     Case JsonValueKind.Array
-                                        Stop
+                                        Debugger.Break()
                                     Case JsonValueKind.String
                                         Dim item As New SummaryRecord(recordNumber,
                                                                       kvp.Key,
@@ -220,7 +220,7 @@ Friend Module Form1UpdateHelpers
                                                                       message:="")
                                         listOfSummaryRecords.Add(item)
                                     Case JsonValueKind.Null
-                                        Stop
+                                        Debugger.Break()
                                 End Select
 
                             End If
@@ -250,14 +250,14 @@ Friend Module Form1UpdateHelpers
                                 listOfSummaryRecords.Add(item)
                             Next
                         Case Else
-                            Stop
+                            Debugger.Break()
                     End Select
                 Catch ex As Exception
                     elem = Nothing
                 End Try
             Catch ex As JsonException
                 ' Not JSON or malformed; fall through to legacy parsing.
-                Stop
+                Debugger.Break()
             End Try
         End If
 
@@ -308,11 +308,11 @@ Friend Module Form1UpdateHelpers
         Try
             Dim propertyInfo As PropertyInfo = obj.GetType.GetProperty(name:=$"{[property].Name}AsString")
             If propertyInfo Is Nothing Then
-                Stop
+                Debugger.Break()
             End If
             propertyInfo.SetValue(obj, row.Value, index:=Nothing)
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 
@@ -475,7 +475,7 @@ Friend Module Form1UpdateHelpers
             Dim t As Type = kvp.Value.GetType
             Select Case t
                 Case GetType(JsonElement)
-                    Stop
+                    Debugger.Break()
                 Case GetType(String)
                     If Not kvp.Value.IsValidJson() Then
                         Dim idx As Integer = 0
@@ -506,7 +506,7 @@ Friend Module Form1UpdateHelpers
                                            isTitle)
                     End If
                 Case Else
-                    Stop
+                    Debugger.Break()
             End Select
         End If
     End Sub
@@ -992,7 +992,7 @@ Friend Module Form1UpdateHelpers
                     ListOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp))
 
                 Case Else
-                    Stop
+                    Debugger.Break()
             End Select
         Next
 
@@ -1098,7 +1098,7 @@ Friend Module Form1UpdateHelpers
                             .PumpBannerStateLabel.Dock = DockStyle.Bottom
 
                         Case "PROCESSING_BG"
-                            Stop
+                            Debugger.Break()
 
                         Case "SG_BELOW_50_MGDL"
                             .PumpBannerStateLabel.BackColor = Color.IndianRed
@@ -1173,7 +1173,7 @@ Friend Module Form1UpdateHelpers
                     .PumpBannerStateLabel.ForeColor = ContrastingColor(baseColor:= .PumpBannerStateLabel.BackColor)
                 End With
             Else
-                Stop
+                Debugger.Break()
             End If
         Next
 

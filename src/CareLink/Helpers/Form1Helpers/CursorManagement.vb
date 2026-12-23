@@ -26,7 +26,6 @@ Friend Module CursorManagement
                 SetOwnerCursor(owner, newCursor:=Cursors.WaitCursor, pumpMessages)
             Catch
                 ' Ignore errors setting cursor
-                Stop
             End Try
         End If
     End Sub
@@ -66,7 +65,6 @@ Friend Module CursorManagement
                 SetOwnerCursor(owner, newCursor:=Cursors.Default, pumpMessages)
             Catch
                 ' Ignore errors setting cursor
-                Stop
             End Try
         End If
     End Sub
@@ -138,7 +136,6 @@ Friend Module CursorManagement
                 SetOwnerCursor(owner, newCursor:=Cursors.Default, pumpMessages)
             Catch
                 ' Ignore errors setting cursor
-                Stop
             End Try
         End If
     End Sub
@@ -158,7 +155,6 @@ Friend Module CursorManagement
                 SetOwnerCursor(owner, newCursor:=Cursors.WaitCursor, pumpMessages)
             Catch
                 ' Ignore errors setting cursor
-                Stop
             End Try
         End If
     End Sub
@@ -194,7 +190,6 @@ Friend Module CursorManagement
                         owner.Cursor = newCursor
                     Catch
                         ' Ignore errors setting cursor
-                        Stop
                     End Try
                 End Sub)
             owner.BeginInvoke(method)

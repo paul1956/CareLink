@@ -77,7 +77,7 @@ Friend Module CalloutHelpers
                 annotationText =
                     $"{markerTag0} {markerTag1} {markerTags(index:=2)}"
             Case Else
-                Stop
+                Debugger.Break()
         End Select
 
         Return annotationText

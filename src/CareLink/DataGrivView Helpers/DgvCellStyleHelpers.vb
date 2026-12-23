@@ -521,7 +521,7 @@ Friend Module DgvCellStyleHelpers
         Dim lastColumnIndex As Integer = dgv.Columns.Count - 1
         For i As Integer = 0 To lastColumnIndex
             If i > 0 AndAlso String.IsNullOrWhiteSpace(value:=dgv.Columns(index:=i).DataPropertyName) Then
-                Stop
+                Debugger.Break()
             End If
             Dim item As String = dgv.Columns(index:=i).DataPropertyName
             dgv.Columns(index:=i).Visible = Not HideColumn(Of T)(item)

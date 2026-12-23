@@ -264,7 +264,7 @@ Friend Module DgvExportHelpers
                                     worksheet.Cell(row:=i + 2, column).Style.DateFormat _
                                              .SetFormat(value:="[$-x-systime]h:mm:ss AM/PM")
                                 Case Else
-                                    Stop
+                                    Debugger.Break()
                                     align = XLAlignmentHorizontalValues.Left
                                     .Value = value
                             End Select
@@ -300,7 +300,7 @@ Friend Module DgvExportHelpers
                     buttonStyle:=MsgBoxStyle.OkOnly Or MsgBoxStyle.Information,
                     title:="I/O Error")
             Catch ex1 As Exception
-                Stop
+                Debugger.Break()
             End Try
         End If
     End Sub

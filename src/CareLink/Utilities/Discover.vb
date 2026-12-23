@@ -84,7 +84,6 @@ Public Module Discover
                 End If
             Catch ex As Exception
                 ' ignore here error will be handled outside the loop
-                Stop
             End Try
         Next
         If config.IsEmpty Then
@@ -323,13 +322,13 @@ Public Module Discover
                         Try
                             dr = json.FromJson(Of DiscoveryRoot)()
                         Catch ex As Exception
-                            Stop
+                            Debugger.Break()
                             Const message As String = "Failed to parse discovery response."
                             Throw New ApplicationException(message)
                         End Try
                         result = dr
                     Catch ex As Exception
-                        Stop
+                        Debugger.Break()
                         Throw
                     End Try
                     result.lastErrorMsg = String.Empty
@@ -366,7 +365,7 @@ Public Module Discover
         Catch ex As Exception
             lastErrorMsg = $"Unexpected error: {ex.Message}"
             LogMessage(message:=lastErrorMsg, verbose:=True)
-            Stop
+            Debugger.Break()
         End Try
 
         Return New DiscoveryRoot With {

@@ -114,11 +114,11 @@ Friend Module Form1CollectMarkersHelper
                                 basalDic(key) += value
                             End If
                         Case "UNDETERMINED"
-                            Stop
+                            ' handled elsewhere
                         Case "RECOMMENDED"
                             ' handled elsewhere
                         Case Else
-                            Stop
+                            Debugger.Break()
                             Throw GetUnreachableException(paramName:=item.Type)
                     End Select
                 Case "LOW_GLUCOSE_SUSPENDED"
@@ -143,7 +143,7 @@ Friend Module Form1CollectMarkersHelper
                 Case "RESERVOIR_SET_CHANGE"
                     AllMarkers.Add(item)
                 Case Else
-                    Stop
+                    Debugger.Break()
                     Throw GetUnreachableException(paramName:=item.Type)
             End Select
         Next

@@ -11,7 +11,7 @@ Public Class DeviceUnitsRecord
             Me.CarbUnits = txt(0).Trim
             Me.BgUnits = txt(1).Trim
         Else
-            Stop
+            Debugger.Break()
         End If
     End Sub
 

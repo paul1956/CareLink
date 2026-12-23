@@ -10,6 +10,7 @@ Imports System.Text.Json
 
 Friend Module LoginHelpers
 
+    Private ReadOnly s_reportedPatientFields As New HashSet(Of String)(Comparer)
     Private s_loginDialog As LoginDialog
 
     Public ReadOnly Property LoginDialog As LoginDialog
@@ -29,30 +30,48 @@ Friend Module LoginHelpers
 
     Public Property CurrentPdf As PdfSettingsRecord
 
+    Private Function LoadPatientFile(path As String) As Boolean
+        Try
+            Using document As JsonDocument = JsonDocument.Parse(File.ReadAllText(path))
+                DeserializePatientElement(document.RootElement.Clone(), auditFields:=True)
+            End Using
+            Return True
+        Catch ex As JsonException
+            LogMessage(message:=$"Invalid patient data file: {ex.Message}", level:=LogLevel.ErrorLevel)
+            MessageBox.Show(text:=$"Unable to load patient data: {ex.Message}",
+                            caption:="Invalid patient data file", buttons:=MessageBoxButtons.OK,
+                            icon:=MessageBoxIcon.Error)
+        Catch ex As IOException
+            LogMessage(message:=$"Unable to read patient data file: {ex.Message}", level:=LogLevel.ErrorLevel)
+            MessageBox.Show(text:=$"Unable to read patient data file: {ex.Message}",
+                            caption:="Patient data file error", buttons:=MessageBoxButtons.OK,
+                            icon:=MessageBoxIcon.Error)
+        Catch ex As UnauthorizedAccessException
+            LogMessage(message:=$"Unable to read patient data file: {ex.Message}", level:=LogLevel.ErrorLevel)
+            MessageBox.Show(text:=$"Unable to read patient data file: {ex.Message}",
+                            caption:="Patient data file error", buttons:=MessageBoxButtons.OK,
+                            icon:=MessageBoxIcon.Error)
+        End Try
+
+        Return False
+    End Function
+
     ''' <summary>
     '''  Deserializes the patient data element and updates related global variables.
     ''' </summary>
-    Friend Sub DeserializePatientElement()
-        Try
-            Dim pd As PatientDataInfo = Nothing
-            Try
-                pd = PatientDataElement.FromJson(Of PatientDataInfo)()
-            Catch ex As JsonException
-                MessageBox.Show(text:=$"Error deserializing patient data (parse failed): {ex.Message}",
-                                caption:="Deserialization Error",
-                                buttons:=MessageBoxButtons.OK,
-                                icon:=MessageBoxIcon.Error)
-                Stop
-            End Try
-            PatientData = pd
-            IsFlexFitReset()
-        Catch ex As Exception
-            MessageBox.Show(text:=$"Error deserializing patient data: {ex.Message}",
-                            caption:="Deserialization Error",
-                            buttons:=MessageBoxButtons.OK,
-                            icon:=MessageBoxIcon.Error)
-            Stop
-        End Try
+    Friend Sub DeserializePatientElement(Optional auditFields As Boolean = False)
+        DeserializePatientElement(PatientDataElement, auditFields)
+    End Sub
+
+    Friend Sub DeserializePatientElement(element As JsonElement, auditFields As Boolean)
+        Dim fields As ISet(Of String) =
+            If(auditFields,
+               New HashSet(Of String)(Comparer),
+               Nothing)
+        Dim pd As PatientDataInfo = ParsePatientData(element, unknownFields:=fields)
+        PatientDataElement = element
+        PatientData = pd
+        IsFlexFitReset()
 
         If PatientData.TimeFormat = "HR_12" Then
             TimeWithMinuteFormat = TimeFormatTwelveHourWithMinutes
@@ -60,6 +79,38 @@ Friend Module LoginHelpers
         Else
             TimeWithMinuteFormat = TimeFormatMilitaryWithMinutes
             TimeWithoutMinuteFormat = TimeFormatMilitaryWithoutMinutes
+        End If
+
+        If fields IsNot Nothing AndAlso fields.Count > 0 Then
+            Dim keySelector As Func(Of String, String) =
+                Function(field As String)
+                    Return field
+                End Function
+            Dim report As String =
+                String.Join(separator:=vbCrLf, values:=fields.OrderBy(keySelector, Comparer))
+            If Debugger.IsAttached Then
+                Debug.WriteLine(message:=$"Unexpected patient data fields:{Environment.NewLine}{report}")
+                Debugger.Break()
+            Else
+                Dim newFields As New List(Of String)()
+                SyncLock s_reportedPatientFields
+                    For Each field As String In fields
+                        If s_reportedPatientFields.Add(field) Then newFields.Add(field)
+                    Next
+                End SyncLock
+                If newFields.Count > 0 Then
+                    newFields.Sort(Comparer)
+                    report = String.Join(separator:=Environment.NewLine, values:=newFields)
+                    LogMessage(message:=$"Unexpected patient data fields:{Environment.NewLine}{report}",
+                               level:=LogLevel.ErrorLevel)
+                    MessageBox.Show(text:="The patient data contains unrecognized fields. " &
+                                          "Please report these field names as a bug; you can continue using the app." &
+                                          Environment.NewLine & Environment.NewLine & report,
+                                    caption:="Unexpected patient data fields",
+                                    buttons:=MessageBoxButtons.OK,
+                                    icon:=MessageBoxIcon.Warning)
+                End If
+            End If
         End If
     End Sub
 
@@ -147,8 +198,10 @@ Friend Module LoginHelpers
                 owner.Text = $"{SavedTitle} Using Test Data from 'SampleUserV2Data.json'"
                 CurrentDateCulture = New CultureInfo(name:="en-US")
                 Dim path As String = GetTestDataPath()
-                PatientDataElement = ReadJsonElementFromFile(path)
-                DeserializePatientElement()
+                If Not LoadPatientFile(path) Then
+                    SetServerUpdateTimer(Start:=serverTimerEnabled)
+                    Return False
+                End If
                 owner.MenuShowMiniDisplay.Visible = Debugger.IsAttached
                 Dim fileDate As Date = File.GetLastWriteTime(path)
                 Dim msg As String = fileDate.ToShortDateTime
@@ -205,10 +258,15 @@ Friend Module LoginHelpers
                     Return False
                 End If
                 Dim lastErrorMessage As String =
-                    Await Form1.Client.GetRecentDataAsync()
+                    Await Form1.Client.GetRecentDataAsync(auditPatientFields:=True)
+                If Not String.IsNullOrEmpty(value:=lastErrorMessage) Then
+                    owner.LoginStatus.ReportLoginStatus(hasErrors:=True, lastErrorMessage)
+                    SetServerUpdateTimer(Start:=serverTimerEnabled)
+                    Return False
+                End If
 
                 owner._livePollingEnabled = True
-                If String.IsNullOrEmpty(value:=lastErrorMessage) AndAlso Not IsPatientDataEmpty() Then
+                If Not IsPatientDataEmpty() Then
                     owner._livePolling.Observe(data:=PatientData,
                                                observationTicks:=Stopwatch.GetTimestamp())
                     If Not My.Settings.CareLinkPartner AndAlso
@@ -292,11 +350,13 @@ Friend Module LoginHelpers
                         End Using
 
                 End Select
+                If Not LoadPatientFile(path:=lastDownloadFileWithPath) Then
+                    SetServerUpdateTimer(Start:=serverTimerEnabled)
+                    Return False
+                End If
                 owner.TabControlPage1.Visible = True
                 owner.TabControlPage2.Visible = True
                 CurrentDateCulture = lastDownloadFileWithPath.ExtractCulture(fixedPart, fuzzy:=True)
-                PatientDataElement = ReadJsonElementFromFile(path:=lastDownloadFileWithPath)
-                DeserializePatientElement()
                 owner._livePollingEnabled = False
                 owner.MenuShowMiniDisplay.Visible = Debugger.IsAttached
                 Dim fileDate As Date = File.GetLastWriteTime(path:=lastDownloadFileWithPath)
@@ -617,7 +677,7 @@ Friend Module LoginHelpers
                                 Form1.MenuStartManuallyImportDeviceSettings.PerformClick()
 
                                 newPdfFile = True
-                                Stop
+                                Debugger.Break()
                             End While
                         End If
                         If Not newPdfFile Then

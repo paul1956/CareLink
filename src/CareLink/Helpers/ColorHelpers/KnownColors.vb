@@ -75,7 +75,7 @@ Friend Module KnownColors
         If GetAllKnownColors.TryGetValue(key, value) Then
             Return value
         End If
-        Stop
+        Debugger.Break()
         Return KnownColor.Red
     End Function
 
@@ -91,7 +91,7 @@ Friend Module KnownColors
         If index = -1 Then
             Return "Unknown"
         End If
-        Stop
+        Debugger.Break()
         Return GetAllKnownColors.Keys(index)
     End Function
 

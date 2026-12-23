@@ -217,7 +217,7 @@ Friend Module PlotMarkers
             Case "MANUAL_BASAL_DELIVERY"
                 Return $"{minBasalMsg}Manual Basal: {amount}U"
             Case Else
-                Stop
+                Debugger.Break()
                 Return $"{minBasalMsg}Basal: {amount}U"
         End Select
     End Function
@@ -425,10 +425,10 @@ Friend Module PlotMarkers
                     Case "RESERVOIR_SET_CHANGE"
                         ' Ignore here, handled elsewhere
                     Case Else
-                        Stop
+                        Debugger.Break()
                 End Select
             Catch innerException As Exception
-                Stop
+                Debugger.Break()
                 Dim str As String = innerException.DecodeException()
                 Dim message As String = $"{str} exception in {memberName} at {sourceLineNumber}"
                 Throw New ApplicationException(message, innerException)
@@ -538,10 +538,10 @@ Friend Module PlotMarkers
                                                       text)
                                     End If
                                 Else
-                                    Stop
+                                    Debugger.Break()
                                 End If
                             Case Else
-                                Stop
+                                Debugger.Break()
                         End Select
 
                     Case "LOW_GLUCOSE_SUSPENDED"
@@ -600,10 +600,10 @@ Friend Module PlotMarkers
                         ' Ignore here
 
                     Case Else
-                        Stop
+                        Debugger.Break()
                 End Select
             Catch innerException As Exception
-                Stop
+                Debugger.Break()
                 Dim str As String = innerException.DecodeException()
                 Dim local As String = NameOf(PlotTreatmentMarkers)
                 Dim message As String = $"{str} exception in {local} at {memberName} line {sourceLineNumber}"

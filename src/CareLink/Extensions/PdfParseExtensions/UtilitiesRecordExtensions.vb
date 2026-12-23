@@ -11,19 +11,18 @@ Public Module UtilitiesRecordExtensions
         If sTable Is Nothing Then Return
         Try
             If Not sTable.IsValid Then
-                Stop
                 Exit Sub
             End If
-            this.TimeFormat = sTable.GetSingleLineValue(Of String)("Time Format ")
-            this.Brightness = sTable.GetSingleLineValue(Of String)("Brightness ")
-            Dim s As String = sTable.GetSingleLineValue(Of String)("Backlight Timeout ")
+            this.TimeFormat = sTable.GetSingleLineValue(Of String)(key:="Time Format ")
+            this.Brightness = sTable.GetSingleLineValue(Of String)(key:="Brightness ")
+            Dim s As String = sTable.GetSingleLineValue(Of String)(key:="Backlight Timeout ")
             If s.EndsWith(value:="s"c) Then
                 this.BackLightTimeout = New TimeSpan(
                 hours:=0,
                 minutes:=0,
                 seconds:=CInt(s.Split(separator:=" ", Options)(0)))
             Else
-                Stop
+                Debugger.Break()
             End If
             this.BlockMode = sTable.GetSingleLineValue(Of String)(key:="Block Mode ")
             this.AudioOptions = sTable.GetSingleLineValue(Of String)(key:="Audio Options ")

@@ -247,7 +247,7 @@ Friend Module SpeechSupport
                         page)
                     My.Settings.SystemSpeechHelpShown = page.Verification.Checked
                 Case Else
-                    Stop
+                    Debugger.Break()
             End Select
         End If
         If Not Form1.StatusStripSpeech.Text.Contains("too soon") Then
@@ -364,8 +364,8 @@ Friend Module SpeechSupport
 
             Form1.MenuOptionsSpeechRecognitionEnabled.Checked = True
         Catch ex As Exception
+            Debugger.Break()
             LogMessage(message:=ex.Message, level:=LogLevel.ErrorLevel)
-            Stop
         End Try
 
     End Sub

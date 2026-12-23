@@ -217,7 +217,7 @@ Partial Public Class CareLinkUserDataRecord
                  NameOf(My.Settings.TiTrTreatmentTargetPercent)
                 ' Ignore as these are not user based settings
             Case Else
-                Stop
+                Debugger.Break()
         End Select
     End Sub
 

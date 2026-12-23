@@ -675,7 +675,7 @@ Public Class LoginDialog
                 Form1.Client = New Client2(serverRegion)
                 Const loginFailed As String = "Login failed: Client.InitAsync() did not complete successfully."
                 lastErrorMsg = If(Await Form1.Client.InitAsync(),
-                                  Await Form1.Client.GetRecentDataAsync(),
+                                  Await Form1.Client.GetRecentDataAsync(auditPatientFields:=True),
                                   loginFailed)
             End If
             If String.IsNullOrWhiteSpace(value:=lastErrorMsg) Then
@@ -779,7 +779,7 @@ Public Class LoginDialog
                 End Select
             End If
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         Finally
             Me.Ok_Button.Enabled = True
             Me.Cancel_Button.Enabled = True
@@ -1115,7 +1115,7 @@ Public Class LoginDialog
                 Me.CarePartnerCheckBox.Checked = False
             End If
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
 
     End Sub

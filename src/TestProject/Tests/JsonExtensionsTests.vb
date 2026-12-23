@@ -30,7 +30,8 @@ Public Class JsonExtensionsTests
 
     <Fact>
     Public Sub FromJson_Element_Deserializes()
-        Dim result As List(Of Integer) = ParseJsonElement("[1,2,3]").FromJson(Of List(Of Integer))()
+        Dim result As List(Of Integer) =
+            ParseJsonElement(json:="[1,2,3]").FromJson(Of List(Of Integer))()
 
         result.Should().Equal(1, 2, 3)
     End Sub
@@ -155,8 +156,85 @@ Public Class JsonExtensionsTests
     Public Sub Parse_ReturnsIndependentJsonElement()
         Dim element As JsonElement = ParseJsonElement(json:="{""items"":[1,null]}")
 
-        element.GetProperty(propertyName:="items")(0).GetInt32().Should().Be(expected:=1)
-        element.GetProperty(propertyName:="items")(1).ValueKind.Should().Be(expected:=JsonValueKind.Null)
+        element.GetProperty(propertyName:="items")(index:=0).GetInt32().Should().Be(expected:=1)
+        element.GetProperty(propertyName:="items")(index:=1).ValueKind.Should().Be(expected:=JsonValueKind.Null)
+    End Sub
+
+    <Fact>
+    Public Sub PatientData_BundledSampleDeserializesWithAudit()
+        Dim json As String = System.IO.File.ReadAllText(path:=FileIoHelpers.GetTestDataPath())
+        Dim fields As New HashSet(Of String)(Comparer)
+
+        Dim patient As PatientDataInfo =
+            ParsePatientData(element:=ParseJsonElement(json),
+                             unknownFields:=fields)
+
+        patient.Should().NotBeNull()
+        patient.Markers.Should().NotBeNullOrEmpty()
+    End Sub
+
+    <Fact>
+    Public Sub PatientData_FailedLoadPreservesCurrentData()
+        Dim previousPatient As PatientDataInfo = PatientData
+        Dim previousElement As JsonElement = PatientDataElement
+        Dim currentPatient As New PatientDataInfo With {.TimeFormat = "HR_12"}
+        Dim currentElement As JsonElement = ParseJsonElement(json:="{""timeFormat"":""HR_12""}")
+        Try
+            PatientData = currentPatient
+            PatientDataElement = currentElement
+            Dim invalid As JsonElement = ParseJsonElement(json:="{""timeFormat"":42}")
+            Dim action As Action = Sub() DeserializePatientElement(element:=invalid, auditFields:=False)
+
+            action.Should().Throw(Of JsonException)()
+            PatientData.Should().BeSameAs(expected:=currentPatient)
+            PatientDataElement.GetRawText().Should().Be(expected:=currentElement.GetRawText())
+        Finally
+            PatientData = previousPatient
+            PatientDataElement = previousElement
+        End Try
+    End Sub
+
+    <Theory>
+    <InlineData("null")>
+    <InlineData("[]")>
+    <InlineData("{}")>
+    <InlineData("{""unrelated"":1}")>
+    <InlineData("{""timeFormat"":42}")>
+    Public Sub PatientData_InvalidContentThrows(json As String)
+        Dim element As JsonElement = ParseJsonElement(json)
+        Dim action As Action = Sub() ParsePatientData(element, unknownFields:=Nothing)
+
+        action.Should().Throw(Of JsonException)()
+    End Sub
+
+    <Fact>
+    Public Sub PatientData_RecognizesCaseInsensitiveFieldsAndDoesNotInspectJsonDictionaries()
+        Dim json As String = "{""TIMEFORMAT"":""HR_12"",""notificationHistory"":{" &
+            """activeNotifications"":[{""additionalInfo"":{""arbitrary"":{ ""value"":1 }}}]}}"
+        Dim fields As New HashSet(Of String)(Comparer)
+
+        Dim patient As PatientDataInfo = ParsePatientData(ParseJsonElement(json), unknownFields:=fields)
+
+        patient.TimeFormat.Should().Be(expected:="HR_12")
+        fields.Should().BeEmpty()
+    End Sub
+
+    <Fact>
+    Public Sub PatientData_ReportsUnknownFieldsAndKeepsKnownAndExtensionData()
+        Dim json As String = "{""timeFormat"":""HR_12"",""newRoot"":null," &
+            """pumpBannerState"":[{""type"":""one"",""newBanner"":1},{""newBanner"":2}]," &
+            """markers"":[{""data"":{""dataValues"":{""amount"":3,""newValue"":{}}}}]}"
+        Dim fields As New HashSet(Of String)(Comparer)
+
+        Dim patient As PatientDataInfo = ParsePatientData(ParseJsonElement(json), unknownFields:=fields)
+
+        patient.TimeFormat.Should().Be(expected:="HR_12")
+        patient.PumpBannerState(0).Type.Should().Be(expected:="one")
+        patient.Markers(0).Data.DataValues.AdditionalProperties.Should().ContainKey(expected:="newValue")
+        Dim expectation As String() =
+            {"$.newRoot", "$.pumpBannerState[].newBanner",
+             "$.markers[].data.dataValues.newValue"}
+        fields.Should().BeEquivalentTo(expectation)
     End Sub
 
     <Fact>

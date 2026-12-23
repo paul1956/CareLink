@@ -6,7 +6,7 @@ Public Class LowAlertRecord
 
     Public Sub New(s As StringTable.Row, valueUnits As String)
         If s.Columns.Count <> 5 Then
-            Stop
+            Debugger.Break()
         End If
         Dim s1() As String = s.Columns(index:=0).Split(separator:=" ", Options)
         Select Case s1.Length
@@ -16,11 +16,11 @@ Public Class LowAlertRecord
                 If s1(0).Length = 0 Then
                     Exit Sub
                 End If
-                Stop
+                Debugger.Break()
                 Exit Sub
             Case 2
             Case Else
-                Stop
+                Debugger.Break()
         End Select
 
         Me.ValueUnits = valueUnits

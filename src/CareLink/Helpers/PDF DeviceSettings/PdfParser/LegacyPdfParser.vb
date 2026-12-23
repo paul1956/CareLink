@@ -358,7 +358,7 @@ Public Module LegacyPdfParser
                     SetIsValid(record, value:=False)
                     Throw
                 End If
-                Stop
+                Debugger.Break()
             End Try
         Next
         Try

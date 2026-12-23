@@ -140,10 +140,10 @@ Public Class PdfSettingsRecord
                 snoozeOn = "On"
                 snoozeTime = splitSnoozeLine(1)
             Else
-                Stop
+                Debugger.Break()
             End If
         Else
-            Stop
+            Debugger.Break()
         End If
     End Sub
 

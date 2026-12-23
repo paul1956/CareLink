@@ -104,7 +104,7 @@ Friend Module FileUtilities
                 fs.Write(buffer, offset:=0, count:=buffer.Length)
             End Using
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
     End Sub
 

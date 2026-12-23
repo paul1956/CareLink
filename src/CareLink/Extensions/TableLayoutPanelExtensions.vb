@@ -66,7 +66,7 @@ Friend Module TableLayoutPanelExtensions
                     CType(c, TableLayoutPanel).Controls(index:=0).Text = tableName
             End Select
         Catch ex As Exception
-            Stop
+            Debugger.Break()
             ' Handle any exceptions that may occur during the setting of the table name.
         End Try
     End Sub
@@ -108,7 +108,7 @@ Friend Module TableLayoutPanelExtensions
                 Case TypeOf panel.Controls(index:=0) Is Label
                     CType(panel.Controls(index:=0), Label).Text = $"{CInt(rowIndex)} {rowIndex}"
                 Case Else
-                    Stop
+                    Debugger.Break()
             End Select
         Catch
         End Try

@@ -33,7 +33,7 @@ Friend Module ItemIndexesModule
         If [Enum].TryParse(enumType:=GetType(ServerDataEnum), value:=key, result) Then
             Return CType(result, ServerDataEnum)
         End If
-        Stop
+        Debugger.Break()
         Dim message As String = $"{key} was not found in {NameOf(ServerDataEnum)}"
         Throw New ArgumentException(message)
     End Function

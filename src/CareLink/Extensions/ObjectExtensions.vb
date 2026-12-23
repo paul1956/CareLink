@@ -64,7 +64,7 @@ Friend Module ObjectExtensions
                            value:=$"{fi.GetValue(obj:=instance)?.ToString}")
             Next
         Catch ex As Exception
-            Stop
+            Debugger.Break()
         End Try
         If second.Count > 0 Then
             For Each kvp As KeyValuePair(Of String, String) In second
