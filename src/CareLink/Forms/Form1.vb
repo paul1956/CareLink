@@ -6815,7 +6815,7 @@ Public Class Form1
             ' Ensure cached composed image is updated for flex battery state
             Me.SchedulePumpBatteryRefresh(pictureBox:=Me.PumpBatteryPictureBox)
         Else
-            ' Read the battery level once and reuse the userName below so the
+            ' Read the battery level once and reuse batteryLeftPercent below so the
             ' UI is consistent and we don't reference an uninitialized variable.
             Dim batteryLeftPercent As Integer =
                 PatientData.PumpBatteryLevelPercent
