@@ -6895,8 +6895,8 @@ Public Class Form1
                     .Last().BorderWidth = 2
                 End If
             End With
-            .Series(NameOf(TimeInRangeSeries))("PieLabelStyle") = "Disabled"
-            .Series(NameOf(TimeInRangeSeries))("PieStartAngle") = "270"
+            .Series(name:=NameOf(TimeInRangeSeries))(name:="PieLabelStyle") = "Disabled"
+            .Series(name:=NameOf(TimeInRangeSeries))(name:="PieStartAngle") = "270"
         End With
 
         Me.AboveHighLimitValueLabel.Text = $"{GetAboveHyperLimit.Str}%"
