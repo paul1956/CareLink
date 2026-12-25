@@ -328,10 +328,10 @@ Public Class PdfPigGridExtractorTests
                          actual:=table.Rows.Count)
             Dim expected As IEnumerable(Of String) =
                 {"first continuation", "inside", "last"}
-            Assert.Equal(expected:=expected,
+            Assert.Equal(expected,
                          actual:=table.Rows(index:=0).Columns)
             expected = {"lower", "", ""}
-            Assert.Equal(expected:=expected,
+            Assert.Equal(expected,
                          actual:=table.Rows(index:=1).Columns)
             Dim header As PdfRectangle() = {
                 New PdfRectangle(x1:=0.0, y1:=360.0, x2:=100.0, y2:=370.0),
@@ -349,10 +349,10 @@ Public Class PdfPigGridExtractorTests
                                   rowEdges,
                                   spanWidths:=New List(Of Integer()) From {widths, integers})
             expected = {"first inside continuation", "", "last"}
-            Assert.Equal(expected:=expected,
+            Assert.Equal(expected,
                          actual:=merged.Rows(index:=0).Columns)
             expected = {"lower", "", ""}
-            Assert.Equal(expected:=expected,
+            Assert.Equal(expected,
                          actual:=merged.Rows(index:=1).Columns)
             Dim testCode As Action =
                 Sub()
@@ -530,9 +530,8 @@ Public Class PdfPigGridExtractorTests
             Function(alert As HighAlertRecord)
                 Return alert.HighLimit
             End Function
-        Dim expected4 As IEnumerable(Of String) =
-            {"165", "200", "165"}
-        Assert.Equal(expected:=expected4,
+        expected = {"165", "200", "165"}
+        Assert.Equal(expected,
                      actual:=alerts.HighAlert.Select(selector))
         Dim action As Action(Of HighAlertRecord) =
             Sub(alert As HighAlertRecord)

@@ -7,19 +7,6 @@ Imports System.Runtime.CompilerServices
 Friend Module Form1CollectMarkersHelper
 
     ''' <summary>
-    '''  Scales the "unitValue" in the marker's data, converting it to a string
-    '''  representation if necessary.
-    ''' </summary>
-    ''' <param name="item">The marker to scale.</param>
-    ''' <returns>A new <cref name="Marker"/> with the scaled "unitValue".</returns>
-    <Extension>
-    Private Function ScaleMarker(item As Marker) As Marker
-        Dim newMarker As Marker = item
-        item.Data.DataValues.UnitValue = item.GetUnitValue().ScaleSg
-        Return newMarker
-    End Function
-
-    ''' <summary>
     '''  Sorts and filters the list of low glucose suspended markers.
     '''  Ensures correct ordering and updates record numbers.
     ''' </summary>
@@ -96,8 +83,8 @@ Friend Module Form1CollectMarkersHelper
                     Dim item3 As New BgReading(item, recordNumber:=BgReadingMarkers.Count + 1)
                     BgReadingMarkers.Add(item:=item3)
                 Case "CALIBRATION"
-                    AllMarkers.Add(item:=item.ScaleMarker)
-                    Dim item4 As New Calibration(item:=item.ScaleMarker(),
+                    AllMarkers.Add(item)
+                    Dim item4 As New Calibration(item,
                                                  recordNumber:=CalibrationMarkers.Count + 1)
                     CalibrationMarkers.Add(item:=item4)
                 Case "INSULIN"

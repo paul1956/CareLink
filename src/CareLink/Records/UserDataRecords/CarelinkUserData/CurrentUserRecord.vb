@@ -15,8 +15,8 @@ Public Class CurrentUserRecord
             Form1.UseAdvanceAITDecayCheckBox.Enabled = True
         End If
         Me.CurrentTarget = If(NativeMmolL,
-                              Target6_7mmol,
-                              Target120mgDl)
+                              MmolL6_7Target,
+                              MmDl120Target)
     End Sub
 
     Public Property CarbRatios As New List(Of CarbRatioRecord)

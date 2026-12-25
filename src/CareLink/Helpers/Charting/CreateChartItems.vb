@@ -9,24 +9,24 @@ Imports System.Windows.Forms.DataVisualization.Charting
 Friend Module CreateChartItems
 
     Private ReadOnly s_mgdLValues As New List(Of Single) From {
-        MinMmDl50,
+        MmDl50Min,
         100,
         150,
         200,
         250,
         300,
         350,
-        MaxMmDl400}
+        MmDl400Max}
 
     Private ReadOnly s_mmolLValues As New List(Of Single) From {
-        MinMmolL2_8,
+        MmolL2_8Min,
         5.6,
         8.3,
-        11.1,
-        13.9,
-        16.7,
-        19.4,
-        MaxMmolL22_2}
+        11.0,
+        14.9,
+        17.0,
+        19.0,
+        MmolL22Max}
 
     ''' <summary>
     '''  Creates a base series with common properties for charting.

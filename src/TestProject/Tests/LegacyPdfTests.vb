@@ -40,7 +40,7 @@ Public Class LegacyPdfTests
         Dim expected As IEnumerable(Of String) =
             {"Basal 1", "Basal 2", "Basal 3", "Basal 4",
              "Basal 5", "Workday", "Day Off", "Sick Day"}
-        Assert.Equal(expected:=expected,
+        Assert.Equal(expected,
                      actual:=record.Basal.NamedBasal.Keys)
         Assert.Contains(collection:=record.Basal.NamedBasal.Values,
                         filter:=Function(pattern As NamedBasalRecord) pattern.Active AndAlso pattern.IsValid)

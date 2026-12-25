@@ -162,7 +162,7 @@ Public Class DateTimeExtensionsTests
                                  minute:=minute,
                                  second:=0)
 
-        Assert.Equal(expected:=expected,
+        Assert.Equal(expected,
                      actual:=dateTime.IsDayTime(limit, high:=True))
     End Sub
 
@@ -193,7 +193,7 @@ Public Class DateTimeExtensionsTests
                                  minute:=minute,
                                  second:=0)
 
-        Assert.Equal(expected:=expected,
+        Assert.Equal(expected,
                      actual:=dateTime.IsDayTime(limit, high))
     End Sub
 

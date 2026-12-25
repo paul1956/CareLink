@@ -87,13 +87,12 @@ Public Class SystemVariablesTests
     Public Sub GetTirHighLimit_ReturnsCorrectValue_ForUnits()
         TestNativeUnitsScope.SetUnits(asMmolL:=True)
         Dim highLimitMmol As Single = GetTirHighLimit()
-        highLimitMmol.Should().Be(expected:=TirHighMmol10)
+        highLimitMmol.Should().Be(expected:=MmolL10TirHigh)
         TestNativeUnitsScope.SetUnits(asMmolL:=False)
         Dim highLimitMgdl As Single = GetTirHighLimit()
-        highLimitMgdl.Should().Be(expected:=TirHighMmDl180)
+        highLimitMgdl.Should().Be(expected:=MmDl180TirHigh)
         Dim convertedHighLimit As Single = highLimitMmol * MmolLUnitsDivisor
-        convertedHighLimit.Should().BeApproximately(expectedValue:=highLimitMgdl,
-                                                    precision:=0.01F)
+        Math.Round(a:=convertedHighLimit).Should().Be(expected:=CDbl(highLimitMgdl))
         RestoreDefaults()
     End Sub
 
@@ -109,13 +108,12 @@ Public Class SystemVariablesTests
     Public Sub GetTirLowLimit_ReturnsCorrectValue_ForUnits()
         TestNativeUnitsScope.SetUnits(asMmolL:=True)
         Dim lowLimitMmol As Single = GetTirLowLimit()
-        lowLimitMmol.Should().Be(expected:=TirLowMmDl3_89)
+        lowLimitMmol.Should().Be(expected:=MmolL3_9TirLow)
         TestNativeUnitsScope.SetUnits(asMmolL:=False)
         Dim lowLimitMgdl As Single = GetTirLowLimit()
-        lowLimitMgdl.Should().Be(expected:=TirLowMmol70)
+        lowLimitMgdl.Should().Be(expected:=MmDl70TirLow)
         Dim convertedLowLimit As Single = lowLimitMmol * MmolLUnitsDivisor
-        convertedLowLimit.Should().BeApproximately(expectedValue:=lowLimitMgdl,
-                                                   precision:=0.5F)
+        Math.Round(a:=convertedLowLimit).Should().Be(expected:=CDbl(lowLimitMgdl))
         RestoreDefaults()
     End Sub
 
@@ -123,7 +121,7 @@ Public Class SystemVariablesTests
     Public Sub GetTirLowLimitWithUnits_UsesDecimalSeparator()
         TestNativeUnitsScope.SetUnits(asMmolL:=True)
         DecimalSeparator = ","
-        Dim expected As String = "3,89 Mmol/l"
+        Dim expected As String = "3,9 Mmol/l"
         GetTirLowLimitWithUnits().Should().Be(expected)
         RestoreDefaults()
     End Sub
@@ -194,11 +192,11 @@ Public Class SystemVariablesTests
     Public Sub TirLimits_UseNativeUnitsOnlyWhenUnitIsOmitted(nativeUnits As Boolean)
         TestNativeUnitsScope.SetUnits(asMmolL:=nativeUnits)
         GetTirHighLimit().Should().Be(expected:=If(nativeUnits, 10.0F, 180.0F))
-        GetTirLowLimit().Should().Be(expected:=If(nativeUnits, 3.89F, 70.0F))
+        GetTirLowLimit().Should().Be(expected:=If(nativeUnits, 3.9F, 70.0F))
         GetTirHighLimit(asMmolL:=Nothing).Should().Be(expected:=If(nativeUnits, 10.0F, 180.0F))
-        GetTirLowLimit(asMmolL:=Nothing).Should().Be(expected:=If(nativeUnits, 3.89F, 70.0F))
+        GetTirLowLimit(asMmolL:=Nothing).Should().Be(expected:=If(nativeUnits, 3.9F, 70.0F))
         GetTirHighLimit(asMmolL:=True).Should().Be(expected:=10.0F)
-        GetTirLowLimit(asMmolL:=True).Should().Be(expected:=3.89F)
+        GetTirLowLimit(asMmolL:=True).Should().Be(expected:=3.9F)
         GetTirHighLimit(asMmolL:=False).Should().Be(expected:=180.0F)
         GetTirLowLimit(asMmolL:=False).Should().Be(expected:=70.0F)
     End Sub

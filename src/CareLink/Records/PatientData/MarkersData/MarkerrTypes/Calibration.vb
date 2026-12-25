@@ -59,6 +59,13 @@ Public Class Calibration
         End Get
     End Property
 
+    ''' <summary>
+    '''  Unit Value is always in mg/dL. If the user has selected mmol/L,
+    '''  then the value is converted to mmol/L for display purposes.
+    '''  The conversion is done by dividing the mg/dL value by 18.0182 and rounding to 1 decimal place.
+    '''  If the mg/dL value is invalid, then the mmol/L value is also invalid.
+    ''' </summary>
+    ''' <returns></returns>
     <DisplayName("Unit Value")>
     <Column(Order:=7, TypeName:=NameOf([Single]))>
     Public Property UnitValue As Single
@@ -67,10 +74,7 @@ Public Class Calibration
     <Column(Order:=8, TypeName:=NameOf([Single]))>
     Public ReadOnly Property UnitValueMgdL As Single
         Get
-            If Single.IsNaN(Me.UnitValue) Then Return Me.UnitValue
-            Return If(NativeMmolL,
-                      CSng(Math.Round(a:=Me.UnitValue * MmolLUnitsDivisor)),
-                      Me.UnitValue)
+            Return Me.UnitValue
         End Get
     End Property
 
@@ -78,8 +82,7 @@ Public Class Calibration
     <Column(Order:=9, TypeName:=NameOf([Single]))>
     Public ReadOnly Property UnitValueMmolL As Single
         Get
-            If Me.UnitValue.IsSgInvalid Then Return Me.UnitValue
-            Return If(NativeMmolL,
+            Return If(Me.UnitValue.IsSgInvalid,
                       Me.UnitValue,
                       (Me.UnitValue / MmolLUnitsDivisor).RoundSg())
         End Get

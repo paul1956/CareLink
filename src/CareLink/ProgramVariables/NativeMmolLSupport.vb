@@ -58,7 +58,9 @@ Public Module NativeMmolLSupport
     '''  The maximum Y value for plotting.
     ''' </returns>
     Friend Function GetYMaxNativeMmolL() As Single
-        Return If(NativeMmolL, MaxMmolL22_2, MaxMmDl400)
+        Return If(NativeMmolL,
+                  MmolL22Max,
+                  MmDl400Max)
     End Function
 
     ''' <summary>
@@ -68,7 +70,9 @@ Public Module NativeMmolLSupport
     '''  The minimum Y value for plotting in the selected units.
     ''' </returns>
     Friend Function GetYMinNativeMmolL() As Single
-        Return If(NativeMmolL, MinMmolL2_8, MinMmDl50)
+        Return If(NativeMmolL,
+                  MmolL2_8Min,
+                  MmDl50Min)
     End Function
 
     ''' <summary>

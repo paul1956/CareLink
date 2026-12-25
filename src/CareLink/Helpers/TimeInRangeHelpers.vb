@@ -83,8 +83,8 @@ Friend Module TimeInRangeHelpers
     ''' </returns>
     Friend Function GetTirHighLimit(Optional asMmolL As Boolean? = Nothing) As Single
         Return If(If(asMmolL, NativeMmolL),
-                  TirHighMmol10,
-                  TirHighMmDl180)
+                  MmolL10TirHigh,
+                  MmDl180TirHigh)
     End Function
 
     ''' <summary>
@@ -110,8 +110,8 @@ Friend Module TimeInRangeHelpers
     ''' </returns>
     Friend Function GetTirLowLimit(Optional asMmolL As Boolean? = Nothing) As Single
         Return If(If(asMmolL, NativeMmolL),
-                  TirLowMmDl3_89,
-                  TirLowMmol70)
+                  MmolL3_9TirLow,
+                  MmDl70TirLow)
     End Function
 
     ''' <summary>

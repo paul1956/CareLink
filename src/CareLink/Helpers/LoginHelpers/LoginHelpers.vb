@@ -626,8 +626,8 @@ Friend Module LoginHelpers
                                                             useAdvancedAitDecay:=CheckState.Checked)
                     End If
                     currentTarget = If(NativeMmolL,
-                                       Target5mmol,
-                                       Target90mgDl)
+                                       MmolL5Target,
+                                       MmDl90Target)
                     CurrentUser.CurrentTarget = currentTarget
                     CurrentUser.InsulinRealAit = 3
                     CurrentUser.PumpAit = ait

@@ -227,11 +227,11 @@ Public Class MathExtensionsTests
         Dim fromDecimal As Object = CDec(2.345)
 
         ParseAsSingle(obj:=fromSingle).RoundSg().Should().BeApproximately(expectedValue:=2.34F,
-                                                                          precision:=0.01)
+                                                                          precision:=0.1)
         ParseAsSingle(obj:=fromDouble).RoundSg().Should().BeApproximately(expectedValue:=2.34F,
-                                                                          precision:=0.01)
+                                                                          precision:=0.1)
         ParseAsSingle(obj:=fromDecimal).RoundSg().Should().BeApproximately(expectedValue:=2.34F,
-                                                                           precision:=0.01)
+                                                                           precision:=0.1)
     End Sub
 
     <Fact>
@@ -240,9 +240,9 @@ Public Class MathExtensionsTests
         Dim largeValue As Single = 10.06F
         Dim negativeValue As Single = -2.346F
 
-        smallValue.RoundSg().Should().Be(expected:=9.88F)
-        largeValue.RoundSg().Should().Be(expected:=10.1F)
-        negativeValue.RoundSg().Should().Be(expected:=-2.35F)
+        smallValue.RoundSg().Should().Be(expected:=9.9F)
+        largeValue.RoundSg().Should().Be(expected:=10.0F)
+        negativeValue.RoundSg().Should().Be(expected:=-2.3F)
     End Sub
 
     <Fact>

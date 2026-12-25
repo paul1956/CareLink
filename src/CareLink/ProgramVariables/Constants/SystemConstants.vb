@@ -12,7 +12,7 @@ Public Module SystemConstants
     Friend Const ExceptionTerminatingString As String = "--- End of Exception ---"
     Friend Const FamilyName As String = "Segoe UI"
     Friend Const GitOwnerName As String = "Paul1956"
-    Friend Const MmolLUnitsDivisor As Single = 18
+    Friend Const MmolLUnitsDivisor As Single = 18.0182
     Friend Const RsaKeySize As Integer = 2048
     Friend Const StackTraceStartingStr As String = "--- Start of stack trace ---"
     Friend Const StackTraceTerminatingStr As String = "--- End of stack trace from previous location ---"
@@ -102,42 +102,51 @@ Public Module SystemConstants
 
 #Region "BG Constant Lists"
 
-    Friend Const MaxMmDl400 As Integer = 400
-    Friend Const MaxMmolL22_2 As Single = 22.2
-    Friend Const MinMmDl50 As Integer = 50
-    Friend Const MinMmolL2_8 As Single = 2.8
-    Friend Const Target90mgDl As Single = 90.0
-    Friend Const Target100mgDl As Single = 100.0
-    Friend Const Target110mgDl As Single = 110.0
-    Friend Const Target120mgDl As Single = 120.0
-    Friend Const Target5mmol As Single = 5.0
-    Friend Const Target5_6mmol As Single = 5.6
-    Friend Const Target6_1mmol As Single = 6.1
-    Friend Const Target6_7mmol As Single = 6.7
-    Friend Const TirHighMmol10 As Single = 10.0
-    Friend Const TirHighMmDl180 As Single = 180.0
-    Friend Const TirLowMmol70 As Single = 70.0
-    Friend Const TirLowMmDl3_89 As Single = 3.89
-    Friend Const UrgentLowMmDl40 As Single = 40.0
-    Friend Const UrgentLowMmol2_22 As Single = 2.22
+#Region "BG mgDl Constants"
+
+    Friend Const MmDl40UrgentLow As Single = 40.0
+    Friend Const MmDl50Min As Integer = 50
+    Friend Const MmDl70TirLow As Single = 70.0
+    Friend Const MmDl90Target As Single = 90.0
+    Friend Const MmDl100Target As Single = 100.0
+    Friend Const MmDl110Target As Single = 110.0
+    Friend Const MmDl120Target As Single = 120.0
+    Friend Const MmDl180TirHigh As Single = 180.0
+    Friend Const MmDl400Max As Integer = 400
+
+#End Region
+
+#Region "BG MmolL Constants"
+
+    Friend Const MmolL2_2UrgentLow As Single = 2.2
+    Friend Const MmolL2_8Min As Single = 2.8
+    Friend Const MmolL3_9TirLow As Single = 3.9
+    Friend Const MmolL5Target As Single = 5.0
+    Friend Const MmolL5_6Target As Single = 5.6
+    Friend Const MmolL6_1Target As Single = 6.1
+    Friend Const MmolL6_7Target As Single = 6.7
+    Friend Const MmolL10TirHigh As Single = 10.0
+    Friend Const MmolL22Max As Single = 22
+
+#End Region
 
     Friend ReadOnly Property MgDlItems As New Dictionary(Of String, Single)(Comparer) From {
-        {$"{Target90mgDl} mg/dL", Target90mgDl},
-        {$"{Target100mgDl} mg/dL", Target100mgDl},
-        {$"{Target110mgDl} mg/dL", Target110mgDl},
-        {$"{Target120mgDl} mg/dL", Target120mgDl}}
+        {$"{MmDl90Target} mg/dL", MmDl90Target},
+        {$"{MmDl100Target} mg/dL", MmDl100Target},
+        {$"{MmDl110Target} mg/dL", MmDl110Target},
+        {$"{MmDl120Target} mg/dL", MmDl120Target}}
 
     Friend ReadOnly Property MmolLItemsComma As New Dictionary(Of String, Single)(Comparer) From {
-        {$"{Target5mmol.ToCommaDelimited} mmol/L", Target5mmol},
-        {$"{Target5_6mmol.ToCommaDelimited} mmol/L", Target5_6mmol},
-        {$"{Target6_1mmol.ToCommaDelimited} mmol/L", Target6_1mmol},
-        {$"{Target6_7mmol.ToCommaDelimited} mmol/L", Target6_7mmol}}
+        {$"{MmolL5Target.ToCommaDelimited} mmol/L", MmolL5Target},
+        {$"{MmolL5_6Target.ToCommaDelimited} mmol/L", MmolL5_6Target},
+        {$"{MmolL6_1Target.ToCommaDelimited} mmol/L", MmolL6_1Target},
+        {$"{MmolL6_7Target.ToCommaDelimited} mmol/L", MmolL6_7Target}}
 
     Friend ReadOnly Property MmolLItemsPeriod As New Dictionary(Of String, Single)(Comparer) From {
-        {$"{Target5mmol.ToPeriodDelimited} mmol/L", Target5mmol},
-        {$"{Target5_6mmol.ToPeriodDelimited} mmol/L", Target5_6mmol},
-        {$"{Target6_1mmol.ToPeriodDelimited} mmol/L", Target6_1mmol},
-        {$"{Target6_7mmol.ToPeriodDelimited} mmol/L", Target6_7mmol}}
+        {$"{MmolL5Target.ToPeriodDelimited} mmol/L", MmolL5Target},
+        {$"{MmolL5_6Target.ToPeriodDelimited} mmol/L", MmolL5_6Target},
+        {$"{MmolL6_1Target.ToPeriodDelimited} mmol/L", MmolL6_1Target},
+        {$"{MmolL6_7Target.ToPeriodDelimited} mmol/L", MmolL6_7Target}}
 
     Friend ReadOnly Property UnitsStrings As New Dictionary(Of String, String)(Comparer) From {
         {"MG_DL", "mg/dL"},

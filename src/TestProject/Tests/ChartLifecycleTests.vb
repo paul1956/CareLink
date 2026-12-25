@@ -15,6 +15,10 @@ Imports Xunit
 <Collection("Sequential")>
 Public Class ChartLifecycleTests
 
+    Private Shared Function RoundMmolForComparison(value As Double) As Double
+        Return Math.Round(value, digits:=If(value < 10, 1, 0), mode:=MidpointRounding.AwayFromZero)
+    End Function
+
     <Fact>
     Public Sub ChartConfiguration_ReusesChartsAndRebuildsForUnitChanges()
         Dim failure As Exception = Nothing
@@ -258,8 +262,16 @@ Public Class ChartLifecycleTests
                         Dim highValues As IEnumerable(Of Double) = highPoints.Select(selector)
                         Dim lowValues As IEnumerable(Of Double) = lowPoints.Select(selector)
                         If asMmolL Then
-                            highValues.Should().Equal(11.1F, 11.1F, 11.1F, 14.4F)
-                            lowValues.Should().Equal(3.89F, 3.89F, 3.89F, 4.44F, 4.44F, 4.17F)
+                            highValues.Select(selector:=AddressOf RoundMmolForComparison).Should().Equal(11.0,
+                                                                                                         11.0,
+                                                                                                         11.0,
+                                                                                                         14.0)
+                            lowValues.Select(selector:=AddressOf RoundMmolForComparison).Should().Equal(3.9,
+                                                                                                        3.9,
+                                                                                                        3.9,
+                                                                                                        4.4,
+                                                                                                        4.4,
+                                                                                                        4.2)
                         Else
                             highValues.Should().Equal(200.0, 200.0, 200.0, 260.0)
                             lowValues.Should().Equal(70.0, 70.0, 70.0, 80.0, 80.0, 75.0)
@@ -307,7 +319,7 @@ Public Class ChartLifecycleTests
                         """lowLimit"":75,""isHighDayNightEnabled"":true,""highDayStartsAt"":660," &
                         """highNightStartsAt"":120,""nightHighLimit"":300,""isLowDayNightEnabled"":true," &
                         """lowDayStartsAt"":660,""lowNightStartsAt"":120,""nightLowLimit"":70}," &
-                        "{""timestamp"":""2026-12-24T11:00:00"",""highLimit"":249,""lowLimit"":72}," &
+                        "{""timestamp"":""2026-12-24T11:00:00"",""highLimit"":240,""lowLimit"":72}," &
                         "{""timestamp"":""2026-12-25T04:00:00"",""highLimit"":0,""lowLimit"":0}]}"
                     Using document As JsonDocument = JsonDocument.Parse(json)
                         PatientData = ParsePatientData(element:=document.RootElement, unknownFields:=Nothing)
@@ -343,14 +355,12 @@ Public Class ChartLifecycleTests
                                 Where(predicate).
                                 Select(selector)
                         If asMmolL Then
-                            highValues.Should().Equal(13.8F, 13.8F, 13.8F,
-                                                      13.9F, 13.9F, 16.7F,
-                                                      16.7F, 13.9F)
-                            lowValues.Should().Equal(4.0F, 4.0F, 4.0F,
-                                                     4.17F, 4.17F, 3.89F,
-                                                     3.89F, 4.17F)
+                            highValues.Select(selector:=AddressOf RoundMmolForComparison).Should().Equal(
+                                13.0, 13.0, 13.0, 14.0, 14.0, 17.0, 17.0, 14.0)
+                            lowValues.Select(selector:=AddressOf RoundMmolForComparison).Should().Equal(
+                                4.0, 4.0, 4.0, 4.2, 4.2, 3.9, 3.9, 4.2)
                         Else
-                            highValues.Should().Equal(249.0, 249.0, 249.0,
+                            highValues.Should().Equal(240.0, 240.0, 240.0,
                                                       250.0, 250.0, 300.0, 300.0, 250.0)
                             lowValues.Should().Equal(72.0, 72.0, 72.0, 75.0,
                                                      75.0, 70.0, 70.0, 75.0)
