@@ -251,7 +251,9 @@ Friend Module PlotMarkers
                            markerTimeChangedDictionary As Dictionary(Of OADate, Double),
                            <CallerMemberName> Optional memberName As String = Nothing,
                            <CallerLineNumber()> Optional sourceLineNumber As Integer = 0)
-
+        If AllMarkers.Count = 0 Then
+            Return
+        End If
         Dim lastTimeChangeRecord As TimeChange = Nothing
         markerInsulinDictionary.Clear()
         markerMealDictionary?.Clear()
