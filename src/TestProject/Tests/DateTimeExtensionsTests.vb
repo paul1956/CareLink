@@ -134,7 +134,8 @@ Public Class DateTimeExtensionsTests
 
     <Fact>
     Public Sub GetMarkerTimestamp_UsesParsedTimestampRoundedDown()
-        Dim marker As New Marker With {.TimestampAsString = "2024-02-29T23:59:58"}
+        Dim marker As New Marker With {
+            .TimestampAsString = "2024-02-29T23:59:58"}
 
         Assert.Equal(expected:=New Date(year:=2024,
                                         month:=2,
@@ -429,7 +430,12 @@ Public Class DateTimeExtensionsTests
     Public Sub TryParseDateStr_ExactFormat_ReturnsUnspecifiedDate()
         Dim result As Date = "2024-02-29T09:05:06".TryParseDateStr()
 
-        Assert.Equal(expected:=New Date(year:=2024, month:=2, day:=29, hour:=9, minute:=5, second:=6),
+        Assert.Equal(expected:=New Date(year:=2024,
+                                        month:=2,
+                                        day:=29,
+                                        hour:=9,
+                                        minute:=5,
+                                        second:=6),
                      actual:=result)
         Assert.Equal(expected:=DateTimeKind.Unspecified,
                      actual:=result.Kind)

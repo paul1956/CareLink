@@ -105,11 +105,94 @@ Friend Module SgExtensions
     End Function
 
     ''' <summary>
+    '''  Creates normalized SG records from the patient data records.
+    ''' </summary>
+    ''' <param name="sourceRecords">The patient SG records to convert.</param>
+    ''' <returns>A normalized list of <see cref="SG"/> objects.</returns>
+    <Extension>
+    Friend Function ToSgList(sourceRecords As List(Of SG)) As List(Of SG)
+        Dim sGs As New List(Of SG)
+        Dim yesterday As Date = PatientData.LastConduitUpdateServerDateTime.Epoch2PumpDateTime - Eleven55PmSpan
+
+        ' Build list first
+        Dim count As Integer = 0
+        For index As Integer = 0 To sourceRecords.Count - 1
+            Dim sourceRecord As SG = sourceRecords(index)
+            If index > 0 OrElse sourceRecord.IsValid() Then
+                Dim item As New SG With {
+                    .Sg = sourceRecord.Sg.RoundSg(),
+                    .SensorState = If(sourceRecord.SensorState, ""),
+                    .TimestampAsString = If(sourceRecord.TimestampAsString, Date.MinValue.ToString()),
+                    .TimeChange = sourceRecord.TimeChange,
+                    .IsBackfill = sourceRecord.IsBackfill,
+                    .Kind = If(sourceRecord.Kind, ""),
+                    .RecordNumber = count + 1,
+                    .Version = sourceRecord.Version}
+                sGs.Add(item)
+                count += 1
+            End If
+        Next
+
+        ' Do NOT sort by Timestamp directly because New Date (default) is the minimum
+        ' and would move placeholder records to the beginning. Instead detect if the
+        ' feed is in reverse chronological order (newest->oldest) and only flip the
+        ' entire list in that case. Otherwise keep the incoming record order.
+
+        ' Collect real timestamps (skip New Date placeholders) in their current record order
+        Dim realTimestamps As New List(Of Date)
+        For Each sg As SG In sGs
+            If Not sg.Timestamp.Equals(value:=New Date) Then
+                realTimestamps.Add(item:=sg.Timestamp)
+            End If
+        Next
+
+        Dim needReverse As Boolean = False
+        If realTimestamps.Count >= 2 Then
+            Dim ascending As Boolean = True
+            Dim descending As Boolean = True
+            For index As Integer = 1 To realTimestamps.Count - 1
+                If realTimestamps(index) > realTimestamps(index:=index - 1) Then
+                    descending = False
+                End If
+                If realTimestamps(index) < realTimestamps(index:=index - 1) Then
+                    ascending = False
+                End If
+            Next
+            ' If timestamps are descending (newest->oldest) and not ascending, reverse list
+            needReverse = descending AndAlso Not ascending
+        End If
+
+        If needReverse Then
+            sGs.Reverse()
+        End If
+
+        ' Fill any placeholder timestamps (New Date) using a running base time.
+        ' Walk the (possibly reversed) list from start->end and assign times incrementally.
+        Dim lastKnown As New Date
+        For index As Integer = 0 To sGs.Count - 1
+            If sGs(index).Timestamp.Equals(value:=New Date) Then
+                If lastKnown.Equals(value:=New Date) Then
+                    lastKnown = yesterday.RoundDownToMinute()
+                    sGs(index).TimestampAsString = lastKnown.ToStringExact()
+                Else
+                    lastKnown += FiveMinuteSpan
+                    sGs(index).TimestampAsString = lastKnown.ToStringExact()
+                End If
+            Else
+                ' We have a real timestamp; remember it as the last known time for subsequent fillers
+                lastKnown = sGs(index).Timestamp
+            End If
+        Next
+
+        Return sGs
+    End Function
+
+    ''' <summary>
     '''  Retrieves all valid <see cref="SG"/> records from the global list.
     ''' </summary>
     ''' <returns>
     '''  An <see cref="IEnumerable(Of SG)"/> that yields only records for which
-    '''  <c>entry.sg.IsSgRecordValid</c> is <see langword="True"/><.
+    '''  <c>entry.IsValid()</c> is <see langword="True"/>.
     ''' </returns>
     ''' <remarks>
     ''' - This method references the module-level/global collection <see cref="SgRecords"/>.
@@ -119,7 +202,7 @@ Friend Module SgExtensions
     Public Function GetValidSgRecords() As IEnumerable(Of SG)
         Dim predicate As Func(Of SG, Boolean) =
             Function(entry As SG) As Boolean
-                Return entry.IsSgRecordValid
+                Return entry.IsValid()
             End Function
 
         Return SgRecords.Where(predicate)

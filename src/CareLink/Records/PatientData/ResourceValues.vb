@@ -20,6 +20,7 @@ Public Class ResourceValues
     Public Property LS_MmolL As String()
     Public Property LS_RegularBolusCompletedDeliveryDesc As String()
     Public Property LS_RegularBolusCompletedDeliveryTitle As String()
+    Public Property LS_ResSetChange As String()
     Public Property LS_SensorCalibrated As String()
     Public Property LS_SensorCalibratedWith As String()
     Public Property LS_TimeChanged As String()

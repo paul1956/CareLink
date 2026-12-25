@@ -316,141 +316,9 @@ Friend Module Form1UpdateHelpers
         End Try
     End Sub
 
-    Private Sub SetupPumpTimeZoneInfo(mainForm As Form1, kvp As KeyValuePair(Of String, String))
-        If s_useLocalTimeZone Then
-            PumpTimeZoneInfo = TimeZoneInfo.Local
-        Else
-            PumpTimeZoneInfo = CalculateTimeZone(timeZoneName:=PatientData.ClientTimeZoneName)
-            Dim messageButtons As MessageBoxButtons
-            If PumpTimeZoneInfo Is Nothing Then
-                Dim text As String
-                If String.IsNullOrWhiteSpace(kvp.Value) Then
-                    text = $"Your pump appears To be off-line, " &
-                        "some values will be wrong do you want to continue? " &
-                        $"If you select OK '{TimeZoneInfo.Local.Id}' will be " &
-                        "used as you local time and you will not be prompted further. " &
-                        "Cancel will Exit."
-                    messageButtons = MessageBoxButtons.OKCancel
-                Else
-                    text = $"Your pump TimeZone '{kvp.Value}' is not recognized," &
-                        " do you want to exit? " &
-                        $"If you select No permanently use '{TimeZoneInfo.Local.Id}''? " &
-                        $"If you select Yes '{TimeZoneInfo.Local.Id}' will be used " &
-                        "and you will not be prompted further. " &
-                        $"No will use '{TimeZoneInfo.Local.Id}' until you restart program. " &
-                        "Cancel will exit program. Please open an issue and provide " &
-                        $"the name '{kvp.Value}'. " &
-                        "After selecting 'Yes' you can change the behavior " &
-                        "under the Options Menu."
-                    messageButtons = MessageBoxButtons.YesNoCancel
-                End If
-                Dim result As DialogResult =
-                    MessageBox.Show(text,
-                                    caption:="TimeZone Unknown",
-                                    buttons:=messageButtons,
-                                    icon:=MessageBoxIcon.Question)
-
-                s_useLocalTimeZone = True
-                PumpTimeZoneInfo = TimeZoneInfo.Local
-                Select Case result
-                    Case DialogResult.Yes
-                        My.Settings.UseLocalTimeZone = True
-                    Case DialogResult.Cancel
-                        mainForm.Close()
-                End Select
-            End If
-        End If
-    End Sub
-
     Private Function ShowPumpBannerState() As Boolean
         Return PumpBannerState.Count > 0 AndAlso
                PumpBannerState(index:=0).Values(index:=0) <> "LOAD_RESERVOIR"
-    End Function
-
-    ''' <summary>
-    '''  Creates normalized SG records from the patient data records.
-    ''' </summary>
-    ''' <param name="sourceRecords">The patient SG records to convert.</param>
-    ''' <returns>A normalized list of <see cref="SG"/> objects.</returns>
-    <Extension>
-    Private Function ToSgList(sourceRecords As List(Of SG)) As List(Of SG)
-        Dim sGs As New List(Of SG)
-        Dim yesterday As Date = PatientData.LastConduitUpdateServerDateTime.Epoch2PumpDateTime - Eleven55PmSpan
-
-        ' Build list first
-        Dim count As Integer = 0
-        For index As Integer = 0 To sourceRecords.Count - 1
-            Dim sourceRecord As SG = sourceRecords(index)
-            Dim sgValue As Single = If(NativeMmolL,
-                                       sourceRecord.Sg.ScaleSg(),
-                                       sourceRecord.Sg.RoundSg())
-            Dim item As New SG With {
-                .Sg = sgValue,
-                .SensorState = If(sourceRecord.SensorState, ""),
-                .TimestampAsString = If(sourceRecord.TimestampAsString, Date.MinValue.ToString()),
-                .TimeChange = sourceRecord.TimeChange,
-                .IsBackfill = sourceRecord.IsBackfill,
-                .Kind = If(sourceRecord.Kind, ""),
-                .RecordNumber = count + 1,
-                .Version = sourceRecord.Version}
-            If index > 0 OrElse item.IsSgRecordValid Then
-                sGs.Add(item)
-                count += 1
-            End If
-        Next
-
-        ' Do NOT sort by Timestamp directly because New Date (default) is the minimum
-        ' and would move placeholder records to the beginning. Instead detect if the
-        ' feed is in reverse chronological order (newest->oldest) and only flip the
-        ' entire list in that case. Otherwise keep the incoming record order.
-
-        ' Collect real timestamps (skip New Date placeholders) in their current record order
-        Dim realTimestamps As New List(Of Date)
-        For Each sg As SG In sGs
-            If Not sg.Timestamp.Equals(value:=New Date) Then
-                realTimestamps.Add(item:=sg.Timestamp)
-            End If
-        Next
-
-        Dim needReverse As Boolean = False
-        If realTimestamps.Count >= 2 Then
-            Dim ascending As Boolean = True
-            Dim descending As Boolean = True
-            For index As Integer = 1 To realTimestamps.Count - 1
-                If realTimestamps(index) > realTimestamps(index:=index - 1) Then
-                    descending = False
-                End If
-                If realTimestamps(index) < realTimestamps(index:=index - 1) Then
-                    ascending = False
-                End If
-            Next
-            ' If timestamps are descending (newest->oldest) and not ascending, reverse list
-            needReverse = descending AndAlso Not ascending
-        End If
-
-        If needReverse Then
-            sGs.Reverse()
-        End If
-
-        ' Fill any placeholder timestamps (New Date) using a running base time.
-        ' Walk the (possibly reversed) list from start->end and assign times incrementally.
-        Dim lastKnown As New Date
-        For index As Integer = 0 To sGs.Count - 1
-            If sGs(index).Timestamp.Equals(value:=New Date) Then
-                If lastKnown.Equals(value:=New Date) Then
-                    lastKnown = yesterday.RoundDownToMinute()
-                    sGs(index).TimestampAsString = lastKnown.ToStringExact()
-                Else
-                    lastKnown += FiveMinuteSpan
-                    sGs(index).TimestampAsString = lastKnown.ToStringExact()
-                End If
-            Else
-                ' We have a real timestamp; remember it as the last known time for subsequent fillers
-                lastKnown = sGs(index).Timestamp
-            End If
-        Next
-
-        Return sGs
     End Function
 
     ''' <summary>
@@ -535,8 +403,6 @@ Friend Module Form1UpdateHelpers
 
         ListOfSummaryRecords.Clear()
 
-        PumpTimeZoneInfo = CalculateTimeZone(timeZoneName:=PatientData.ClientTimeZoneName)
-
         If PatientData.TherapyAlgorithmState IsNot Nothing Then
             InAutoMode = PatientData.TherapyAlgorithmState.AutoModeReadinessState = "NO_ACTION_REQUIRED" AndAlso
                 s_basalTypes.Contains(value:=PatientData.TherapyAlgorithmState.AutoModeShieldState)
@@ -582,7 +448,6 @@ Friend Module Form1UpdateHelpers
                                              key,
                                              kvp.Value)
                     ListOfSummaryRecords.Add(item)
-                    SetupPumpTimeZoneInfo(mainForm, kvp)
                 Case ServerDataEnum.lastName
                     ListOfSummaryRecords.Add(item:=New SummaryRecord(recordNumber, kvp))
 
@@ -959,7 +824,10 @@ Friend Module Form1UpdateHelpers
                     ListOfSummaryRecords.Add(item)
                     s_lastSgValue = 0
                     If SgRecords.Count > 2 Then
-                        s_lastSgValue = SgRecords.Item(index:=SgRecords.Count - 2).Sg
+                        Dim previousSg As SG = SgRecords.Item(index:=SgRecords.Count - 2)
+                        s_lastSgValue = If(NativeMmolL,
+                                           previousSg.SgMmolL,
+                                           previousSg.SgMgdL)
                     End If
 
                 Case ServerDataEnum.notificationHistory

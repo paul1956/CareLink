@@ -145,4 +145,17 @@ Friend Module UpdateSensorHelpers
         f.SensorTimeLeftPanel.Visible = PatientData.ConduitInRange
     End Sub
 
+    Friend Structure SensorLifeDisplay
+
+        Friend Sub New(daysLeft As String, timeLeft As String, imageId As ImageEnum)
+            Me.DaysLeft = daysLeft
+            Me.TimeLeft = timeLeft
+            Me.ImageId = imageId
+        End Sub
+
+        Friend ReadOnly Property DaysLeft As String
+        Friend ReadOnly Property ImageId As ImageEnum
+        Friend ReadOnly Property TimeLeft As String
+    End Structure
+
 End Module

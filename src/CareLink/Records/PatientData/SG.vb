@@ -68,25 +68,19 @@ Public Class SG
 
     <DisplayName("Sensor Glucose (mg/dL)")>
     <Column(Order:=4, TypeName:=NameOf([Single]))>
-    <JsonPropertyName("sgMgdL")>
     Public ReadOnly Property SgMgdL As Single
         Get
             If _sg.IsSgInvalid Then Return 0
-            Return If(NativeMmolL,
-                      CSng(Math.Round(a:=_sg * MmolLUnitsDivisor)),
-                      _sg)
+            Return _sg
         End Get
     End Property
 
     <DisplayName("Sensor Glucose (mmol/L)")>
     <Column(Order:=5, TypeName:=NameOf([Single]))>
-    <JsonPropertyName("sgMmolL")>
     Public ReadOnly Property SgMmolL As Single
         Get
             If _sg.IsSgInvalid Then Return 0
-            Return If(NativeMmolL,
-                      _sg,
-                      (_sg / MmolLUnitsDivisor).RoundSg())
+            Return (_sg / MmolLUnitsDivisor).RoundSg()
         End Get
     End Property
 
@@ -193,6 +187,17 @@ Public Class SG
     End Function
 
     ''' <summary>
+    '''  Determines whether the SG record is valid based on its glucose value or timestamp.
+    ''' </summary>
+    ''' <returns>
+    '''  <see langword="True"/> if the glucose value is valid or the timestamp is not the minimum date;
+    '''  otherwise, <see langword="False"/>.
+    ''' </returns>
+    Public Function IsValid() As Boolean
+        Return Me.Sg.IsSgValid AndAlso Me.Timestamp <> Date.MinValue
+    End Function
+
+    ''' <summary>
     '''  Gets the OADate representation of the <see cref="Timestamp"/> property.
     ''' </summary>
     ''' <returns>
@@ -210,7 +215,8 @@ Public Class SG
     '''  A format string for displaying the sensor glucose value.
     ''' </returns>
     Public Overrides Function ToString() As String
-        Return Me.Sg.ToString(format:=GetSgFormat(NativeMmolL), provider:=CultureInfo.CurrentUICulture)
+        Dim value As Single = If(NativeMmolL, Me.SgMmolL, Me.SgMgdL)
+        Return value.ToString(format:=GetSgFormat(NativeMmolL), provider:=CultureInfo.CurrentUICulture)
     End Function
 
 End Class

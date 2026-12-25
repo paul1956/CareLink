@@ -38,7 +38,7 @@ Friend Module PlotSeriesSg
                 With chart.Series(name:=SgSeriesName).Points
                     Dim sgRecord As SG = sgRecordWithIndex.Value
                     Dim xValue As OADate = sgRecord.GetOaDateTime()
-                    Dim f As Single = sgRecord.Sg
+                    Dim f As Single = If(NativeMmolL, sgRecord.SgMmolL, sgRecord.SgMgdL)
                     If Single.IsNaN(f) OrElse f.AlmostZero Then
                         .AddXY(xValue, yValue:=HomePageMealRow)
                         .Last().Color = Color.Transparent

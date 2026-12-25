@@ -29,9 +29,14 @@ Public Class FileUtilitiesTests
     Public Sub IsFileOlderThan_AndDeviceSettingsRefresh_UseStrictAgeBoundary()
         Dim filePath As String = Path.GetTempFileName()
         Try
-            Dim lastWrite As New Date(year:=2025, month:=1, day:=15, hour:=12, minute:=0, second:=0)
+            Dim lastWrite As New Date(year:=2025,
+                                      month:=1,
+                                      day:=15,
+                                      hour:=12,
+                                      minute:=0,
+                                      second:=0)
             File.SetLastWriteTime(path:=filePath, lastWriteTime:=lastWrite)
-            lastWrite = File.GetLastWriteTime(filePath)
+            lastWrite = File.GetLastWriteTime(path:=filePath)
             Dim cutoff As Date = lastWrite.AddDays(value:=30)
 
             IsFileOlderThan(path:=filePath, days:=30, referenceDate:=cutoff).Should().BeFalse()

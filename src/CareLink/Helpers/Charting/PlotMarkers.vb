@@ -163,7 +163,9 @@ Friend Module PlotMarkers
         ' Selector function to extract blood glucose value (sg) from SG records
         Dim selector As Func(Of SG, Single) =
             Function(sgRecord As SG)
-                Return sgRecord.Sg
+                Return If(NativeMmolL,
+                          sgRecord.SgMmolL,
+                          sgRecord.SgMgdL)
             End Function
         ' Calculate max blood glucose value from the records, offset by 2 for padding
         Dim maxYscaled As Single = SgRecords.Max(selector) + 2

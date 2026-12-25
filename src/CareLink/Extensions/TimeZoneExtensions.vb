@@ -2,6 +2,8 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Text.RegularExpressions
+
 ''' <summary>
 '''  Provides extension methods and helpers for working with time zones in the application.
 ''' </summary>
@@ -22,109 +24,106 @@ Friend Module TimeZoneExtensions
 
 #End Region
 
-    ''' <summary>
-    '''  Cached dictionary of time zones, mapping IDs to <see cref="TimeZoneInfo"/> instances.
-    ''' </summary>
-    ''' <remarks>
-    '''  This is used to avoid repeated lookups for the same time zone ID.
-    ''' </remarks>
-    Private ReadOnly s_timeZoneMap As New Dictionary(Of String, TimeZoneInfo)(Comparer)
+    Private ReadOnly s_ambiguousTimeZones As New HashSet(Of String)(Comparer) From {
+        "Australian Eastern Standard Time", "Australian Eastern Daylight Time",
+        "Australian Central Standard Time", "Australian Central Daylight Time",
+        "Central European Time", "Central European Standard Time", "Central European Summer Time",
+        "Eastern European Time", "Eastern European Standard Time", "Eastern European Summer Time",
+        "Western European Time", "Hawaii-Aleutian Standard Time", "Samoa Standard Time"}
 
-    ''' <summary>
-    '''  Special known time zones with their corresponding standard time zone IDs.
-    ''' </summary>
-    ''' <remarks>
-    '''  This is used to map common names to their official time zone IDs.
-    ''' </remarks>
     Private ReadOnly s_specialKnownTimeZones As New Dictionary(Of String, String)(Comparer) From {
-        {"Amazon Standard Time", "Central Brazilian Standard Time"},
-        {"Argentina Standard Time", "Argentina Standard Time"},
+        {"Amazon Standard Time", "SA Western Standard Time"},
+        {"Australian Western Standard Time", "W. Australia Standard Time"},
         {"Bolivia Time", "SA Western Standard Time"},
-        {"Brasilia Standard Time", "Central Brazilian Standard Time"},
-        {"British Summer Time", "GMT Daylight Time"},
-        {"Central European Summer Time", "W. Europe Standard Time"},
-        {"Eastern European Summer Time", "E. Europe Daylight Time"},
-        {"Eastern European Standard Time", "E. Europe Standard Time"},
-        {"Irish Standard Time", "GMT Daylight Time"},
-        {"Mitteleuropäische Zeit", "W. Europe Standard Time"}}
+        {"Brasilia Standard Time", "E. South America Standard Time"},
+        {"British Summer Time", "GMT Standard Time"},
+        {"Coordinated Universal Time", "UTC"},
+        {"GMT Daylight Time", "GMT Standard Time"},
+        {"Irish Standard Time", "GMT Standard Time"},
+        {"Israel Daylight Time", "Israel Standard Time"},
+        {"Indian Standard Time", "India Standard Time"},
+        {"Japan Standard Time", "Tokyo Standard Time"},
+        {"Mitteleuropäische Zeit", "W. Europe Standard Time"},
+        {"Moscow Time", "Russian Standard Time"},
+        {"New Zealand Daylight Time", "New Zealand Standard Time"},
+        {"Western Indonesian Time", "SE Asia Standard Time"}}
 
     ''' <summary>
-    '''  Cached list of system time zones.
+    '''  Resolves a server name or Windows ID, returning <see langword="Nothing"/> when it is unknown or ambiguous.
     ''' </summary>
-    Private s_systemTimeZones As List(Of TimeZoneInfo)
-
-    ''' <summary>
-    '''  Attempts to resolve a time zone by name, using known mappings and system time zones.
-    ''' </summary>
-    ''' <param name="timeZoneName">The name or ID of the time zone to resolve.</param>
-    ''' <returns>
-    '''  The resolved <see cref="TimeZoneInfo"/> if found;
-    '''  otherwise, <see cref="TimeZoneInfo.Local"/>.
-    '''  Returns <see langword="Nothing"/> if the input is null or whitespace.
-    ''' </returns>
-    ''' <remarks>
-    '''  If <see cref="My.Settings.UseLocalTimeZone"/> is set,
-    '''  it returns <see cref="TimeZoneInfo.Local"/>.
-    '''  Otherwise, it tries to find the time zone in the cache or system time zones.
-    ''' </remarks>
-    Friend Function CalculateTimeZone(timeZoneName As String) As TimeZoneInfo
+    ''' <param name="timeZoneName">The server name or time-zone ID.</param>
+    ''' <param name="mappings">User-selected server-name-to-Windows-ID mappings.</param>
+    ''' <returns>The resolved time zone, or <see langword="Nothing"/>.</returns>
+    Friend Function CalculateTimeZone(timeZoneName As String,
+                                      Optional mappings As IDictionary(Of String, String) = Nothing) As TimeZoneInfo
         If String.IsNullOrWhiteSpace(value:=timeZoneName) Then
             Return Nothing
         End If
 
-        If My.Settings.UseLocalTimeZone Then
-            Return TimeZoneInfo.Local
+        Dim name As String = timeZoneName.Trim()
+        Dim mappedId As String = Nothing
+        If mappings IsNot Nothing AndAlso mappings.TryGetValue(key:=name, value:=mappedId) Then
+            Try
+                Return TimeZoneInfo.FindSystemTimeZoneById(id:=mappedId)
+            Catch ex As TimeZoneNotFoundException
+                Return Nothing
+            Catch ex As InvalidTimeZoneException
+                Return Nothing
+            End Try
         End If
 
-        ' Try to map special known time zones; otherwise use input as ID
-        Dim value As String = ""
-        value = If(s_specialKnownTimeZones.TryGetValue(key:=timeZoneName, value),
-                   value,
-                   timeZoneName)
-
-        ' Attempt to get from cache
-        Dim tz As TimeZoneInfo = Nothing
-        If s_timeZoneMap.TryGetValue(key:=value, value:=tz) Then
-            Return tz
+        name = Regex.Replace(input:=name, pattern:="\bStd\b", replacement:="Standard",
+                             options:=RegexOptions.IgnoreCase)
+        name = Regex.Replace(input:=name, pattern:="\bDst\b", replacement:="Daylight",
+                             options:=RegexOptions.IgnoreCase)
+        Dim serverName As String = name
+        If Not name.Contains(value:="/"c) AndAlso
+           Not String.Equals(a:=name, b:="UTC", comparisonType:=StringComparison.OrdinalIgnoreCase) AndAlso
+           Not s_specialKnownTimeZones.ContainsKey(key:=name) AndAlso
+           Not name.EndsWith(value:=" Time", comparisonType:=StringComparison.OrdinalIgnoreCase) Then
+            name &= " Time"
         End If
 
-        ' Try to find system time zone by id
-        Try
-            tz = TimeZoneInfo.FindSystemTimeZoneById(id:=value)
-            s_timeZoneMap(key:=value) = tz
-            Return tz
-        Catch ex As TimeZoneNotFoundException
-            ' Ignore and continue to search by name
-        Catch ex As Exception
-            Debugger.Break()
-        End Try
-
-        ' Cache system time zones for search
-        If s_systemTimeZones Is Nothing Then
-            s_systemTimeZones = TimeZoneInfo.GetSystemTimeZones.ToList()
+        If s_ambiguousTimeZones.Contains(item:=name) Then
+            Return Nothing
+        End If
+        Dim isAlias As Boolean = s_specialKnownTimeZones.TryGetValue(key:=name, value:=mappedId)
+        If isAlias Then
+            name = mappedId
         End If
 
-        ' Look for matching DaylightName or StandardName or Id
-        For Each selector As Func(Of TimeZoneInfo, String) In {
-            Function(t As TimeZoneInfo) t.DaylightName,
-            Function(t As TimeZoneInfo) t.StandardName,
-            Function(t As TimeZoneInfo) t.Id}
+        Dim match As TimeZoneInfo = Nothing
+        If Not isAlias AndAlso Not String.Equals(a:=name, b:=serverName, comparisonType:=StringComparison.OrdinalIgnoreCase) Then
+            Try
+                match = TimeZoneInfo.FindSystemTimeZoneById(id:=serverName)
+            Catch ex As TimeZoneNotFoundException
+                ' The server name may omit the Time suffix.
+            End Try
+        End If
+        If match Is Nothing Then
+            Try
+                match = TimeZoneInfo.FindSystemTimeZoneById(id:=name)
+            Catch ex As TimeZoneNotFoundException
+                ' Display names are not necessarily Windows IDs.
+            End Try
+        End If
 
-            Dim predicate As Func(Of TimeZoneInfo, Boolean) =
-                Function(arg As TimeZoneInfo) As Boolean
-                    Return selector(arg) = value
-                End Function
-            tz = s_systemTimeZones.FirstOrDefault(predicate)
-            If tz IsNot Nothing Then
-                s_timeZoneMap(key:=value) = tz
-                Return tz
-            End If
-        Next
+        If match Is Nothing Then
+            For Each zone As TimeZoneInfo In TimeZoneInfo.GetSystemTimeZones()
+                If String.Equals(a:=zone.StandardName, b:=name, comparisonType:=StringComparison.OrdinalIgnoreCase) OrElse
+                   String.Equals(a:=zone.DaylightName, b:=name, comparisonType:=StringComparison.OrdinalIgnoreCase) Then
+                    If match IsNot Nothing Then
+                        Return Nothing
+                    End If
+                    match = zone
+                End If
+            Next
+        End If
+        Return match
+    End Function
 
-        ' Fallback: use local time zone and cache
-        tz = TimeZoneInfo.Local
-        s_timeZoneMap(key:=value) = tz
-        Return tz
+    Friend Function GetTimeZoneNameAtTime(zone As TimeZoneInfo, timestamp As DateTimeOffset) As String
+        Return If(zone.IsDaylightSavingTime(timestamp), zone.DaylightName, zone.StandardName)
     End Function
 
     ''' <summary>

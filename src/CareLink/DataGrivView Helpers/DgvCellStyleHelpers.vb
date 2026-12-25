@@ -279,17 +279,20 @@ Friend Module DgvCellStyleHelpers
             Dim provider As CultureInfo = CultureInfo.CurrentUICulture
             Select Case sgColumnName
                 Case partialKey
-                    e.Value = sensorValue.ToString(format:=GetSgFormat(NativeMmolL),
+                    Dim displayValue As Single = If(NativeMmolL,
+                                                    sensorValue / MmolLUnitsDivisor,
+                                                    sensorValue)
+                    e.Value = displayValue.ToString(format:=GetSgFormat(NativeMmolL),
                                                    provider)
                     If partialKey = "HighLimit" Then
-                        If sensorValue > GetTirHighLimit() Then
+                        If displayValue > GetTirHighLimit(asMmolL:=NativeMmolL) Then
                             dgv.CellFormattingApplyColor(e, textColor:=Color.Yellow)
                             e.CellFormattingApplyBold()
                         Else
                             dgv.CellFormattingDefault(e)
                         End If
                     Else
-                        If sensorValue < GetTirLowLimit() Then
+                        If displayValue < GetTirLowLimit(asMmolL:=NativeMmolL) Then
                             dgv.CellFormattingApplyColor(e, textColor:=Color.Red)
                             e.CellFormattingApplyBold()
                         Else

@@ -61,7 +61,8 @@ Public Class NotificationGridTests
                             Dim becauseArgs As String = $"visibleBeforeLoading={visibleBeforeLoading}, refresh={refresh}"
                             panel.Visible.Should().BeTrue(because:=$"the cleared tab must be visible ({{0}})",
                                                           becauseArgs)
-                            Dim grids As DataGridView() = panel.Controls.OfType(Of DataGridView)().ToArray()
+                            Dim grids As DataGridView() = panel.Controls.OfType(Of DataGridView)() _
+                                                                        .ToArray()
                             grids.Should().HaveCount(expected:=7,
                                                      because:=$"the sample has seven notifications ({{0}})",
                                                      becauseArgs)
@@ -263,12 +264,14 @@ Public Class NotificationGridTests
                             owner.UpdateNotificationTabs()
                             Application.DoEvents()
                             Dim grids As DataGridView() =
-                                panel.Controls.OfType(Of DataGridView)().ToArray()
+                                panel.Controls.OfType(Of DataGridView)() _
+                                              .ToArray()
                             Assert.Equal(expected:=2,
                                          actual:=grids.Length)
 
                             Dim collection As IEnumerable(Of DataGridView) =
-                                owner.TlpNotificationActive.Controls.OfType(Of DataGridView)()
+                                owner.TlpNotificationActive.Controls.OfType(Of DataGridView)() _
+                                                                    .ToArray()
 
                             Dim activeGrid As DataGridView = Assert.Single(collection)
                             Assert.Equal(expected:=BorderStyle.FixedSingle,

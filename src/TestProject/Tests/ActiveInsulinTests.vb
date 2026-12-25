@@ -26,14 +26,16 @@ Public Class ActiveInsulinTests
     <InlineData(0.0F, True)>
     <InlineData(1.0F, True)>
     Public Sub ValidAmountUsesRoundedValue(amount As Single, expected As Boolean)
-        Dim insulin As New ActiveInsulin With {.Amount = amount}
+        Dim insulin As New ActiveInsulin With {
+            .Amount = amount}
 
         insulin.HasValidAmount().Should().Be(expected)
     End Sub
 
     <Fact>
     Public Sub NonFiniteAmountIsInvalid()
-        Dim insulin As New ActiveInsulin With {.Amount = Single.NaN}
+        Dim insulin As New ActiveInsulin With {
+            .Amount = Single.NaN}
         insulin.HasValidAmount().Should().BeFalse()
 
         insulin.Amount = Single.PositiveInfinity
@@ -44,7 +46,8 @@ Public Class ActiveInsulinTests
     <InlineData(Nothing)>
     <InlineData("")>
     Public Sub MissingTimestampIsInitializedOnce(value As String)
-        Dim insulin As New ActiveInsulin With {.DateTimeAsString = value}
+        Dim insulin As New ActiveInsulin With {
+            .DateTimeAsString = value}
         Dim before As Date = Date.Now.AddSeconds(value:=-1)
 
         insulin.EnsureDateTimeAsString()
@@ -62,7 +65,8 @@ Public Class ActiveInsulinTests
     <InlineData("2026-01-02T03:04:05")>
     <InlineData("  ")>
     Public Sub ExistingTimestampIsPreserved(value As String)
-        Dim insulin As New ActiveInsulin With {.DateTimeAsString = value}
+        Dim insulin As New ActiveInsulin With {
+            .DateTimeAsString = value}
 
         insulin.EnsureDateTimeAsString()
 

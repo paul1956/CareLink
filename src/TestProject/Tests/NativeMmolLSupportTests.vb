@@ -40,11 +40,11 @@ Public Class NativeMmolLSupportTests
         Dim reading As New LastSG With {.Sg = 180.0F}
         PatientData = first
         NativeMmolL.Should().BeTrue()
-        reading.ToString().Should().Be(expected:=10.0F.ToString(format:="0.0", provider:=CultureInfo.CurrentUICulture))
+        reading.ToNativeString().Should().Be(expected:=10.0F.ToString(format:="0.0", provider:=CultureInfo.CurrentUICulture))
 
         PatientData = second
         NativeMmolL.Should().BeFalse()
-        reading.ToString().Should().Be(expected:="180")
+        reading.ToNativeString().Should().Be(expected:="180")
         second.BgUnits = "MMOL_L"
         NativeMmolL.Should().BeTrue()
         PatientData = first

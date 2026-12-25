@@ -133,19 +133,6 @@ Friend Module MathExtensions
     End Function
 
     ''' <summary>
-    '''  Determines whether a SG record is valid based on its SG obj and timestamp.
-    ''' </summary>
-    ''' <param name="sg">The SG record to check.</param>
-    ''' <returns>
-    '''  <see langword="True"/> if the SG record is valid;
-    '''  otherwise, <see langword="False"/>.
-    ''' </returns>
-    <Extension>
-    Public Function IsSgRecordValid(sg As SG) As Boolean
-        Return sg.Sg.IsSgValid OrElse sg.Timestamp <> Date.MinValue
-    End Function
-
-    ''' <summary>
     '''  Determines whether a Single obj is a valid sensor glucose (SG) obj.
     ''' </summary>
     ''' <param name="number">The Single obj to check.</param>

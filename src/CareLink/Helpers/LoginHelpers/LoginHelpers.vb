@@ -527,9 +527,7 @@ Friend Module LoginHelpers
             .ForeColor = form1.MenuStrip1.ForeColor
             If isDaylightSavingTime IsNot Nothing Then
                 If Not String.IsNullOrWhiteSpace(value:=PatientData?.ClientTimeZoneName) Then
-                    Dim timeZoneName As String = PatientData.ClientTimeZoneName
-
-                    Dim timeZoneInfo As TimeZoneInfo = CalculateTimeZone(timeZoneName)
+                    Dim timeZoneInfo As TimeZoneInfo = PumpTimeZoneInfo
                     Dim dst As String =
                         If(isDaylightSavingTime,
                            timeZoneInfo.DaylightName,

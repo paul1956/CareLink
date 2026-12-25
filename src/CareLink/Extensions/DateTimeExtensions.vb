@@ -14,14 +14,13 @@ Friend Module DateTimeExtensions
 
     Private ReadOnly s_dateTimeFormatUniqueCultures As New List(Of CultureInfo)
 
-    Friend ReadOnly s_epochUTC As New Date(
-        year:=1970,
-        month:=1,
-        day:=1,
-        hour:=0,
-        minute:=0,
-        second:=0,
-        kind:=DateTimeKind.Utc)
+    Friend ReadOnly s_epochUTC As New Date(year:=1970,
+                                           month:=1,
+                                           day:=1,
+                                           hour:=0,
+                                           minute:=0,
+                                           second:=0,
+                                           kind:=DateTimeKind.Utc)
 
     ''' <summary>
     '''  Parses a date string using culture-specific formats.
@@ -67,22 +66,34 @@ Friend Module DateTimeExtensions
         Dim uiCultureLocal As CultureInfo = CultureInfo.CurrentUICulture
         Dim usCultureLocal As CultureInfo = UsDataCulture
 
-        If Date.TryParse(s, provider:=currentCultureLocal, styles, result) Then
+        If Date.TryParse(s,
+                         provider:=currentCultureLocal,
+                         styles,
+                         result) Then
             success = True
             Return result
         End If
         If currentCultureLocal.Name <> uiCultureLocal.Name AndAlso
-            Date.TryParse(s, provider:=uiCultureLocal, styles, result) Then
+            Date.TryParse(s,
+                          provider:=uiCultureLocal,
+                          styles,
+                          result) Then
 
             success = True
             Return result
         End If
-        If Date.TryParse(s, provider:=usCultureLocal, styles, result) Then
+        If Date.TryParse(s,
+                         provider:=usCultureLocal,
+                         styles,
+                         result) Then
             success = True
             Return result
         End If
         For Each provider As CultureInfo In s_dateTimeFormatUniqueCultures
-            If Date.TryParse(s, provider, styles, result) Then
+            If Date.TryParse(s,
+                             provider,
+                             styles,
+                             result) Then
                 success = True
                 Return result
             End If
@@ -340,7 +351,12 @@ Friend Module DateTimeExtensions
     ''' <returns>A new <see cref="Date"/> with seconds set to zero.</returns>
     <Extension>
     Public Function RoundDownToMinute(d As Date) As Date
-        Return New Date(d.Year, d.Month, d.Day, d.Hour, d.Minute, second:=0)
+        Return New Date(d.Year,
+                        d.Month,
+                        d.Day,
+                        d.Hour,
+                        d.Minute,
+                        second:=0)
     End Function
 
     ''' <summary>
@@ -506,55 +522,74 @@ Friend Module DateTimeExtensions
         Dim success As Boolean
         Select Case key
             Case String.Empty
-                result = s.CultureSpecificParse(styles:=DateTimeStyles.AssumeLocal, success)
+                result = s.CultureSpecificParse(styles:=DateTimeStyles.AssumeLocal,
+                                                success)
             Case NameOf(ServerDataEnum.lastConduitDateTime)
-                result = s.CultureSpecificParse(styles:=DateTimeStyles.AssumeLocal, success)
+                result = s.CultureSpecificParse(styles:=DateTimeStyles.AssumeLocal,
+                                                success)
             Case NameOf(ServerDataEnum.medicalDeviceTime)
-                result = s.CultureSpecificParse(styles:=DateTimeStyles.AssumeLocal, success)
+                result = s.CultureSpecificParse(styles:=DateTimeStyles.AssumeLocal,
+                                                success)
             Case "loginDateUTC"
-                result = s.CultureSpecificParse(styles:=DateTimeStyles.AssumeUniversal, success)
+                result = s.CultureSpecificParse(styles:=DateTimeStyles.AssumeUniversal,
+                                                success)
             Case NameOf(SG.Timestamp)
-                result = s.CultureSpecificParse(styles:=DateTimeStyles.AdjustToUniversal, success)
+                result = s.CultureSpecificParse(styles:=DateTimeStyles.AdjustToUniversal,
+                                                success)
             Case NameOf(TimeChange.Timestamp), "dateTime"
-                result = s.CultureSpecificParse(styles:=DateTimeStyles.AdjustToUniversal, success)
+                result = s.CultureSpecificParse(styles:=DateTimeStyles.AdjustToUniversal,
+                                                success)
             Case NameOf(ActiveNotification.SecondaryTime)
-                result = s.CultureSpecificParse(styles:=DateTimeStyles.NoCurrentDateDefault, success)
+                result = s.CultureSpecificParse(styles:=DateTimeStyles.NoCurrentDateDefault,
+                                                success)
             Case NameOf(ActiveNotification.TriggeredDateTime)
-                result = s.CultureSpecificParse(styles:=DateTimeStyles.AdjustToUniversal, success)
+                result = s.CultureSpecificParse(styles:=DateTimeStyles.AdjustToUniversal,
+                                                success)
             Case "dateTime"
-                result = s.CultureSpecificParse(styles:=DateTimeStyles.AdjustToUniversal, success)
+                result = s.CultureSpecificParse(styles:=DateTimeStyles.AdjustToUniversal,
+                                                success)
             Case Else
         End Select
         Return success
     End Function
 
     ''' <summary>
-    '''  Attempts to parse a date string in the format "yyyy-MM-ddTHH:mm:ss"
-    '''  and returns the parsed date. If the string is null or whitespace,
-    '''  it returns <see langword="Nothing"/>.
+    '''  Parses a date string, converting explicit UTC or offset values to the pump's time zone.
+    '''  Values without an offset are interpreted as pump wall time.
     ''' </summary>
     ''' <param name="s">The date string to parse.</param>
-    ''' <returns>Parsed Date or Nothing if parsing fails.</returns>
-    ''' <remarks>
-    '''  This method is an extension method for the <see langword="String"/> class.
-    '''  It uses the invariant culture to ensure consistent parsing regardless
-    '''  of the current culture settings.
-    ''' </remarks>
+    ''' <returns>The parsed date, or <see cref="Date.MinValue"/> for null or whitespace.</returns>
+    ''' <exception cref="FormatException">The value is not a valid date.</exception>
     <Extension>
     Public Function TryParseDateStr(s As String) As Date
+        Return ParseDateStrInZone(s, zone:=PumpTimeZoneInfo)
+    End Function
+
+    Friend Function ParseDateStrInZone(s As String, zone As TimeZoneInfo) As Date
         If String.IsNullOrWhiteSpace(value:=s) Then
             Return Nothing
         End If
 
         Dim provider As IFormatProvider = CultureInfo.InvariantCulture
         Dim result As Date
-        ' Try the original exact format first to preserve existing behavior
-        If Date.TryParseExact(s, Format, provider, style:=DateTimeStyles.None, result) Then
+        If Date.TryParseExact(s,
+                              Format,
+                              provider,
+                              style:=DateTimeStyles.None,
+                              result) Then
             Return result
         End If
 
-        ' Fallback: support ISO 8601 inputs with fractional seconds and timezone offsets
-        ' Parse as DateTimeOffset then convert to Local Date per chosen behavior
+        If Date.TryParse(s,
+                         provider,
+                         styles:=DateTimeStyles.RoundtripKind,
+                         result) Then
+            Return If(result.Kind = DateTimeKind.Unspecified,
+                      result,
+                      TimeZoneInfo.ConvertTime(dateTime:=result,
+                                               destinationTimeZone:=zone))
+        End If
+
         Dim dto As DateTimeOffset
         If DateTimeOffset.TryParse(input:=s,
                                    formatProvider:=provider,
@@ -564,7 +599,10 @@ Friend Module DateTimeExtensions
         End If
 
         ' As a last resort, try a broader Date parse using invariant culture
-        If Date.TryParse(s, provider:=CultureInfo.InvariantCulture, styles:=DateTimeStyles.None, result) Then
+        If Date.TryParse(s,
+                         provider:=CultureInfo.InvariantCulture,
+                         styles:=DateTimeStyles.None,
+                         result) Then
             Return result
         End If
 

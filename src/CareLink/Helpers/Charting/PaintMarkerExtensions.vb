@@ -200,7 +200,7 @@ Friend Module PaintMarkerExtensions
 
                 Dim point As New KeyValuePair(Of OADate, Double)(
                     key:=New OADate(asDate:=marker.Position),
-                    marker.Value)
+                    value:=marker.Value.ScaleSg())
                 If marker.IsDay Then
                     sunPoints.Add(item:=point)
                 Else

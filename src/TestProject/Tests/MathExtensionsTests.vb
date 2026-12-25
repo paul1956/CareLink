@@ -131,17 +131,35 @@ Public Class MathExtensionsTests
     End Sub
 
     <Fact>
-    Public Sub IsSgRecordValid_RequiresValidGlucoseOrTimestamp()
+    Public Sub IsValid_RequiresValidGlucoseAndTimestamp()
         Dim sg As New SG
 
-        sg.IsSgRecordValid().Should().BeFalse()
+        sg.IsValid().Should().BeFalse()
 
         sg.Sg = 120.0F
-        sg.IsSgRecordValid().Should().BeTrue()
+        sg.IsValid().Should().BeFalse()
 
         sg.Sg = 0.0F
         sg.TimestampAsString = "2024-01-02T03:04:05"
-        sg.IsSgRecordValid().Should().BeTrue()
+        sg.IsValid().Should().BeFalse()
+
+        sg.Sg = 120.0F
+        sg.IsValid().Should().BeTrue()
+    End Sub
+
+    <Fact>
+    Public Sub SgUnitProperties_AreIndependentOfNativeUnitSetting()
+        Dim sg As New SG With {.Sg = 180.0F}
+
+        TestNativeUnitsScope.SetUnits(asMmolL:=False)
+        sg.SgMgdL.Should().Be(expected:=180.0F)
+        sg.SgMmolL.Should().BeApproximately(expectedValue:=10.0F,
+                                             precision:=0.1F)
+
+        TestNativeUnitsScope.SetUnits(asMmolL:=True)
+        sg.SgMgdL.Should().Be(expected:=180.0F)
+        sg.SgMmolL.Should().BeApproximately(expectedValue:=10.0F,
+                                             precision:=0.1F)
     End Sub
 
     <Fact>

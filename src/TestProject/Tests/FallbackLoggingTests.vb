@@ -21,7 +21,12 @@ Public Class FallbackLoggingTests
             For Each filePath As String In {oldLog, boundaryLog, recentLog, unrelated}
                 File.WriteAllText(path:=filePath, contents:="test")
             Next
-            Dim referenceDate As New Date(year:=2025, month:=2, day:=14, hour:=12, minute:=0, second:=0,
+            Dim referenceDate As New Date(year:=2025,
+                                          month:=2,
+                                          day:=14,
+                                          hour:=12,
+                                          minute:=0,
+                                          second:=0,
                                           kind:=DateTimeKind.Utc)
             File.SetLastWriteTimeUtc(path:=oldLog, lastWriteTimeUtc:=referenceDate.AddDays(value:=-31))
             File.SetLastWriteTimeUtc(path:=boundaryLog, lastWriteTimeUtc:=referenceDate.AddDays(value:=-30))

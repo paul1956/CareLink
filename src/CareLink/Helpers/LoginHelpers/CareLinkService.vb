@@ -20,7 +20,8 @@ Public Class CareLinkService
         handler:=New HttpClientHandler() With {
             .AutomaticDecompression = DecompressionMethods.GZip Or
                                       DecompressionMethods.Deflate Or
-                                      DecompressionMethods.Brotli}) With {.Timeout = TimeSpan.FromSeconds(120)}
+                                      DecompressionMethods.Brotli}) With {
+                                        .Timeout = TimeSpan.FromSeconds(120)}
 
     ' Reuse JsonSerializerOptions to avoid allocations on each parse
     Private Shared ReadOnly s_jsonOptions As New JsonSerializerOptions With {

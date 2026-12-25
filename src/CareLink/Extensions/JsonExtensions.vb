@@ -38,8 +38,8 @@ Public Module JsonExtensions
     ''' <param name="resultDictionary">
     '''  The dictionary to add the processed information to.
     ''' </param>
-    Private Sub HandleExtendedInfo(item As KeyValuePair(Of String,
-                                   JsonElement), resultDictionary As Dictionary(Of String, String))
+    Private Sub HandleExtendedInfo(item As KeyValuePair(Of String, JsonElement),
+                                   resultDictionary As Dictionary(Of String, String))
         If item.Value.IsEmpty() Then
             Return
         End If
@@ -292,8 +292,8 @@ Public Module JsonExtensions
             Return resultDictionary
         End If
         Dim item As KeyValuePair(Of String, JsonElement)
-        Dim rawJsonData As List(Of KeyValuePair(Of String, JsonElement)) = Nothing
-        Dim tmpDict As Dictionary(Of String, JsonElement) = Nothing
+        Dim rawJsonData As List(Of KeyValuePair(Of String, JsonElement))
+        Dim tmpDict As Dictionary(Of String, JsonElement)
         Try
             tmpDict = json.FromJson(Of Dictionary(Of String, JsonElement))()
         Catch ex As Exception
@@ -315,51 +315,6 @@ Public Module JsonExtensions
                             resultDictionary.Add(item.Key, value:=item.Value.ToJson)
                         End If
                     Case NameOf(ServerDataEnum.clientTimeZoneName)
-                        If s_useLocalTimeZone Then
-                            PumpTimeZoneInfo = TimeZoneInfo.Local
-                        Else
-                            PumpTimeZoneInfo = CalculateTimeZone(timeZoneName:=item.Value.ElementToString())
-                            Dim text As String
-                            Dim messageButtons As MessageBoxButtons
-                            If PumpTimeZoneInfo Is Nothing Then
-                                Dim value As String = item.Value.ElementToString()
-                                If String.IsNullOrWhiteSpace(value) Then
-                                    text = "Your pump appears To be off-line, some " &
-                                           "values will be wrong do you want to continue? " &
-                                           $"If you select OK '{TimeZoneInfo.Local.Id}' " &
-                                           "will be used as you local time and you will " &
-                                           "not be prompted further. Cancel will Exit."
-                                    messageButtons = MessageBoxButtons.OKCancel
-                                Else
-                                    text = $"Your pump TimeZone '{item.Value.ElementToString()}' " &
-                                           "is not recognized, do you want to exit? " &
-                                           "If you select No permanently use " &
-                                           $"'{TimeZoneInfo.Local.Id}''? If you select " &
-                                           $"Yes '{TimeZoneInfo.Local.Id}' " &
-                                           "will be used and you will not be prompted further. No will use " &
-                                           $"'{TimeZoneInfo.Local.Id}' until you restart " &
-                                           "program. Cancel will exit program. " &
-                                           "Please open an issue and provide the name " &
-                                           $"'{item.Value.ElementToString()}'. After selecting 'Yes' " &
-                                           "you can change the behavior under the Options Menu."
-                                    messageButtons = MessageBoxButtons.YesNoCancel
-                                End If
-                                Dim result As DialogResult = MessageBox.Show(
-                                    text,
-                                    caption:="TimeZone Unknown",
-                                    buttons:=messageButtons,
-                                    icon:=MessageBoxIcon.Question)
-
-                                s_useLocalTimeZone = True
-                                PumpTimeZoneInfo = TimeZoneInfo.Local
-                                Select Case result
-                                    Case DialogResult.Yes
-                                        My.Settings.UseLocalTimeZone = True
-                                    Case DialogResult.Cancel
-                                        Form1.Close()
-                                End Select
-                            End If
-                        End If
                         resultDictionary.Add(item.Key, value:=item.Value.ElementToString())
                     Case "Sg",
                          "sg",

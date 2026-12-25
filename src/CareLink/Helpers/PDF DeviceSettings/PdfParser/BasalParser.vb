@@ -148,7 +148,8 @@ Public Module BasalParser
                 Dim c As Match = s_rangeRx.Match(input:=line)
                 If heading.Success Then
                     Dim name As String = heading.Groups(groupname:="name").Value.Trim()
-                    current = New NamedBasalRecord With {.Active = heading.Groups(groupname:="active").Success}
+                    current = New NamedBasalRecord With {
+                        .Active = heading.Groups(groupname:="active").Success}
                     ends(key:=current) = New List(Of String)()
                     If Not result.TryAdd(key:=name, value:=current) Then
                         Throw New InvalidDataException(message:=$"Duplicate basal pattern: {name}.")

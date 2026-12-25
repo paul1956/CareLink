@@ -40,29 +40,42 @@ Friend Module PlotSeriesLimits
     End Sub
 
     ''' <summary>
-    '''  Generates an array mapping each <see cref="SG"/> record index
-    '''  to the corresponding limit record index.
+    '''  Selects the most recent limit for each reading, carrying forward independent high and low values.
     ''' </summary>
-    ''' <param name="count">The number of SG records minus one.</param>
-    ''' <returns>
-    '''  An array of integers where each element represents the index of the limit record
-    '''  to be used for the corresponding SG record.
-    ''' </returns>
-    Private Function GetLimitsList(count As Integer) As Integer()
-        Dim limitsIndexList(count) As Integer
-        Dim index As Integer
-        For index = 0 To LimitRecordsList.Count - 1
-            LimitRecordsList(index).Index = index
+    ''' <param name="limits">The nonempty collection of limit records.</param>
+    ''' <param name="readings">The sensor glucose records to match.</param>
+    ''' <returns>The applicable limit for each reading, in reading order.</returns>
+    Private Function GetLimitsList(limits As List(Of Limit), readings As List(Of SG)) As List(Of EffectiveLimit)
+        Dim keySelector As Func(Of Limit, Date) =
+            Function(limit As Limit)
+                Return limit.Timestamp
+            End Function
+        Dim orderedLimits As List(Of Limit) = limits.OrderBy(keySelector).ToList()
+        Dim effectiveLimits As New List(Of EffectiveLimit)(capacity:=orderedLimits.Count)
+        Dim highValue As Single = 0
+        Dim lowValue As Single = 0
+        For Each limit As Limit In orderedLimits
+            If limit.HighLimit <> 0 Then highValue = limit.HighLimit
+            If limit.LowLimit <> 0 Then lowValue = limit.LowLimit
+            effectiveLimits.Add(item:=New EffectiveLimit(record:=limit, highValue, lowValue))
         Next
 
-        index = 0
-        For i As Integer = 0 To limitsIndexList.GetUpperBound(dimension:=0)
-            If index + 1 < LimitRecordsList.Count AndAlso LimitRecordsList(index:=index + 1).Index < i Then
-                index += 1
-            End If
-            limitsIndexList(i) = index
+        Dim result As New List(Of EffectiveLimit)(capacity:=readings.Count)
+        For Each reading As SG In readings
+            Dim timestamp As Date = reading.Timestamp
+            Dim lower As Integer = 0
+            Dim upper As Integer = effectiveLimits.Count - 1
+            While lower < upper
+                Dim middle As Integer = lower + ((upper - lower + 1) \ 2)
+                If effectiveLimits(index:=middle).Record.Timestamp <= timestamp Then
+                    lower = middle
+                Else
+                    upper = middle - 1
+                End If
+            End While
+            result.Add(item:=effectiveLimits(index:=lower))
         Next
-        Return limitsIndexList
+        Return result
     End Function
 
     ''' <summary>
@@ -85,11 +98,15 @@ Friend Module PlotSeriesLimits
         If LimitRecordsList.Count = 0 Then
             Exit Sub
         End If
-        Dim limitsIndexList() As Integer =
-            GetLimitsList(count:=SgRecords.Count - 1)
+        For index As Integer = 0 To LimitRecordsList.Count - 1
+            LimitRecordsList(index).Index = index
+        Next
+        Dim limitsForReadings As List(Of EffectiveLimit) =
+            GetLimitsList(limits:=LimitRecordsList,
+                          readings:=SgRecords)
         Dim yValue As Single = If(CurrentUser Is Nothing,
                                   0,
-                                  CurrentUser.CurrentTarget)
+                                  CurrentUser.CurrentTarget).ScaleSg()
         If Not yValue.AlmostZero() Then
             chart.Series(name:=TargetSgSeriesName).Points.AddXY(
                 xValue:=SgRecords(index:=0).GetOaDateTime(),
@@ -108,38 +125,39 @@ Friend Module PlotSeriesLimits
             Try
                 Dim limitsHighValue As Single
                 Dim limitsLowValue As Single
-                If PatientData.Limits(index:=0).isLowDayNightEnabled Then
+                Dim effective As EffectiveLimit =
+                    limitsForReadings(index:=sgListIndex.Index)
+                Dim limit As Limit = effective.Record
+                If limit.isLowDayNightEnabled Then
                     Dim isDayTime As Boolean =
-                        sgListIndex.Value.Timestamp.IsDayTime(limit:=PatientData.Limits(index:=0),
-                                                              high:=False)
+                        sgListIndex.Value.Timestamp.IsDayTime(limit, high:=False)
 
                     limitsLowValue = If(isDayTime,
-                                        PatientData.Limits(index:=0).LowLimit,
-                                        PatientData.Limits(index:=0).NightLowLimit)
+                                        effective.LowValue,
+                                        limit.NightLowLimit)
                 Else
-                    limitsLowValue = LimitRecordsList(index:=limitsIndexList(sgListIndex.Index)).LowLimit
+                    limitsLowValue = effective.LowValue
                 End If
 
-                If PatientData.Limits(index:=0).isHighDayNightEnabled Then
-                    Dim isDateTime As Boolean =
-                        sgListIndex.Value.Timestamp.IsDayTime(limit:=PatientData.Limits(index:=0),
-                                                              high:=True)
-                    limitsHighValue = If(isDateTime,
-                                        PatientData.Limits(index:=0).HighLimit,
-                                        PatientData.Limits(index:=0).NightHighLimit)
+                If limit.isHighDayNightEnabled Then
+                    Dim isDayTime As Boolean =
+                        sgListIndex.Value.Timestamp.IsDayTime(limit, high:=True)
+                    limitsHighValue = If(isDayTime,
+                                         effective.HighValue,
+                                         limit.NightHighLimit)
                 Else
-                    limitsHighValue = LimitRecordsList(index:=limitsIndexList(sgListIndex.Index)).HighLimit
+                    limitsHighValue = effective.HighValue
                 End If
 
                 If limitsHighValue <> 0 Then
                     AddLimitPoint(series:=chart.Series(name:=HighLimitSeriesName),
                                   xValue,
-                                  yValue:=limitsHighValue)
+                                  yValue:=limitsHighValue.ScaleSg())
                 End If
                 If limitsLowValue <> 0 Then
                     AddLimitPoint(series:=chart.Series(name:=LowLimitSeriesName),
                                   xValue,
-                                  yValue:=limitsLowValue)
+                                  yValue:=limitsLowValue.ScaleSg())
                 End If
                 yValue = If(NativeMmolL,
                             7.8F,
@@ -155,4 +173,16 @@ Friend Module PlotSeriesLimits
         Next
     End Sub
 
+    Private Structure EffectiveLimit
+        Public ReadOnly HighValue As Single
+        Public ReadOnly LowValue As Single
+        Public ReadOnly Record As Limit
+
+        Public Sub New(record As Limit, highValue As Single, lowValue As Single)
+            Me.Record = record
+            Me.HighValue = highValue
+            Me.LowValue = lowValue
+        End Sub
+
+    End Structure
 End Module

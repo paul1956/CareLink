@@ -59,6 +59,17 @@ To refresh on demand, use **Start Here > Refresh Device Settings Report** while 
 patient. The refreshed report is available in Pump Setup; the action does not automatically change
 existing pump configuration settings. Manual PDF import remains available.
 
+## Patient time zone
+
+CareLink uses the patient's server time-zone name unless **Options > Use Local TimeZone** is enabled.
+If the name is unknown or ambiguous, choose the patient's location from the Windows time-zone list;
+selecting **Use local for now** uses the computer's time zone for this session. A saved selection
+applies to every patient reporting the same server name and can be changed with **Options > Select
+Patient Time Zone**. Mappings are stored in `%LOCALAPPDATA%\CareLink\TimeZoneMappings.json`.
+Windows zone IDs often say `Standard Time` but include daylight-saving rules as well; the timestamp's
+own date determines the applicable offset, including for saved files. Displayed times can be incorrect
+if the wrong location or local fallback is chosen.
+
 ## Fallback logs
 
 When the logger window is hidden, warnings and errors are saved in `%LOCALAPPDATA%\CareLink\Logs`.
@@ -117,11 +128,14 @@ Legacy reports retain all eight fixed basal names; Flex reports retain the names
 Both formats require at least one active basal pattern with valid rates for the report to be valid.
 
 ## Updated
-12/22/2026
+12/26/2026
 
 ## What's New
 New in 6.3.0.0
 - Fix refresh issues with charts and other data when using the new CareLink™ API.
+- Complete rewrite of mmol/L to mg/dL conversion handling to improve accuracy and performance.
+- Updated Plotting and Charting to improve performance and response time.
+- Complete replacement of Timezone handling to improve accuracy.
 
 New in 6.2.1.3
 - Improve logging of errors and exceptions to help diagnose issues with the application.

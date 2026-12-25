@@ -24,36 +24,50 @@ Public Class LastSG
     <JsonPropertyName("sg")>
     Public Property Sg As Single
 
+    <DisplayName("Sensor Glucose (mg/dL)")>
+    <Column(Order:=4, TypeName:=NameOf([Single]))>
+    Public ReadOnly Property SgMgdL As Single
+        Get
+            Return Me.Sg
+        End Get
+    End Property
+
+    <DisplayName("Sensor Glucose (mmol/L)")>
+    <Column(Order:=5, TypeName:=NameOf([Single]))>
+    Public ReadOnly Property SgMmolL As Single
+        Get
+            If Me.Sg.IsSgInvalid Then Return 0
+            Return (Me.Sg / MmolLUnitsDivisor).RoundSg()
+        End Get
+    End Property
+
     <DisplayName("Timestamp")>
-    <Column(Order:=4, TypeName:="String")>
+    <Column(Order:=6, TypeName:="String")>
     <JsonPropertyName("timestamp")>
     Public Property TimestampAsString As String
 
     <DisplayName("Sensor State")>
-    <Column(Order:=5, TypeName:=NameOf([String]))>
+    <Column(Order:=7, TypeName:=NameOf([String]))>
     <JsonPropertyName("sensorState")>
     Public Property SensorState As String
 
     <DisplayName("")>
-    <Column(Order:=6, TypeName:=NameOf([String]))>
+    <Column(Order:=8, TypeName:=NameOf([String]))>
     Public Property Filler As String
 
     ''' <summary>
     '''  Returns the sensor glucose value as a string formatted
     '''  according to the current culture and unit preference (mg/dL or mmol/L).
     ''' </summary>
-    ''' <param name="NativeMmolL">
-    '''  Indicates whether to format the value in mmol/L (True) or mg/dL (False).
-    ''' </param>
     ''' <returns>A string representation of the sensor glucose value in native units.</returns>
     ''' </summary>
     ''' <returns></returns>
-    Public Overrides Function ToString() As String
+    Public Function ToNativeString() As String
         Dim provider As CultureInfo = CultureInfo.CurrentUICulture
         Dim format As String = GetSgFormat(NativeMmolL)
         Return If(NativeMmolL,
-                  (Me.Sg / MmolLUnitsDivisor).ToString(format, provider),
-                  Me.Sg.ToString(format, provider))
+                  Me.SgMmolL.ToString(format, provider),
+                  Me.SgMgdL.ToString(format, provider))
     End Function
 
 End Class

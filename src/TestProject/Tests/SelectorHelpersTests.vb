@@ -17,12 +17,23 @@ Public Class SelectorHelpersTests
         Dim entries As KeyValuePair(Of Integer, String)() = {
             New KeyValuePair(Of Integer, String)(key:=42, value:="first"),
             New KeyValuePair(Of Integer, String)(key:=-3, value:=Nothing)}
-        Dim keys As Integer() = entries.Select(selector:=AddressOf DictionaryKey(Of Integer, String)).ToArray()
+        Dim keys As Integer() =
+            entries.Select(selector:=AddressOf DictionaryKey).ToArray()
         Assert.Equal(expected:={42, -3},
                      actual:=keys)
 
         Dim pair As New KeyValuePair(Of String, Integer)(key:=Nothing, value:=7)
         Assert.Null([object]:=DictionaryKey(pair))
+    End Sub
+
+    <Theory>
+    <InlineData("  a   b  ", "a b")>
+    <InlineData("   ", "")>
+    <InlineData("", "")>
+    <InlineData("a" & vbTab & "b  c", "a" & vbTab & "b c")>
+    Public Sub NormalizeBaselineCellOnlyCollapsesSpaces(input As String, expected As String)
+        Assert.Equal(expected,
+                     actual:=NormalizeBaselineCell(cell:=input))
     End Sub
 
     <Fact>
@@ -49,16 +60,6 @@ Public Class SelectorHelpersTests
                                high:=205.0)
             End Using
         End Using
-    End Sub
-
-    <Theory>
-    <InlineData("  a   b  ", "a b")>
-    <InlineData("   ", "")>
-    <InlineData("", "")>
-    <InlineData("a" & vbTab & "b  c", "a" & vbTab & "b c")>
-    Public Sub NormalizeBaselineCellOnlyCollapsesSpaces(input As String, expected As String)
-        Assert.Equal(expected,
-                     actual:=NormalizeBaselineCell(cell:=input))
     End Sub
 
 End Class

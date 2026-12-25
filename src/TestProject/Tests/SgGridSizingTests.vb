@@ -48,7 +48,12 @@ Public Class SgGridSizingTests
                         table.Columns.Add(columnName:=NameOf(SG.SensorState), type:=GetType(String))
                         table.Columns.Add(columnName:=NameOf(SG.Message), type:=GetType(String))
                         table.Rows.Add(1, 107.0F, 107.0F, 5.9F,
-                                       New Date(year:=2026, month:=12, day:=2, hour:=1, minute:=51, second:=59),
+                                       New Date(year:=2026,
+                                                month:=12,
+                                                day:=2,
+                                                hour:=1,
+                                                minute:=51,
+                                                second:=59),
                                        False, False, "NO_ERROR_MESSAGE", "---")
 
                         DisplayDataTable(Of SG)(realPanel:=Nothing, table, dgv, rowIndex:=ServerDataEnum.sgs)
@@ -120,9 +125,13 @@ Public Class SgGridSizingTests
                         Dim row As DataRow = table.NewRow()
                         row(columnName:=NameOf(Calibration.RecordNumber)) = 1
                         row(columnName:=NameOf(Calibration.Timestamp)) =
-                            New Date(year:=2026, month:=12, day:=2)
+                            New Date(year:=2026,
+                                     month:=12,
+                                     day:=2)
                         row(columnName:=NameOf(Calibration.DisplayTime)) =
-                            New Date(year:=2026, month:=12, day:=2)
+                            New Date(year:=2026,
+                                     month:=12,
+                                     day:=2)
                         row(columnName:=NameOf(Calibration.UnitValue)) = 91.0F
                         row(columnName:=NameOf(Calibration.UnitValueMgdL)) = 91.0F
                         row(columnName:=NameOf(Calibration.UnitValueMmolL)) = 5.1F
@@ -234,12 +243,13 @@ Public Class SgGridSizingTests
                         Dim row As DataRow = table.NewRow()
                         row(columnName:=NameOf(Calibration.RecordNumber)) = 1
                         row(columnName:=NameOf(Calibration.TimestampAsString)) = "2026-11-25T20:53:53"
-                        row(columnName:=NameOf(Calibration.Timestamp)) = New Date(year:=2026,
-                                                                                  month:=11,
-                                                                                  day:=25,
-                                                                                  hour:=20,
-                                                                                  minute:=53,
-                                                                                  second:=53)
+                        row(columnName:=NameOf(Calibration.Timestamp)) =
+                            New Date(year:=2026,
+                                     month:=11,
+                                     day:=25,
+                                     hour:=20,
+                                     minute:=53,
+                                     second:=53)
                         row(columnName:=NameOf(Calibration.DisplayTimeAsString)) = "2026-11-25T20:53:53"
                         row(columnName:=NameOf(Calibration.DisplayTime)) =
                             row(columnName:=NameOf(Calibration.Timestamp))

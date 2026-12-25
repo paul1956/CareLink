@@ -44,6 +44,7 @@ Public Class Form1
     Private _chartNativeMmolL As Boolean
     Private _dgvSummaryPrevColIndex As Integer = -1
     Private _dgvSummaryPrevRowIndex As Integer = -1
+    Private _displayedTimeZoneId As String
     Private _fallbackLogPollTicks As Integer
     Private _fallbackLogTimer As System.Windows.Forms.Timer
     Private _formScale As New SizeF(width:=1.0F, height:=1.0F)
@@ -2469,8 +2470,14 @@ Public Class Form1
         If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
         Try
             Select Case columnName
-                Case NameOf(LastSG.Sg)
-                    dgv.CellFormattingSg(e, partialKey:=NameOf(LastSG.Sg))
+                Case NameOf(SG.Sg),
+                     NameOf(SG.SgMgdL),
+                     NameOf(SG.SgMmolL)
+                    Dim sgValue As Single = Convert.ToSingle(e.Value)
+                    If sgValue = 0 Then
+                        e.Value = "NaN"
+                    End If
+                    dgv.CellFormattingSg(e, partialKey:=NameOf(SG.Sg))
                     e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
 
                 Case NameOf(LastSG.TimestampAsString)
@@ -3767,6 +3774,10 @@ Public Class Form1
 
         s_useLocalTimeZone = My.Settings.UseLocalTimeZone
         Me.MenuOptionsUseLocalTimeZone.Checked = s_useLocalTimeZone
+        Dim selectTimeZone As New ToolStripMenuItem(text:="Select Patient Time Zone...")
+        AddHandler selectTimeZone.Click, AddressOf Me.SelectPatientTimeZone_Click
+        Me.MenuOptions.DropDownItems.Insert(index:=Me.MenuOptions.DropDownItems.IndexOf(value:=Me.MenuOptionsUseLocalTimeZone) + 1,
+                                            value:=selectTimeZone)
 
         Me.ToolTip1.SetToolTip(control:=Me.TirComplianceLabel, caption:=CheckComplianceValues)
         Me.ToolTip1.SetToolTip(control:=Me.LowTirComplianceLabel, caption:=TirToolTip)
@@ -3878,7 +3889,8 @@ Public Class Form1
         End Try
 
         Me.RefreshFallbackLogStatus()
-        _fallbackLogTimer = New System.Windows.Forms.Timer(container:=components) With {.Interval = 1000}
+        _fallbackLogTimer = New System.Windows.Forms.Timer(container:=components) With {
+            .Interval = 1000}
         AddHandler _fallbackLogTimer.Tick, AddressOf Me.FallbackLogTimer_Tick
         _fallbackLogTimer.Start()
     End Sub
@@ -4307,7 +4319,9 @@ Public Class Form1
         End If
 
         Try
-            Using dialog As New CleanupStaleFilesDialog With {.Text = "Cleanup Obsolete Files"}
+            Using dialog As New CleanupStaleFilesDialog With {
+                .Text = "Cleanup Obsolete Files"}
+
                 dialog.ShowDialog(owner:=Me)
             End Using
         Finally
@@ -4577,17 +4591,40 @@ Public Class Form1
     Private Sub MenuOptionsUseLocalTimeZone_Click(sender As Object, e As EventArgs) _
         Handles MenuOptionsUseLocalTimeZone.Click
 
-        ' Toggle the UseLocalTimeZone setting and update the PumpTimeZoneInfo accordingly.
         Dim saveRequired As Boolean = Me.MenuOptionsUseLocalTimeZone.Checked <> My.Settings.UseLocalTimeZone
-        If Me.MenuOptionsUseLocalTimeZone.Checked Then
+        s_useLocalTimeZone = Me.MenuOptionsUseLocalTimeZone.Checked
+        My.Settings.UseLocalTimeZone = s_useLocalTimeZone
+        If s_useLocalTimeZone Then
             PumpTimeZoneInfo = TimeZoneInfo.Local
-            My.Settings.UseLocalTimeZone = True
-        Else
-            Dim timeZoneName As String = PatientData.ClientTimeZoneName
-            PumpTimeZoneInfo = CalculateTimeZone(timeZoneName)
-            My.Settings.UseLocalTimeZone = False
+        ElseIf PatientData IsNot Nothing Then
+            SetPatientTimeZone(owner:=Me, timeZoneName:=PatientData.ClientTimeZoneName)
         End If
-        If saveRequired Then My.Settings.Save()
+        If saveRequired Then
+            My.Settings.Save()
+        End If
+        If ProgramInitialized AndAlso PatientData IsNot Nothing Then
+            Me.UpdateAllTabPages(fromFile:=Not _livePollingEnabled)
+        End If
+    End Sub
+
+    Private Sub SelectPatientTimeZone_Click(sender As Object, e As EventArgs)
+        If PatientData Is Nothing OrElse String.IsNullOrWhiteSpace(value:=PatientData.ClientTimeZoneName) Then
+            MessageBox.Show(owner:=Me,
+                            text:="No patient time-zone name is available.",
+                            caption:="Patient time zone",
+                            buttons:=MessageBoxButtons.OK,
+                            icon:=MessageBoxIcon.Information)
+            Return
+        End If
+        If SelectPatientTimeZone(owner:=Me, timeZoneName:=PatientData.ClientTimeZoneName) Then
+            s_useLocalTimeZone = False
+            My.Settings.UseLocalTimeZone = False
+            Me.MenuOptionsUseLocalTimeZone.Checked = False
+            My.Settings.Save()
+            If ProgramInitialized Then
+                Me.UpdateAllTabPages(fromFile:=Not _livePollingEnabled)
+            End If
+        End If
     End Sub
 
     ''' <summary>
@@ -5251,7 +5288,16 @@ Public Class Form1
 
         Dim sgString As String = "---"
         If Not IsPatientDataEmpty() Then
-            If PatientData.LastMedicalDeviceDataUpdateServerTime = PreviousMedicalDeviceDataUpdateServerTime Then
+            s_useLocalTimeZone = My.Settings.UseLocalTimeZone
+            Me.MenuOptionsUseLocalTimeZone.Checked = s_useLocalTimeZone
+            If s_useLocalTimeZone Then
+                PumpTimeZoneInfo = TimeZoneInfo.Local
+            Else
+                SetPatientTimeZone(owner:=Me, timeZoneName:=PatientData.ClientTimeZoneName)
+            End If
+            If PatientData.LastMedicalDeviceDataUpdateServerTime = PreviousMedicalDeviceDataUpdateServerTime AndAlso
+               String.Equals(a:=_displayedTimeZoneId, b:=PumpTimeZoneInfo.Id,
+                             comparisonType:=StringComparison.OrdinalIgnoreCase) Then
                 Dim epochAsLocalDate As Date =
                     PatientData.LastMedicalDeviceDataUpdateServerTime.ToString.FromUnixTime.ToLocalTime
 
@@ -5265,12 +5311,12 @@ Public Class Form1
                 ' we can show the actual SG headerText.
                 If epochAsLocalDate.IsDateOlderThan(referenceDate:=Date.Now, span:=SixMinuteSpan) Then
                     Me.SetLastUpdateTime(highLight:=True,
-                                         isDaylightSavingTime:=epochAsLocalDate.IsDaylightSavingTime)
+                                         isDaylightSavingTime:=PumpTimeZoneInfo.IsDaylightSavingTime(epochAsLocalDate))
                     _sgMiniDisplay.SetCurrentSgString(sgString, f:=Single.NaN)
                 Else
-                    Me.SetLastUpdateTime(isDaylightSavingTime:=epochAsLocalDate.IsDaylightSavingTime)
+                    Me.SetLastUpdateTime(isDaylightSavingTime:=PumpTimeZoneInfo.IsDaylightSavingTime(epochAsLocalDate))
                     If PatientData.LastSG IsNot Nothing Then
-                        sgString = PatientData.LastSG.ToString()
+                        sgString = PatientData.LastSG.ToNativeString()
                     End If
                     _sgMiniDisplay.SetCurrentSgString(sgString, f:=PatientData.LastSG.Sg)
                 End If
@@ -5727,7 +5773,9 @@ Public Class Form1
     ''' <param name="sgString">The last sensor glucose headerText as a string.</param>
     Private Sub UpdateNotifyIcon(sgString As String)
         Try
-            Dim sg As Single = PatientData.LastSG.Sg
+            Dim sg As Single = If(NativeMmolL,
+                                  PatientData.LastSG.SgMmolL,
+                                  PatientData.LastSG.SgMgdL)
             Dim tipText As String
             Using bitmapText As New Bitmap(width:=16, height:=16)
                 Using g As Graphics = Graphics.FromImage(bitmapText)
@@ -6342,18 +6390,24 @@ Public Class Form1
             Dim message As String = EmptyString
             If PatientData.LastSG.Sg.IsSgValid Then
                 Me.SensorMessageLabel.Visible = False
-                Dim sgString As String = PatientData.LastSG.ToString()
+                Dim sgString As String = PatientData.LastSG.ToNativeString()
                 Me.CurrentSgLabel.Text = sgString
                 Me.CurrentSgLabel.CenterXYOnParent(verticalOffset:=-(Me.ShieldUnitsLabel.Height + 10))
                 Me.CurrentSgLabel.Visible = True
                 Me.ShieldUnitsLabel.CenterLabelOnParent()
                 Me.ShieldUnitsLabel.Top = Me.CurrentSgLabel.Bottom + 2
                 Me.UpdateNotifyIcon(sgString)
-                _sgMiniDisplay.SetCurrentSgString(sgString, f:=PatientData.LastSG.Sg.ScaleSg())
+                Dim displayValue As Single = If(NativeMmolL,
+                                                PatientData.LastSG.SgMmolL,
+                                                PatientData.LastSG.SgMgdL)
+                _sgMiniDisplay.SetCurrentSgString(sgString, f:=displayValue)
                 message = SG.FormatSensorMessage(key:=PatientData.SensorState, truncate:=True)
                 Me.LastSgOrExitTimeLabel.Visible = True
             Else
-                _sgMiniDisplay.SetCurrentSgString(sgString:="---", f:=PatientData.LastSG.Sg.ScaleSg())
+                Dim displayValue As Single = If(NativeMmolL,
+                                                PatientData.LastSG.SgMmolL,
+                                                PatientData.LastSG.SgMgdL)
+                _sgMiniDisplay.SetCurrentSgString(sgString:="---", f:=displayValue)
                 Me.CurrentSgLabel.Visible = False
                 Me.LastSgOrExitTimeLabel.Visible = False
                 Me.SensorMessageLabel.Visible = True
@@ -6906,7 +6960,7 @@ Public Class Form1
         Dim averageSgStr As String = PatientData.AverageSG.ToString
         Me.AverageSGValueLabel.Text =
             If(NativeMmolL,
-               CSng(PatientData.AverageSG / MmolLUnitsDivisor).RoundSg(),
+               (PatientData.AverageSG / MmolLUnitsDivisor).RoundSg(),
                PatientData.AverageSG).ToString
 
         Me.AverageSGMessageLabel.Text = $"Average SG in {BgUnits}"
@@ -6954,45 +7008,20 @@ Public Class Form1
             End Try
         End If
 
-        ' Calculate deviations
-        Dim highCount As Integer = 0
-        Dim highDeviations As Double = 0
-        Dim lowCount As Integer = 0
-        Dim lowDeviations As Double = 0
-        Dim elements As Integer = 0
-        Dim lowLimit As Single = GetTirLowLimit()
-        Dim highLimit As Single = GetTirHighLimit()
-        Dim scale As Single =
-            If(NativeMmolL,
-               MmolLUnitsDivisor,
-               1.0F)
+        Dim compliance As TirCompliance = CalculateTirCompliance(readings:=GetValidSgRecords())
 
-        For Each sg As SG In GetValidSgRecords()
-            If Single.IsNaN(f:=sg.Sg) OrElse sg.Sg = 0 Then
-                Continue For
-            End If
-            elements += 1
-            If sg.SgMgdL < TirLowMmol70 Then
-                lowCount += 1
-                lowDeviations += ((lowLimit - sg.Sg) * scale) ^ 2
-            ElseIf sg.SgMgdL > TirHighMmDl180 Then
-                highCount += 1
-                highDeviations += ((sg.Sg - highLimit) * scale) ^ 2
-            End If
-        Next
-
-        If elements = 0 Then
+        If compliance.TotalCount = 0 Then
             Me.LowTirComplianceLabel.Text = EmptyString
             Me.HighTirComplianceLabel.Text = EmptyString
         Else
             UpdateTirComplianceLabel(label:=Me.LowTirComplianceLabel,
                                      direction:="Low",
-                                     deviations:=lowDeviations,
-                                     count:=elements - highCount)
+                                     deviations:=compliance.LowDeviations,
+                                     count:=compliance.LowCount)
             UpdateTirComplianceLabel(label:=Me.HighTirComplianceLabel,
                                      direction:="High",
-                                     deviations:=highDeviations,
-                                     count:=elements - lowCount)
+                                     deviations:=compliance.HighDeviations,
+                                     count:=compliance.HighCount)
         End If
         Me.PositionControlsInPanel()
     End Sub
@@ -7033,7 +7062,16 @@ Public Class Form1
         If IsPatientDataEmpty() Then
             Exit Sub
         End If
-        If Not fromFile AndAlso
+        s_useLocalTimeZone = My.Settings.UseLocalTimeZone
+        Me.MenuOptionsUseLocalTimeZone.Checked = s_useLocalTimeZone
+        If s_useLocalTimeZone Then
+            PumpTimeZoneInfo = TimeZoneInfo.Local
+        Else
+            SetPatientTimeZone(owner:=Me, timeZoneName:=PatientData.ClientTimeZoneName)
+        End If
+        Dim timeZoneChanged As Boolean = Not String.Equals(a:=_displayedTimeZoneId, b:=PumpTimeZoneInfo.Id,
+                                                            comparisonType:=StringComparison.OrdinalIgnoreCase)
+        If Not fromFile AndAlso Not timeZoneChanged AndAlso
            PatientData.LastMedicalDeviceDataUpdateServerTime = PreviousMedicalDeviceDataUpdateServerTime Then
             Exit Sub
         End If
@@ -7045,7 +7083,7 @@ Public Class Form1
         Dim notificationHash As String = ComputeNotificationHash(json:=PatientDataElement)
         Dim sgHash As String = ComputeSgHash(json:=PatientDataElement)
         Dim stableHash As String = ComputeStableHash(json:=PatientDataElement)
-        Dim forceRefresh As Boolean = fromFile OrElse Not ProgramInitialized
+        Dim forceRefresh As Boolean = fromFile OrElse Not ProgramInitialized OrElse timeZoneChanged
         Dim dataChanged As Boolean = forceRefresh OrElse stableHash <> s_lastStableDataHash
         Dim sgChanged As Boolean = forceRefresh OrElse sgHash <> s_lastSgHash
         Dim notificationChanged As Boolean = forceRefresh OrElse notificationHash <> s_lastNotificationHash
@@ -7057,10 +7095,18 @@ Public Class Form1
             Me.MenuStartHere.Enabled = False
             If fromFile Then
                 Me.LoginStatus.Text = "Login Status: N/A From Saved File"
+                Dim timestamp As Long = PatientData.LastMedicalDeviceDataUpdateServerTime
+                If timestamp <> 0 Then
+                    Dim instant As DateTimeOffset = DateTimeOffset.FromUnixTimeMilliseconds(milliseconds:=timestamp)
+                    Dim zoneName As String = GetTimeZoneNameAtTime(zone:=PumpTimeZoneInfo, timestamp:=instant)
+                    Me.StripStatusTimeZoneToolLabel.Text = $"{zoneName} from file"
+                Else
+                    Me.StripStatusTimeZoneToolLabel.Text = String.Empty
+                End If
             Else
                 Dim d As Date = LocalPumpTime()
                 Dim msg As String = $"Last Update Time: {d:d} {d:t}"
-                Me.SetLastUpdateTime(msg, isDaylightSavingTime:=d.IsDaylightSavingTime)
+                Me.SetLastUpdateTime(msg, isDaylightSavingTime:=PumpTimeZoneInfo.IsDaylightSavingTime(Date.UtcNow))
             End If
             Me.ShowCursorControls(showWhat:=CursorInfo.Hide1, showInfusionSet:=True)
 
@@ -7151,6 +7197,7 @@ Public Class Form1
         s_lastStableDataHash = stableHash
         s_lastSgHash = sgHash
         s_lastNotificationHash = notificationHash
+        _displayedTimeZoneId = PumpTimeZoneInfo.Id
 
         If My.Settings.SystemAudioAlertsEnabled AndAlso
             My.Settings.SystemSpeechRecognitionThreshold <> 1 Then
