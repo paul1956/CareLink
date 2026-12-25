@@ -23,28 +23,33 @@ Public Class ActiveNotifications
     <JsonPropertyName("version")>
     Public Property Version As Integer
 
-    <DisplayName("Reference GUID")>
+    <DisplayName("GUID")>
     <Column(Order:=3, TypeName:=NameOf([String]))>
+    <JsonPropertyName("GUID")>
+    Public Property GUID As String
+
+    <DisplayName("Reference GUID")>
+    <Column(Order:=4, TypeName:=NameOf([String]))>
     <JsonPropertyName("referenceGUID")>
     Public Property ReferenceGUID As String
 
     <DisplayName("Date Time")>
-    <Column(Order:=4, TypeName:="Date")>
+    <Column(Order:=5, TypeName:="Date")>
     <JsonPropertyName("dateTime")>
     Public Property DateTime As String
 
     <DisplayName("Type")>
-    <Column(Order:=5, TypeName:=NameOf([String]))>
+    <Column(Order:=6, TypeName:=NameOf([String]))>
     <JsonPropertyName("type")>
     Public Property Type As String
 
     <DisplayName("Triggered Date Time")>
-    <Column(Order:=6, TypeName:="Date")>
+    <Column(Order:=7, TypeName:="Date")>
     <JsonPropertyName("triggeredDateTime")>
     Public Property TriggeredDateTime As String
 
     <DisplayName("Additional Info")>
-    <Column(Order:=7, TypeName:="AdditionalInfo")>
+    <Column(Order:=8, TypeName:="AdditionalInfo")>
     <JsonPropertyName("additionalInfo")>
     Public Property AdditionalInfo As Dictionary(Of String, JsonElement)
 

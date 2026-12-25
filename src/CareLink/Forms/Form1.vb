@@ -4607,26 +4607,6 @@ Public Class Form1
         End If
     End Sub
 
-    Private Sub SelectPatientTimeZone_Click(sender As Object, e As EventArgs)
-        If PatientData Is Nothing OrElse String.IsNullOrWhiteSpace(value:=PatientData.ClientTimeZoneName) Then
-            MessageBox.Show(owner:=Me,
-                            text:="No patient time-zone name is available.",
-                            caption:="Patient time zone",
-                            buttons:=MessageBoxButtons.OK,
-                            icon:=MessageBoxIcon.Information)
-            Return
-        End If
-        If SelectPatientTimeZone(owner:=Me, timeZoneName:=PatientData.ClientTimeZoneName) Then
-            s_useLocalTimeZone = False
-            My.Settings.UseLocalTimeZone = False
-            Me.MenuOptionsUseLocalTimeZone.Checked = False
-            My.Settings.Save()
-            If ProgramInitialized Then
-                Me.UpdateAllTabPages(fromFile:=Not _livePollingEnabled)
-            End If
-        End If
-    End Sub
-
     ''' <summary>
     '''  Handles the <see cref="ToolStripMenuItem.Click"/> event for
     '''  the <see cref="MenuViewShowChartLegends"/> menu item.
@@ -4646,6 +4626,26 @@ Public Class Form1
         _treatmentMarkersChartLegend.Enabled = showLegend
         My.Settings.SystemShowLegends = showLegend
         My.Settings.Save()
+    End Sub
+
+    Private Sub SelectPatientTimeZone_Click(sender As Object, e As EventArgs)
+        If PatientData Is Nothing OrElse String.IsNullOrWhiteSpace(value:=PatientData.ClientTimeZoneName) Then
+            MessageBox.Show(owner:=Me,
+                            text:="No patient time-zone name is available.",
+                            caption:="Patient time zone",
+                            buttons:=MessageBoxButtons.OK,
+                            icon:=MessageBoxIcon.Information)
+            Return
+        End If
+        If SelectPatientTimeZone(owner:=Me, timeZoneName:=PatientData.ClientTimeZoneName) Then
+            s_useLocalTimeZone = False
+            My.Settings.UseLocalTimeZone = False
+            Me.MenuOptionsUseLocalTimeZone.Checked = False
+            My.Settings.Save()
+            If ProgramInitialized Then
+                Me.UpdateAllTabPages(fromFile:=Not _livePollingEnabled)
+            End If
+        End If
     End Sub
 
     ''' <summary>
@@ -5286,7 +5286,6 @@ Public Class Form1
             End SyncLock
         End Try
 
-        Dim sgString As String = "---"
         If Not IsPatientDataEmpty() Then
             s_useLocalTimeZone = My.Settings.UseLocalTimeZone
             Me.MenuOptionsUseLocalTimeZone.Checked = s_useLocalTimeZone
@@ -5312,13 +5311,14 @@ Public Class Form1
                 If epochAsLocalDate.IsDateOlderThan(referenceDate:=Date.Now, span:=SixMinuteSpan) Then
                     Me.SetLastUpdateTime(highLight:=True,
                                          isDaylightSavingTime:=PumpTimeZoneInfo.IsDaylightSavingTime(epochAsLocalDate))
-                    _sgMiniDisplay.SetCurrentSgString(sgString, f:=Single.NaN)
+                    _sgMiniDisplay.SetCurrentSg(sgMgdL:=Single.NaN)
                 Else
                     Me.SetLastUpdateTime(isDaylightSavingTime:=PumpTimeZoneInfo.IsDaylightSavingTime(epochAsLocalDate))
-                    If PatientData.LastSG IsNot Nothing Then
-                        sgString = PatientData.LastSG.ToNativeString()
-                    End If
-                    _sgMiniDisplay.SetCurrentSgString(sgString, f:=PatientData.LastSG.Sg)
+                    Dim sgMgdL As Single =
+                        If(PatientData.LastSG IsNot Nothing,
+                           PatientData.LastSG.SgMgdL,
+                           Single.NaN)
+                    _sgMiniDisplay.SetCurrentSg(sgMgdL)
                 End If
             Else
                 Me.UpdateAllTabPages(fromFile:=False)
@@ -5326,7 +5326,7 @@ Public Class Form1
         Else
             Me.LoginStatus.ReportLoginStatus(hasErrors:=True,
                                              lastErrorMessage)
-            _sgMiniDisplay.SetCurrentSgString(sgString, f:=0)
+            _sgMiniDisplay.SetCurrentSg(sgMgdL:=Single.NaN)
         End If
         Dim nextInterval As Integer =
             If(_livePollingEnabled AndAlso
@@ -5617,6 +5617,21 @@ Public Class Form1
 
 #Region "Initialize Treatment Markers Chart"
 
+    Private Shared Sub UpdateTreatmentInsulinRow()
+        Select Case MaxBasalPerDose
+            Case < 0.5
+                TreatmentInsulinRow = 0.5
+            Case < 1
+                TreatmentInsulinRow = 1
+            Case < 1.5
+                TreatmentInsulinRow = 1.5
+            Case < 2
+                TreatmentInsulinRow = 2
+            Case Else
+                TreatmentInsulinRow = (MaxBasalPerDose + GetMinBasal()).RoundToStep()
+        End Select
+    End Sub
+
     ''' <summary>
     '''  Initializes the Treatment Markers tab chart, including chart area,
     '''  axes, series, and legend. This method sets up the chart for
@@ -5741,21 +5756,6 @@ Public Class Form1
         Me.TabPage03TreatmentDetails.Controls.Add(value:=Me.TreatmentMarkersChart)
     End Sub
 
-    Private Shared Sub UpdateTreatmentInsulinRow()
-        Select Case MaxBasalPerDose
-            Case < 0.5
-                TreatmentInsulinRow = 0.5
-            Case < 1
-                TreatmentInsulinRow = 1
-            Case < 1.5
-                TreatmentInsulinRow = 1.5
-            Case < 2
-                TreatmentInsulinRow = 2
-            Case Else
-                TreatmentInsulinRow = (MaxBasalPerDose + GetMinBasal()).RoundToStep()
-        End Select
-    End Sub
-
 #End Region ' Initialize Treatment Markers Chart
 
 #End Region ' Initialize Chart Tabs
@@ -5765,99 +5765,72 @@ Public Class Form1
 #Region "NotifyIcon Support"
 
     ''' <summary>
-    '''  Updates the notification icon with the latest sensor glucose headerText
-    '''  and displays a balloon tip if necessary.
-    '''  This method is called to refresh the notification icon based on
-    '''  the latest sensor glucose reading.
+    '''  Updates the notification icon and displays a balloon tip if necessary.
     ''' </summary>
-    ''' <param name="sgString">The last sensor glucose headerText as a string.</param>
-    Private Sub UpdateNotifyIcon(sgString As String)
-        Try
-            Dim sg As Single = If(NativeMmolL,
-                                  PatientData.LastSG.SgMmolL,
-                                  PatientData.LastSG.SgMgdL)
-            Dim tipText As String
-            Using bitmapText As New Bitmap(width:=16, height:=16)
-                Using g As Graphics = Graphics.FromImage(bitmapText)
-                    Dim backColor As Color
-                    Select Case sg.ScaleSg()
-                        Case < GetTirLowLimit()
-                            backColor = Color.Yellow
-                            tipText = $"SG below {GetTirLowLimitWithUnits()} {BgUnits}"
-                            If _showBalloonTip Then
-                                Me.NotifyIcon1.ShowBalloonTip(
-                                    timeout:=10000,
-                                    tipTitle:=$"CareLink™ Alert",
-                                    tipText,
-                                    tipIcon:=Me.ToolTip1.ToolTipIcon)
-                            End If
-                            _showBalloonTip = False
-                        Case <= GetTirHighLimit()
-                            backColor = Color.Green
-                            _showBalloonTip = True
-                        Case Else
-                            backColor = Color.Red
-                            If _showBalloonTip Then
-                                tipText = $"SG above {GetTirHighLimitWithUnits()} {BgUnits}"
-                                Me.NotifyIcon1.ShowBalloonTip(
-                                    timeout:=10000,
-                                    tipTitle:=$"CareLink™ Alert",
-                                    tipText,
-                                    tipIcon:=Me.ToolTip1.ToolTipIcon)
-                            End If
-                            _showBalloonTip = False
-                    End Select
+    ''' <param name="sgMgdL">The latest sensor glucose reading in mg/dL; invalid readings are ignored.</param>
+    Private Sub UpdateNotifyIcon(sgMgdL As Single)
+        If sgMgdL.IsSgInvalid Then
+            Return
+        End If
 
-                    Dim s As String =
-                        sgString.PadRight(totalWidth:=3).Substring(startIndex:=0, length:=3).Trim.PadLeft(totalWidth:=3)
+        Dim backColor As Color
+        Select Case sgMgdL
+            Case < GetTirLowLimit(asMmolL:=False)
+                backColor = Color.Yellow
+                If _showBalloonTip Then
+                    Me.NotifyIcon1.ShowBalloonTip(timeout:=10000,
+                                                  tipTitle:=$"CareLink™ Alert",
+                                                  tipText:=$"SG below {GetTirLowLimitWithUnits()}",
+                                                  tipIcon:=Me.ToolTip1.ToolTipIcon)
+                End If
+                _showBalloonTip = False
+            Case <= GetTirHighLimit(asMmolL:=False)
+                backColor = Color.Green
+                _showBalloonTip = True
+            Case Else
+                backColor = Color.Red
+                If _showBalloonTip Then
+                    Me.NotifyIcon1.ShowBalloonTip(timeout:=10000,
+                                                  tipTitle:=$"CareLink™ Alert",
+                                                  tipText:=$"SG above {GetTirHighLimitWithUnits()}",
+                                                  tipIcon:=Me.ToolTip1.ToolTipIcon)
+                End If
+                _showBalloonTip = False
+        End Select
 
-                    Me.NotifyIcon1.Icon = CreateTextIcon(s, backColor)
-                    Dim strBuilder As New StringBuilder(capacity:=100)
-                    Dim dateSeparator As String = CultureInfo.CurrentUICulture.DateTimeFormat.DateSeparator
-                    strBuilder.AppendLine(value:=Date.Now.ToShortDateTime.Remove(s:=$"{dateSeparator}{Date.Now.Year}"))
-                    strBuilder.AppendLine(value:=$"Last SG {sgString} {BgUnits}")
-                    If PatientData.ConduitInRange Then
-                        If s_lastSgValue.IsSgInvalid Then
-                            Me.TrendValueLabel.Text = EmptyString
-                            Me.TrendValueLabel.Visible = False
-                            _sgMiniDisplay.SetCurrentDeltaValue(deltaString:=EmptyString, delta:=0)
-                        Else
-                            Dim delta As Single = sg - s_lastSgValue
-                            Dim deltaString As String = EmptyString
-                            Dim provider As CultureInfo = CultureInfo.InvariantCulture
-
-                            If sg.IsSgInvalid Then
-                                Me.TrendValueLabel.Text = EmptyString
-                                _sgMiniDisplay.SetCurrentDeltaValue(deltaString, delta:=0)
-                            Else
-                                deltaString =
-                                    If(Math.Abs(value:=delta) < 0.001,
-                                       "0",
-                                       delta.ToString(format:=GetSgFormat(NativeMmolL, withSign:=True),
-                                                      provider))
-
-                                Me.TrendValueLabel.Text = deltaString
-                                _sgMiniDisplay.SetCurrentDeltaValue(deltaString, delta)
-                            End If
-                            Me.TrendValueLabel.ForeColor = backColor
-                            Dim value As String = $"SG Trend { deltaString}"
-                            strBuilder.AppendLine(value)
-                            Me.TrendValueLabel.Visible = True
-                        End If
-                    Else
-                        Me.TrendValueLabel.Visible = False
-                    End If
-                    If PatientData?.ActiveInsulin?.HasValidAmount() Then
-                        strBuilder.Append(value:=$"Active ins. {PatientData.ActiveInsulin.Amount:N3} U")
-                    End If
-                    Me.NotifyIcon1.Text = strBuilder.ToString()
-                    Me.NotifyIcon1.Visible = True
-                    s_lastSgValue = sg
-                End Using
-            End Using
-        Catch ex As Exception
-            ' ignore errors
-        End Try
+        Dim sgString As String = sgMgdL.ToNativeSgString()
+        Me.NotifyIcon1.Icon = CreateTextIcon(s:=sgString, backColor)
+        Dim strBuilder As New StringBuilder(capacity:=100)
+        Dim dateSeparator As String = CultureInfo.CurrentUICulture.DateTimeFormat.DateSeparator
+        strBuilder.AppendLine(value:=Date.Now.ToShortDateTime.Remove(s:=$"{dateSeparator}{Date.Now.Year}"))
+        strBuilder.AppendLine(value:=$"Last SG {sgString} {BgUnits}")
+        If PatientData.ConduitInRange Then
+            If s_lastSgMgdL.IsSgInvalid Then
+                Me.TrendValueLabel.Text = EmptyString
+                Me.TrendValueLabel.Visible = False
+                _sgMiniDisplay.SetCurrentDeltaValue(deltaString:=EmptyString, delta:=0)
+            Else
+                Dim delta As Single = sgMgdL.ScaleSg() - s_lastSgMgdL.ScaleSg()
+                Dim deltaString As String =
+                    If(Math.Abs(value:=delta) < 0.001,
+                       "0",
+                       delta.ToString(format:=GetSgFormat(NativeMmolL, withSign:=True),
+                                      provider:=CultureInfo.CurrentUICulture))
+                Me.TrendValueLabel.Text = deltaString
+                _sgMiniDisplay.SetCurrentDeltaValue(deltaString, delta)
+                Me.TrendValueLabel.ForeColor = backColor
+                strBuilder.AppendLine(value:=$"SG Trend {deltaString}")
+                Me.TrendValueLabel.Visible = True
+            End If
+        Else
+            Me.TrendValueLabel.Visible = False
+        End If
+        If PatientData?.ActiveInsulin?.HasValidAmount() Then
+            strBuilder.Append(value:=$"Active ins. {PatientData.ActiveInsulin.Amount:N3} U")
+        End If
+        Me.NotifyIcon1.Text = strBuilder.ToString()
+        Me.NotifyIcon1.Visible = True
+        s_lastSgMgdL = sgMgdL
     End Sub
 
 #End Region 'NotifyIcon Support
@@ -6390,24 +6363,18 @@ Public Class Form1
             Dim message As String = EmptyString
             If PatientData.LastSG.Sg.IsSgValid Then
                 Me.SensorMessageLabel.Visible = False
-                Dim sgString As String = PatientData.LastSG.ToNativeString()
+                Dim sgString As String = PatientData.LastSG.SgMgdL.ToNativeSgString()
                 Me.CurrentSgLabel.Text = sgString
                 Me.CurrentSgLabel.CenterXYOnParent(verticalOffset:=-(Me.ShieldUnitsLabel.Height + 10))
                 Me.CurrentSgLabel.Visible = True
                 Me.ShieldUnitsLabel.CenterLabelOnParent()
                 Me.ShieldUnitsLabel.Top = Me.CurrentSgLabel.Bottom + 2
-                Me.UpdateNotifyIcon(sgString)
-                Dim displayValue As Single = If(NativeMmolL,
-                                                PatientData.LastSG.SgMmolL,
-                                                PatientData.LastSG.SgMgdL)
-                _sgMiniDisplay.SetCurrentSgString(sgString, f:=displayValue)
+                Me.UpdateNotifyIcon(sgMgdL:=PatientData.LastSG.SgMgdL)
+                _sgMiniDisplay.SetCurrentSg(sgMgdL:=PatientData.LastSG.SgMgdL)
                 message = SG.FormatSensorMessage(key:=PatientData.SensorState, truncate:=True)
                 Me.LastSgOrExitTimeLabel.Visible = True
             Else
-                Dim displayValue As Single = If(NativeMmolL,
-                                                PatientData.LastSG.SgMmolL,
-                                                PatientData.LastSG.SgMgdL)
-                _sgMiniDisplay.SetCurrentSgString(sgString:="---", f:=displayValue)
+                _sgMiniDisplay.SetCurrentSg(sgMgdL:=PatientData.LastSG.SgMgdL)
                 Me.CurrentSgLabel.Visible = False
                 Me.LastSgOrExitTimeLabel.Visible = False
                 Me.SensorMessageLabel.Visible = True

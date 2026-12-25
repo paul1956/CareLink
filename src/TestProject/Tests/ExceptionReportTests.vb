@@ -77,10 +77,9 @@ Public Class ExceptionReportTests
                         Assert.Equal(expected:="Last",
                                      actual:=loaded.GetProperty(propertyName:="lastName").GetString())
 
-                        Dim expected1 As String =
-                            PatientDataElement.GetProperty(propertyName:="medicalDeviceFamily").GetString()
-                        Assert.Equal(expected:=expected1,
-                                     actual:=loaded.GetProperty(propertyName:="medicalDeviceFamily").GetString())
+                        Const propertyName As String = "medicalDeviceFamily"
+                        Assert.Equal(expected:=PatientDataElement.GetProperty(propertyName).GetString(),
+                                     actual:=loaded.GetProperty(propertyName).GetString())
                         Assert.True(condition:=JsonNode.DeepEquals(expected, loaded.ToJsonNode()))
 
                         ' A truncated payload must not be silently repaired by appending a brace.

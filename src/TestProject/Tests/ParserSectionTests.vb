@@ -256,17 +256,18 @@ Public Class ParserSectionTests
         For index As Integer = 1 To 11
             allLines.Add(item:="Field  --  --")
         Next
-#Disable Warning CA1861 ' Avoid constant arrays as arguments
-        allLines.AddRange(collection:={"Glucose settings - highs  Day  Night",
-                                    "Start at  12:00 AM  8:00 PM",
-                                    "High limit  180  200",
-                                    "Other section  Off",
-                                    "Rise alert  On  Off",
-                                    "Alert on high  Off  On",
-                                    "Alert before high  On  Off",
-                                    "Max volume at night  N/A  On",
-                                    "Snooze duration  30  60"})
-#Enable Warning CA1861 ' Avoid constant arrays as arguments
+
+        Dim collection As IEnumerable(Of String) = {
+            "Glucose settings - highs  Day  Night",
+            "Start at  12:00 AM  8:00 PM",
+            "High limit  180  200",
+            "Other section  Off",
+            "Rise alert  On  Off",
+            "Alert on high  Off  On",
+            "Alert before high  On  Off",
+            "Max volume at night  N/A  On",
+            "Snooze duration  30  60"}
+        allLines.AddRange(collection)
         Dim record As New PdfSettingsRecord()
         Dim parser As New PdfSectionParser(allLines, record)
         parser.ParseAlertsAndUtilities()

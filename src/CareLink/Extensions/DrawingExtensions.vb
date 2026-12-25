@@ -32,6 +32,36 @@ Friend Module DrawingExtensions
     End Function
 
     ''' <summary>
+    '''  Creates a text icon with the specified string and background color.
+    ''' </summary>
+    ''' <param name="s">The string to display in the icon.</param>
+    ''' <param name="backColor">The background color of the icon.</param>
+    ''' <returns>An <see cref="Icon"/> containing the text.</returns>
+    Friend Function CreateTextIcon(s As String, backColor As Color) As Icon
+        Using brush As New SolidBrush(color:=backColor.ContrastingColor()),
+              bitmapText As New Bitmap(width:=16, height:=16),
+              g As Graphics = Graphics.FromImage(bitmapText),
+              fontToUse As New Font(FamilyName, emSize:=10, style:=FontStyle.Regular, unit:=GraphicsUnit.Pixel),
+              format As New StringFormat(format:=StringFormat.GenericTypographic)
+            g.Clear(color:=backColor)
+            g.TextRenderingHint = Text.TextRenderingHint.SingleBitPerPixelGridFit
+            Dim width As Single =
+                g.MeasureString(text:=s,
+                                font:=fontToUse,
+                                origin:=PointF.Empty,
+                                stringFormat:=format).Width
+            If width > bitmapText.Width Then
+                g.ScaleTransform(sx:=bitmapText.Width / width, sy:=1)
+            End If
+            g.DrawString(s, font:=fontToUse,
+                         brush,
+                         point:=PointF.Empty,
+                         format)
+            Return Icon.FromHandle(bitmapText.GetHicon())
+        End Using
+    End Function
+
+    ''' <summary>
     '''  Draws a centered arc on the provided bitmap based on the time remaining
     '''  until the next calibration.
     ''' </summary>
@@ -87,28 +117,6 @@ Friend Module DrawingExtensions
         End Try
 
         Return resultBmp
-    End Function
-
-    ''' <summary>
-    '''  Creates a text icon with the specified string and background color.
-    ''' </summary>
-    ''' <param name="s">The string to display in the icon.</param>
-    ''' <param name="backColor">The background color of the icon.</param>
-    ''' <returns>An <see cref="Icon"/> containing the text.</returns>
-    Public Function CreateTextIcon(s As String, backColor As Color) As Icon
-        Dim brush As New SolidBrush(color:=backColor.ContrastingColor())
-        Dim bitmapText As New Bitmap(width:=16, height:=16)
-        Using g As Graphics = Graphics.FromImage(bitmapText)
-            g.Clear(color:=backColor)
-            g.TextRenderingHint = Text.TextRenderingHint.SingleBitPerPixelGridFit
-            Dim fontToUse As New Font(
-                FamilyName,
-                emSize:=10,
-                style:=FontStyle.Regular,
-                unit:=GraphicsUnit.Pixel)
-            g.DrawString(s, font:=fontToUse, brush, x:=-2, y:=0)
-            Return Icon.FromHandle(bitmapText.GetHicon())
-        End Using
     End Function
 
 End Module

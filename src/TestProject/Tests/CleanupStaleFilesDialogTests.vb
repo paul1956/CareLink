@@ -13,6 +13,9 @@ Imports Xunit
 
 Public Class CleanupStaleFilesDialogTests
 
+    Private Const BindingAttr As BindingFlags =
+        BindingFlags.Instance Or BindingFlags.NonPublic
+
     <Fact>
     Public Sub PopulateFileList_GroupsReportsAndLogsWithTheirFullPaths()
         Dim root As String = Path.Combine(Path.GetTempPath(), $"CareLink-cleanup-{Guid.NewGuid():N}")
@@ -74,10 +77,8 @@ Public Class CleanupStaleFilesDialogTests
                 Sub()
                     Try
                         Using form As New Form1()
-                            Const bindingAttr As BindingFlags =
-                                BindingFlags.Instance Or BindingFlags.NonPublic
                             Dim field As FieldInfo =
-                                GetType(Form1).GetField(name:="_fallbackLogStatus", bindingAttr)
+                                GetType(Form1).GetField(name:="_fallbackLogStatus", BindingAttr)
                             Dim status As ToolStripStatusLabel =
                                 DirectCast(field.GetValue(obj:=form), ToolStripStatusLabel)
                             form.StatusStrip1.Items.Add(value:=status)

@@ -314,19 +314,25 @@ Public Class PdfPigGridExtractorTests
                                    bytes:=builder.Build())
             End Using
 
-#Disable Warning CA1861 ' Avoid constant arrays as arguments
+            Dim columnEdges As IReadOnlyList(Of Double) =
+                {0.0, 100.0, 200.0, 300.0}
+
+            Dim rowEdges As IReadOnlyList(Of Double) =
+                {360.0, 320.0, 270.0}
             Dim table As StringTable =
                 ExtractPdfPigGrid(filePath,
                                   pageNumber:=0,
-                                  columnEdges:={0.0, 100.0, 200.0, 300.0},
-                                  rowEdges:={360.0, 320.0, 270.0})
+                                  columnEdges:=columnEdges,
+                                  rowEdges:=rowEdges)
             Assert.Equal(expected:=2,
                          actual:=table.Rows.Count)
-            Assert.Equal(expected:={"first continuation", "inside", "last"},
+            Dim expected As IEnumerable(Of String) =
+                {"first continuation", "inside", "last"}
+            Assert.Equal(expected:=expected,
                          actual:=table.Rows(index:=0).Columns)
-            Assert.Equal(expected:={"lower", "", ""},
+            expected = {"lower", "", ""}
+            Assert.Equal(expected:=expected,
                          actual:=table.Rows(index:=1).Columns)
-#Enable Warning CA1861 ' Avoid constant arrays as arguments
             Dim header As PdfRectangle() = {
                 New PdfRectangle(x1:=0.0, y1:=360.0, x2:=100.0, y2:=370.0),
                 New PdfRectangle(x1:=100.0, y1:=360.0, x2:=200.0, y2:=370.0),
@@ -335,48 +341,61 @@ Public Class PdfPigGridExtractorTests
                 New PdfRectangle(x1:=0.0, y1:=320.0, x2:=200.0, y2:=360.0),
                 New PdfRectangle(x1:=200.0, y1:=320.0, x2:=300.0, y2:=360.0)}
             Dim widths As Integer() = MapHorizontalSpans(header, row:=physicalRow)
-#Disable Warning CA1861 ' Avoid constant arrays as arguments
+            Dim integers As Integer() = New Integer() {1, 1, 1}
             Dim merged As StringTable =
                 ExtractPdfPigGrid(filePath,
                                   pageNumber:=0,
-                                  columnEdges:={0.0, 100.0, 200.0, 300.0},
-                                  rowEdges:={360.0, 320.0, 270.0},
-                                  spanWidths:=New List(Of Integer()) From {widths, New Integer() {1, 1, 1}})
-            Assert.Equal(expected:={"first inside continuation", "", "last"},
+                                  columnEdges,
+                                  rowEdges,
+                                  spanWidths:=New List(Of Integer()) From {widths, integers})
+            expected = {"first inside continuation", "", "last"}
+            Assert.Equal(expected:=expected,
                          actual:=merged.Rows(index:=0).Columns)
-            Assert.Equal(expected:={"lower", "", ""},
+            expected = {"lower", "", ""}
+            Assert.Equal(expected:=expected,
                          actual:=merged.Rows(index:=1).Columns)
             Dim testCode As Action =
                 Sub()
+                    Dim columnEdges1 As IReadOnlyList(Of Double) =
+                        {0.0, 0.0}
+                    Dim rowEdges1 As IReadOnlyList(Of Double) =
+                        {360.0, 320.0}
                     ExtractPdfPigGrid(filePath,
                                       pageNumber:=0,
-                                      columnEdges:={0.0, 0.0},
-                                      rowEdges:={360.0, 320.0})
+                                      columnEdges:=columnEdges1,
+                                      rowEdges:=rowEdges1)
                 End Sub
 
             Assert.Throws(Of ArgumentException)(testCode)
             testCode =
                 Sub()
+                    Dim columnEdges2 As IReadOnlyList(Of Double) =
+                        {0.0, 100.0}
+                    Dim rowEdges2 As IReadOnlyList(Of Double) =
+                        {320.0, 360.0}
                     ExtractPdfPigGrid(filePath,
                                       pageNumber:=0,
-                                      columnEdges:={0.0, 100.0},
-                                      rowEdges:={320.0, 360.0})
+                                      columnEdges:=columnEdges2,
+                                      rowEdges:=rowEdges2)
                 End Sub
 
             Assert.Throws(Of ArgumentException)(testCode)
             testCode =
                 Sub()
-                    Dim spanWidths As New List(Of Integer()) From
-                        {New Integer() {2, 1}}
+                    Dim integers1 As Integer() = New Integer() {2, 1}
+                    Dim spanWidths As New List(Of Integer()) From {integers1}
 
+                    Dim columnEdges3 As IReadOnlyList(Of Double) =
+                        {0.0, 100.0, 200.0}
+                    Dim rowEdges3 As IReadOnlyList(Of Double) =
+                        {360.0, 320.0}
                     ExtractPdfPigGrid(filePath,
                                       pageNumber:=0,
-                                      columnEdges:={0.0, 100.0, 200.0},
-                                      rowEdges:={360.0, 320.0},
+                                      columnEdges:=columnEdges3,
+                                      rowEdges:=rowEdges3,
                                       spanWidths)
                 End Sub
             Assert.Throws(Of ArgumentException)(testCode)
-#Enable Warning CA1861 ' Avoid constant arrays as arguments
 
             testCode =
                 Sub()
@@ -435,10 +454,9 @@ Public Class PdfPigGridExtractorTests
         Dim merged As PdfRectangle() = {
             New PdfRectangle(x1:=0.0, y1:=80.0, x2:=60.0, y2:=89.5),
             New PdfRectangle(x1:=60.5, y1:=80.0, x2:=90.0, y2:=89.5)}
-#Disable Warning CA1861 ' Avoid constant arrays as arguments
-        Assert.Equal(expected:={2, 0, 1},
+        Dim expected As Integer() = {2, 0, 1}
+        Assert.Equal(expected,
                      actual:=MapHorizontalSpans(header, row:=merged))
-#Enable Warning CA1861 ' Avoid constant arrays as arguments
         Dim badRow As PdfRectangle() = {
             New PdfRectangle(x1:=0.0, y1:=80.0, x2:=50.0, y2:=89.5),
             New PdfRectangle(x1:=50.5, y1:=80.0, x2:=90.0, y2:=89.5)}
@@ -458,15 +476,17 @@ Public Class PdfPigGridExtractorTests
         Dim filePath As String = GetPdfFixturePath("Test09.pdf")
         RequirePdfFixture(filePath)
         Dim rowEdges As Double() = {435.6, 427.0, 418.3, 409.7, 401.0, 392.4, 383.8, 375.1, 367.2}
-#Disable Warning CA1861 ' Avoid constant arrays as arguments
+        Dim columnEdges As IReadOnlyList(Of Double) =
+            {25.2, 57.3, 99.3, 132.1, 164.1, 219.6}
         Dim physical As StringTable =
             ExtractPdfPigGrid(filePath,
                               pageNumber:=1,
-                              columnEdges:={25.2, 57.3, 99.3, 132.1, 164.1, 219.6},
+                              columnEdges,
                               rowEdges)
-#Enable Warning CA1861 ' Avoid constant arrays as arguments
-        Dim tables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName:="Test09.pdf")
-        Dim spire As StringTable = tables(key:="Start High").PdfTableToStringTable(tableHeader:="Start High")
+        Dim tables As Dictionary(Of String, StringTable) =
+            LoadPdfTableBaseline(fileName:="Test09.pdf")
+        Dim spire As StringTable =
+            tables(key:="Start High").PdfTableToStringTable(tableHeader:="Start High")
         Dim reconstructed As New StringTable()
         reconstructed.Add(r:=New StringTable.Row(columns:=New List(Of String) From {
             "Start High Time (mg/dL)",
@@ -476,6 +496,7 @@ Public Class PdfPigGridExtractorTests
 
         Assert.Equal(expected:=spire.Rows.Count - 1,
                      actual:=physical.Rows.Count)
+        Dim expected As IEnumerable(Of String)
         For index As Integer = 0 To physical.Rows.Count - 1
             Dim row As List(Of String) = physical.Rows(index).Columns
             Dim merged As String() =
@@ -483,18 +504,22 @@ Public Class PdfPigGridExtractorTests
                     row(index:=2),
                     row(index:=3),
                     row(index:=4)}
-            Dim expected As IEnumerable(Of String) =
-                spire.Rows(index:=index + 1).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
+            expected = spire.Rows(index:=index + 1).Columns.Select(selector:=AddressOf NormalizeBaselineCell)
             Assert.Equal(expected,
                          actual:=merged)
             reconstructed.Add(r:=New StringTable.Row(columns:=merged.ToList()))
         Next
-#Disable Warning CA1861 ' Avoid constant arrays as arguments
-        Assert.Equal(expected:={"0:00", "165", "", "x", "^^"},
+
+        expected = {"0:00", "165", "", "x", "^^"}
+        Assert.Equal(expected,
                      actual:=physical.Rows(index:=0).Columns)
-        Assert.Equal(expected:={"2:00", "200", "", "x", "^^"},
+        expected =
+            {"2:00", "200", "", "x", "^^"}
+        Assert.Equal(expected,
                      actual:=physical.Rows(index:=1).Columns)
-        Assert.Equal(expected:={"14:00", "165", "", "x", "^^"},
+        expected =
+            {"14:00", "165", "", "x", "^^"}
+        Assert.Equal(expected,
                      actual:=physical.Rows(index:=2).Columns)
         Dim alerts As New HighAlertsRecord(sTable:=reconstructed,
                                            listOfAllTextLines:=New List(Of String) From {
@@ -505,7 +530,9 @@ Public Class PdfPigGridExtractorTests
             Function(alert As HighAlertRecord)
                 Return alert.HighLimit
             End Function
-        Assert.Equal(expected:={"165", "200", "165"},
+        Dim expected4 As IEnumerable(Of String) =
+            {"165", "200", "165"}
+        Assert.Equal(expected:=expected4,
                      actual:=alerts.HighAlert.Select(selector))
         Dim action As Action(Of HighAlertRecord) =
             Sub(alert As HighAlertRecord)
@@ -519,7 +546,5 @@ Public Class PdfPigGridExtractorTests
 
         Assert.All(collection:=alerts.HighAlert, action)
     End Sub
-
-#Enable Warning CA1861 ' Avoid constant arrays as arguments
 
 End Class

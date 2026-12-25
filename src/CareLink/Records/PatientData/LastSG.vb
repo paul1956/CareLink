@@ -4,7 +4,6 @@
 
 Imports System.ComponentModel
 Imports System.ComponentModel.DataAnnotations.Schema
-Imports System.Globalization
 Imports System.Text.Json.Serialization
 
 Public Class LastSG
@@ -54,20 +53,5 @@ Public Class LastSG
     <DisplayName("")>
     <Column(Order:=8, TypeName:=NameOf([String]))>
     Public Property Filler As String
-
-    ''' <summary>
-    '''  Returns the sensor glucose value as a string formatted
-    '''  according to the current culture and unit preference (mg/dL or mmol/L).
-    ''' </summary>
-    ''' <returns>A string representation of the sensor glucose value in native units.</returns>
-    ''' </summary>
-    ''' <returns></returns>
-    Public Function ToNativeString() As String
-        Dim provider As CultureInfo = CultureInfo.CurrentUICulture
-        Dim format As String = GetSgFormat(NativeMmolL)
-        Return If(NativeMmolL,
-                  Me.SgMmolL.ToString(format, provider),
-                  Me.SgMgdL.ToString(format, provider))
-    End Function
 
 End Class

@@ -32,8 +32,9 @@ Friend Module LoginHelpers
 
     Private Function LoadPatientFile(path As String) As Boolean
         Try
-            Using document As JsonDocument = JsonDocument.Parse(File.ReadAllText(path))
-                DeserializePatientElement(document.RootElement.Clone(), auditFields:=True)
+            Dim json As String = File.ReadAllText(path)
+            Using document As JsonDocument = JsonDocument.Parse(json)
+                DeserializePatientElement(element:=document.RootElement.Clone(), auditFields:=True)
             End Using
             Return True
         Catch ex As JsonException
@@ -95,7 +96,9 @@ Friend Module LoginHelpers
                 Dim newFields As New List(Of String)()
                 SyncLock s_reportedPatientFields
                     For Each field As String In fields
-                        If s_reportedPatientFields.Add(field) Then newFields.Add(field)
+                        If s_reportedPatientFields.Add(item:=field) Then
+                            newFields.Add(item:=field)
+                        End If
                     Next
                 End SyncLock
                 If newFields.Count > 0 Then

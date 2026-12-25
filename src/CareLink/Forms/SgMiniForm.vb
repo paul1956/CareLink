@@ -10,8 +10,6 @@ Public Class SgMiniForm
     Private _alarmPlayedHigh As Boolean
     Private _alarmPlayedLow As Boolean
     Private _currentDelta As Single
-    Private _currentSgValue As Single = Double.NaN
-    Private _normalizedSg As Single
 
     Public Sub New()
         MyBase.New
@@ -117,58 +115,62 @@ Public Class SgMiniForm
         Me.HiddenTextBox.Focus()
     End Sub
 
-    Private Sub SgTextBox_TextChanged(sender As Object, e As EventArgs) _
-        Handles SgTextBox.TextChanged
-
-        Dim firstName As String = If(PatientData?.FirstName, "Patient")
-        Dim textToSpeak As String = $"alarm for {firstName}, {CurrentSgMsg} {_currentSgValue}. Please check levels."
+    Private Sub UpdateSgAppearance(sgMgdL As Single, sgString As String)
         Select Case True
-            Case Single.IsNaN(f:=_normalizedSg), _normalizedSg = 0
+            Case sgMgdL.IsSgInvalid
                 Me.SgTextBox.ForeColor = SystemColors.ControlText
-            Case _normalizedSg < 70
+            Case sgMgdL < GetTirLowLimit(asMmolL:=False)
                 Me.SgTextBox.ForeColor = Color.Red
                 If Not _alarmPlayedLow Then
-                    textToSpeak = $"Low {textToSpeak}"
-                    PlayText(textToSpeak)
+                    Dim firstName As String = If(PatientData?.FirstName, "Patient")
+                    PlayText(textToSpeak:=$"Low alarm for {firstName}, {CurrentSgMsg} {sgString}. Please check levels.")
                     _alarmPlayedLow = True
                 End If
                 _alarmPlayedHigh = False
-            Case _normalizedSg <= 180
+            Case sgMgdL <= GetTirHighLimit(asMmolL:=False)
                 Me.SgTextBox.ForeColor = Color.Green
                 _alarmPlayedHigh = False
                 _alarmPlayedLow = False
             Case Else
                 Me.SgTextBox.ForeColor = Color.Yellow
                 If Not _alarmPlayedHigh Then
-                    textToSpeak = $"High {textToSpeak}"
-                    PlayText(textToSpeak)
+                    Dim firstName As String = If(PatientData?.FirstName, "Patient")
+                    PlayText(textToSpeak:=$"High alarm for {firstName}, {CurrentSgMsg} {sgString}. Please check levels.")
                     _alarmPlayedHigh = True
                 End If
                 _alarmPlayedLow = False
         End Select
-        Me.Text = GetLastUpdateMessage()
     End Sub
 
     Friend Sub SetCurrentDeltaValue(deltaString As String, delta As Single)
-        Me.DeltaTextBox.Text = If(delta.IsSgInvalid OrElse Math.Abs(value:=delta) < 0.001,
-                                  EmptyString,
-                                  deltaString)
         _currentDelta = delta
+        Me.DeltaTextBox.Text =
+            If(Not Single.IsFinite(f:=delta) OrElse Math.Abs(value:=delta) < 0.1,
+               EmptyString,
+               deltaString)
     End Sub
 
-    Friend Sub SetCurrentSgString(sgString As String, f As Single)
-        _currentSgValue = f
-        _normalizedSg = f
-        Dim text As String = If(String.IsNullOrWhiteSpace(value:=sgString) OrElse Single.IsNaN(f),
-                                "---",
-                                sgString)
-        UpdateTextBoxSafe(txtBox:=Me.SgTextBox, text)
+    ''' <summary>
+    '''  Updates the mini display from a sensor glucose reading in mg/dL.
+    ''' </summary>
+    ''' <param name="sgMgdL">The reading in mg/dL, or an invalid value when unavailable.</param>
+    Friend Sub SetCurrentSg(sgMgdL As Single)
+        Dim updateDisplay As Action =
+            Sub()
+                Dim sgString As String =
+                    If(sgMgdL.IsSgInvalid,
+                       "---",
+                       sgMgdL.ToNativeSgString())
+                Me.SgTextBox.Text = sgString
+                Me.UpdateSgAppearance(sgMgdL, sgString)
+                Me.Text = GetLastUpdateMessage()
+            End Sub
 
-        If NativeMmolL Then
-            _normalizedSg *= MmolLUnitsDivisor
+        If Me.InvokeRequired Then
+            Me.Invoke(method:=updateDisplay)
+        Else
+            updateDisplay()
         End If
-
-        Me.UpdateFormSafe(text:=GetLastUpdateMessage())
     End Sub
 
 End Class

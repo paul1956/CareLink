@@ -14,6 +14,9 @@ Imports Xunit
 
 Public Class DirectoryListerTests
 
+    Private Const BindingAttr As BindingFlags =
+        BindingFlags.Instance Or BindingFlags.NonPublic
+
     <Fact>
     Public Async Function ListDirectory_UsesCurrentTokenAndReturnsDirectChildren() As Task
         Dim html As String = "<html><body>" &
@@ -99,7 +102,7 @@ Public Class DirectoryListerTests
     Private Shared Function GetRemoteDirectoryContentsAsync(client As Client2,
                                                              basePath As String) As Task(Of List(Of RemoteFile))
         Dim method As MethodInfo = GetType(Client2).GetMethod(
-            name:="GetRemoteDirectoryContentsAsync", bindingAttr:=BindingFlags.Instance Or BindingFlags.NonPublic)
+            name:="GetRemoteDirectoryContentsAsync", BindingAttr)
         Return DirectCast(method.Invoke(obj:=client, parameters:=New Object() {basePath}), Task(Of List(Of RemoteFile)))
     End Function
 

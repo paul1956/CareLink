@@ -11,8 +11,6 @@ Imports Xunit
 <Collection("Sequential")>
 Public Class JsonExtensionsTests
 
-    Private Shared ReadOnly s_expectation As String() = {"a", "b"}
-
     <Theory>
     <InlineData("""abc""", "abc")>
     <InlineData("true", "True")>
@@ -105,9 +103,11 @@ Public Class JsonExtensionsTests
 
     <Fact>
     Public Sub JsonElementToDictionary_Object_ReturnsProperties()
-        Dim dict As Dictionary(Of String, JsonElement) = ParseJsonElement(json:="{""a"":1,""b"":""x""}").ElementToDictionary()
+        Dim dict As Dictionary(Of String, JsonElement) =
+            ParseJsonElement(json:="{""a"":1,""b"":""x""}").ElementToDictionary()
 
-        dict.Keys.Should().BeEquivalentTo(expectation:=s_expectation)
+        Dim expectation As String() = {"a", "b"}
+        dict.Keys.Should().BeEquivalentTo(expectation)
         dict(key:="a").GetInt32().Should().Be(expected:=1)
         dict(key:="b").GetString().Should().Be(expected:="x")
     End Sub
@@ -126,9 +126,11 @@ Public Class JsonExtensionsTests
 
     <Fact>
     Public Sub JsonToDictionary_ScalarsAndNestedObjects_AreFlattened()
-        Dim json As String = "{""name"":""bob"",""count"":3,""flag"":true,""nested"":{""k"":""v""},""nothing"":null}"
+        Dim json As String =
+            "{""name"":""bob"",""count"":3,""flag"":true,""nested"":{""k"":""v""},""nothing"":null}"
 
-        Dim dict As Dictionary(Of String, String) = json.JsonToDictionary()
+        Dim dict As Dictionary(Of String, String) =
+            json.JsonToDictionary()
 
         dict(key:="name").Should().Be(expected:="bob")
         dict(key:="count").Should().Be(expected:="3")
@@ -205,6 +207,23 @@ Public Class JsonExtensionsTests
         Dim action As Action = Sub() ParsePatientData(element, unknownFields:=Nothing)
 
         action.Should().Throw(Of JsonException)()
+    End Sub
+
+    <Fact>
+    Public Sub PatientData_RecognizesActiveNotificationGuidAndReportsOtherUnknownFields()
+        Dim json As String = "{""notificationHistory"":{" &
+            """activeNotifications"":[{""GUID"":""notification-id"",""referenceGUID"":""reference-id""," &
+            """newField"":1}]}}"
+        Dim fields As New HashSet(Of String)(Comparer)
+
+        Dim patient As PatientDataInfo = ParsePatientData(ParseJsonElement(json), unknownFields:=fields)
+        Dim notification As ActiveNotifications = patient.NotificationHistory.ActiveNotifications(0)
+
+        notification.GUID.Should().Be(expected:="notification-id")
+        notification.ReferenceGUID.Should().Be(expected:="reference-id")
+        notification.AdditionalProperties.Should().ContainKey(expected:="newField")
+        Dim expectation As String() = {"$.notificationHistory.activeNotifications[].newField"}
+        fields.Should().BeEquivalentTo(expectation)
     End Sub
 
     <Fact>

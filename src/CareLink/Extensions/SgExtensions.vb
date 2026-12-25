@@ -105,6 +105,25 @@ Friend Module SgExtensions
     End Function
 
     ''' <summary>
+    '''  Formats an SG reading in mg/dL using the selected units and UI culture.
+    ''' </summary>
+    ''' <param name="sgMgdL">The sensor glucose reading in mg/dL.</param>
+    ''' <returns>The formatted reading in the selected units.</returns>
+    ''' <remarks>
+    '''  <para>
+    '''   This method formats the supplied value without checking whether it is a valid reading.
+    '''   Zero is formatted as a number, and <see cref="Single.NaN"/> as the culture's NaN symbol.
+    '''   Callers should use <see cref="IsSgInvalid"/> when missing readings must be ignored or hidden.
+    '''  </para>
+    ''' </remarks>
+    ''' <exception cref="InvalidOperationException">Patient data or recognized glucose units are unavailable.</exception>
+    <Extension>
+    Friend Function ToNativeSgString(sgMgdL As Single) As String
+        Return sgMgdL.ScaleSg().ToString(format:=GetSgFormat(NativeMmolL),
+                                         provider:=CultureInfo.CurrentUICulture)
+    End Function
+
+    ''' <summary>
     '''  Creates normalized SG records from the patient data records.
     ''' </summary>
     ''' <param name="sourceRecords">The patient SG records to convert.</param>

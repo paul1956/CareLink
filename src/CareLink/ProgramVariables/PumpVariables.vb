@@ -42,8 +42,7 @@ Public Module PumpVariables
 
     Friend s_lastSgHash As String = String.Empty
 
-    ' Fingerprint of the SG readings, see PatientDataFingerprint
-    Friend s_lastSgValue As Single = 0
+    Friend s_lastSgMgdL As Single = 0
 
     ' Fingerprint of the non-volatile data
     Friend s_lastStableDataHash As String = String.Empty

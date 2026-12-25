@@ -822,12 +822,10 @@ Friend Module Form1UpdateHelpers
                                              key,
                                              value:=ClickToShowDetails)
                     ListOfSummaryRecords.Add(item)
-                    s_lastSgValue = 0
+                    s_lastSgMgdL = 0
                     If SgRecords.Count > 2 Then
                         Dim previousSg As SG = SgRecords.Item(index:=SgRecords.Count - 2)
-                        s_lastSgValue = If(NativeMmolL,
-                                           previousSg.SgMmolL,
-                                           previousSg.SgMgdL)
+                        s_lastSgMgdL = previousSg.SgMgdL
                     End If
 
                 Case ServerDataEnum.notificationHistory

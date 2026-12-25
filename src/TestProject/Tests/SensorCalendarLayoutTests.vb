@@ -52,4 +52,5 @@ Public Class SensorCalendarLayoutTests
             ExceptionDispatchInfo.Capture(source:=failure).Throw()
         End If
     End Sub
+
 End Class

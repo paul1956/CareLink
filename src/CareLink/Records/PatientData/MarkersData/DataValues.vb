@@ -26,7 +26,7 @@ Public Class DataValues
     Public Property CalibrationSuccess As Boolean
 
     <JsonPropertyName("calibrationType")>
-    Public Property CalibrationType As Boolean
+    Public Property CalibrationType As String
 
     <JsonPropertyName("completed")>
     Public Property Completed As Boolean
