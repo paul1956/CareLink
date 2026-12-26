@@ -8,7 +8,9 @@ Public Module EasyBolusRecordExtensions
 
     <Extension>
     Public Sub InitializeFromStringTable(this As EasyBolusRecord, sTable As StringTable)
-        If sTable Is Nothing Then Return
+        If sTable Is Nothing Then
+            Return
+        End If
         Try
             this.EasyBolus = sTable.GetSingleLineValue(Of String)(key:="Easy Bolus")
             ' Ensure EasyBolus is formatted correctly 0.01  U

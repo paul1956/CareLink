@@ -8,7 +8,9 @@ Public Module AutoSuspendRecordExtensions
 
     <Extension>
     Public Sub InitializeFromStringTable(this As AutoSuspendRecord, sTable As StringTable)
-        If sTable Is Nothing Then Return
+        If sTable Is Nothing Then
+            Return
+        End If
         Try
             this.Alarm = sTable.GetSingleLineValue(Of String)(key:="Auto Suspend ")
             If this.Alarm <> "Off" Then

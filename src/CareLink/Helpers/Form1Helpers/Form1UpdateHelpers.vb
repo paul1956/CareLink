@@ -82,7 +82,8 @@ Friend Module Form1UpdateHelpers
         For Each row As KeyValuePair(Of String, String) In dic
             Dim [property] As PropertyInfo = classType.GetProperty(name:=row.Key, bindingAttr)
             If [property] IsNot Nothing Then
-                If [property].CanWrite Then ' Make sure property isn't read only
+                ' Make sure property isn't read only
+                If [property].CanWrite Then
                     Try
                         Dim value As Object = Nothing
                         Select Case [property].PropertyType.Name

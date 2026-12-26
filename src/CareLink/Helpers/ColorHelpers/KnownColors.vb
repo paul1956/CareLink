@@ -40,7 +40,9 @@ Friend Module KnownColors
         If s_allKnownColors.Count = 0 Then
             Dim kColor As Color
             For Each value As KnownColor In [Enum].GetValues(Of KnownColor)
-                If value = KnownColor.Transparent Then Continue For
+                If value = KnownColor.Transparent Then
+                    Continue For
+                End If
                 kColor = Color.FromKnownColor(color:=value)
                 If kColor.IsSystemColor OrElse s_allKnownColors.ContainsValue(value) Then
                     Continue For

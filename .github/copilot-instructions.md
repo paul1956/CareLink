@@ -22,6 +22,8 @@ Always write code that runs on .NET 10.0.
 
 Use `NameOf` instead of string literals for member names.
 
+For JSON conversion, use the `FromJson` and `ToJson` extensions in `JsonExtensions.vb` instead of direct calls to `JsonSerializer.Deserialize` or `JsonSerializer.Serialize` whenever applicable.
+
 Always have the last return statement of a method on its own line.
 By default, if asked for XML comments for an entire class:
   * Add XML comments for all public members of the class.

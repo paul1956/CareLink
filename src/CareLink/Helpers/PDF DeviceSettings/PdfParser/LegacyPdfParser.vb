@@ -155,10 +155,14 @@ Public Module LegacyPdfParser
                         For Each e As IndexClass(Of StringTable.Row) In
                         sTable.Rows.WithIndex
 
-                            If e.IsFirst Then Continue For
+                            If e.IsFirst Then
+                                Continue For
+                            End If
                             Dim item As New DeviceCarbRatioRecord()
                             item.InitializeFromRow(row:=e.Value)
-                            If Not item.IsValid Then Exit For
+                            If Not item.IsValid Then
+                                Exit For
+                            End If
                             record.Bolus.DeviceCarbohydrateRatios.Add(item)
                         Next
 
@@ -169,10 +173,14 @@ Public Module LegacyPdfParser
                         For Each e As IndexClass(Of StringTable.Row) In
                         sTable.Rows.WithIndex
 
-                            If e.IsFirst Then Continue For
+                            If e.IsFirst Then
+                                Continue For
+                            End If
                             Dim item As New InsulinSensitivityRecord()
                             item.InitializeFromRow(row:=e.Value)
-                            If Not item.IsValid Then Exit For
+                            If Not item.IsValid Then
+                                Exit For
+                            End If
                             record.Bolus.InsulinSensitivity.Add(item)
                         Next
 
@@ -184,10 +192,14 @@ Public Module LegacyPdfParser
                         For Each e As IndexClass(Of StringTable.Row) In
                         sTable.Rows.WithIndex
 
-                            If e.IsFirst Then Continue For
+                            If e.IsFirst Then
+                                Continue For
+                            End If
                             Dim item As New BloodGlucoseTargetRecord()
                             item.InitializeFromRow(row:=e.Value)
-                            If Not item.IsValid Then Exit For
+                            If Not item.IsValid Then
+                                Exit For
+                            End If
                             record.Bolus.BloodGlucoseTarget.Add(item)
                         Next
 
@@ -198,7 +210,9 @@ Public Module LegacyPdfParser
                         For Each e As IndexClass(Of StringTable.Row) In
                         sTable.Rows.WithIndex
 
-                            If e.IsFirst Then Continue For
+                            If e.IsFirst Then
+                                Continue For
+                            End If
                             Dim key As String = record.PresetBolus.Keys(index:=e.Index - 1)
                             ' Initialize preset bolus record via extension to centralize parsing logic
                             Dim pb As New PresetBolusRecord()
@@ -220,7 +234,9 @@ Public Module LegacyPdfParser
                         For Each e As IndexClass(Of StringTable.Row) In
                         sTable.Rows.WithIndex
 
-                            If e.IsFirst Then Continue For
+                            If e.IsFirst Then
+                                Continue For
+                            End If
                             Dim key As String = record.PresetTemp.Keys(index:=presetTempKeyIndex)
                             presetTempKeyIndex += 1
                             Dim pt As New PresetTempRecord()
@@ -270,7 +286,9 @@ Public Module LegacyPdfParser
                         tableHeader = MissedMealBolusHeader
                         sTable = table.PdfTableToStringTable(tableHeader)
                         For Each e As IndexClass(Of StringTable.Row) In sTable.Rows.WithIndex
-                            If e.IsFirst Then Continue For
+                            If e.IsFirst Then
+                                Continue For
+                            End If
                             Dim key As String = record.Reminders.MissedMealBolus.Keys(index:=e.Index - 1)
                             Dim ms As New MealStartEndRecord()
                             ms.InitializeFromRow(row:=e.Value, key)
@@ -295,7 +313,9 @@ Public Module LegacyPdfParser
                         tableHeader = PersonalRemindersHeader
                         sTable = table.PdfTableToStringTable(tableHeader)
                         For Each e As IndexClass(Of StringTable.Row) In sTable.Rows.WithIndex
-                            If e.IsFirst Then Continue For
+                            If e.IsFirst Then
+                                Continue For
+                            End If
                             Dim key As String = record.Reminders.PersonalReminders.Keys(index:=e.Index - 1)
                             Dim pr As New PersonalRemindersRecord()
                             pr.InitializeFromRow(row:=e.Value, key)

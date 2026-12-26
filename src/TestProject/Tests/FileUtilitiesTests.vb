@@ -16,7 +16,7 @@ Public Class FileUtilitiesTests
         Dim json As String = File.ReadAllText(path:=jsonPath)
         Dim elem As JsonElement
         Try
-            elem = JsonSerializer.Deserialize(Of JsonElement)(json)
+            elem = json.FromJson(Of JsonElement)()
         Catch ex As JsonException
             elem = Nothing
         End Try
@@ -39,11 +39,19 @@ Public Class FileUtilitiesTests
             lastWrite = File.GetLastWriteTime(path:=filePath)
             Dim cutoff As Date = lastWrite.AddDays(value:=30)
 
-            IsFileOlderThan(path:=filePath, days:=30, referenceDate:=cutoff).Should().BeFalse()
-            DeviceSettingsReportNeedsRefresh(path:=filePath, now:=cutoff).Should().BeFalse()
-            IsFileOlderThan(path:=filePath, days:=30, referenceDate:=cutoff.AddSeconds(value:=1)).Should().BeTrue()
-            DeviceSettingsReportNeedsRefresh(path:=filePath, now:=cutoff.AddSeconds(value:=1)).Should().BeTrue()
-            IsFileOlderThan(path:=filePath, days:=30, referenceDate:=cutoff.AddSeconds(value:=-1)).Should().BeFalse()
+            IsFileOlderThan(path:=filePath,
+                            days:=30,
+                            referenceDate:=cutoff).Should().BeFalse()
+            DeviceSettingsReportNeedsRefresh(path:=filePath,
+                                             now:=cutoff).Should().BeFalse()
+            IsFileOlderThan(path:=filePath,
+                            days:=30,
+                            referenceDate:=cutoff.AddSeconds(value:=1)).Should().BeTrue()
+            DeviceSettingsReportNeedsRefresh(path:=filePath,
+                                             now:=cutoff.AddSeconds(value:=1)).Should().BeTrue()
+            IsFileOlderThan(path:=filePath,
+                            days:=30,
+                            referenceDate:=cutoff.AddSeconds(value:=-1)).Should().BeFalse()
         Finally
             File.Delete(path:=filePath)
         End Try
@@ -75,7 +83,9 @@ Public Class FileUtilitiesTests
             elem.ValueKind.Should().Be(expected:=JsonValueKind.Object)
             elem.GetProperty(propertyName:="x").GetBoolean().Should().BeTrue()
         Finally
-            If File.Exists(path:=temp) Then File.Delete(path:=temp)
+            If File.Exists(path:=temp) Then
+                File.Delete(path:=temp)
+            End If
         End Try
     End Sub
 
@@ -91,7 +101,9 @@ Public Class FileUtilitiesTests
 
             elem.ValueKind.Should().Be(expected:=JsonValueKind.Undefined)
         Finally
-            If File.Exists(path:=temp) Then File.Delete(path:=temp)
+            If File.Exists(path:=temp) Then
+                File.Delete(path:=temp)
+            End If
         End Try
     End Sub
 
@@ -113,7 +125,9 @@ Public Class FileUtilitiesTests
             tokenData.Scope.Should().Be(expected:="s")
             tokenData.ClientId.Should().Be(expected:="c")
         Finally
-            If File.Exists(path:=temp) Then File.Delete(path:=temp)
+            If File.Exists(path:=temp) Then
+                File.Delete(path:=temp)
+            End If
         End Try
     End Sub
 

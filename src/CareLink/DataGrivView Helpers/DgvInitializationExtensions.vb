@@ -45,7 +45,9 @@ Public Module DgvInitializationExtensions
     <Extension>
     Friend Sub ApplyCellFontIncrease(dgv As DataGridView,
                                      Optional increasePoints As Single = DefaultCellFontIncreasePoints)
-        If dgv.Name = NameOf(Form1.DgvBasalPerHour) Then Return
+        If dgv.Name = NameOf(Form1.DgvBasalPerHour) Then
+            Return
+        End If
         If Not Single.IsFinite(f:=increasePoints) OrElse increasePoints < 0 Then
             Throw New ArgumentOutOfRangeException(paramName:=NameOf(increasePoints))
         End If
@@ -83,7 +85,9 @@ Public Module DgvInitializationExtensions
 
     <Extension>
     Friend Sub ApplyForm1GridFonts(dgv As DataGridView)
-        If TypeOf dgv.FindForm() IsNot Form1 Then Return
+        If TypeOf dgv.FindForm() IsNot Form1 Then
+            Return
+        End If
 
         Dim hasFiller As Boolean = dgv.Columns.Cast(Of DataGridViewColumn)().
             Any(Function(column As DataGridViewColumn) column.DataPropertyName = NameOf(BasalPerHour.Filler))
@@ -178,7 +182,9 @@ Public Module DgvInitializationExtensions
                                    text As String, enabled As Boolean, dpi As Integer)
         Dim inset As Integer = Math.Max(1, CInt(Math.Round(a:=2.0 * dpi / 96.0)))
         Dim bounds As Rectangle = Rectangle.Inflate(rect:=cellBounds, x:=-inset, y:=-inset)
-        If bounds.Width <= 1 OrElse bounds.Height <= 1 Then Return
+        If bounds.Width <= 1 OrElse bounds.Height <= 1 Then
+            Return
+        End If
 
         Dim fill As Color = Color.FromArgb(red:=56, green:=56, blue:=56)
         Dim border As Color = If(enabled, Color.FromArgb(red:=170, green:=170, blue:=170),
@@ -201,7 +207,9 @@ Public Module DgvInitializationExtensions
         Dim size As Integer =
             Math.Min(Math.Min(cellBounds.Width, cellBounds.Height),
                      Math.Max(1, CInt(Math.Round(a:=14.0 * dpi / 96.0))))
-        If size < 4 Then Return
+        If size < 4 Then
+            Return
+        End If
         Dim bounds As New Rectangle(x:=cellBounds.X + ((cellBounds.Width - size) \ 2),
                                     y:=cellBounds.Y + ((cellBounds.Height - size) \ 2), width:=size, height:=size)
         Dim fill As Color = If(checkState = CheckState.Unchecked,
@@ -237,11 +245,15 @@ Public Module DgvInitializationExtensions
     <Extension>
     Friend Sub PaintDarkUserGridCell(dgv As DataGridView, e As DataGridViewCellPaintingEventArgs,
                                      isDarkMode As Boolean, highContrast As Boolean)
-        If Not isDarkMode OrElse highContrast OrElse e.RowIndex < 0 OrElse e.ColumnIndex < 0 Then Return
+        If Not isDarkMode OrElse highContrast OrElse e.RowIndex < 0 OrElse e.ColumnIndex < 0 Then
+            Return
+        End If
 
         Dim cell As DataGridViewCell = dgv.Rows(index:=e.RowIndex).Cells(index:=e.ColumnIndex)
         Dim button As DataGridViewDisableButtonCell = TryCast(cell, DataGridViewDisableButtonCell)
-        If button Is Nothing AndAlso TypeOf cell IsNot DataGridViewCheckBoxCell Then Return
+        If button Is Nothing AndAlso TypeOf cell IsNot DataGridViewCheckBoxCell Then
+            Return
+        End If
 
         If button Is Nothing Then
             Dim nativeParts As DataGridViewPaintParts = DataGridViewPaintParts.Background Or

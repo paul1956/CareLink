@@ -98,7 +98,9 @@ Public Class CleanupStaleFilesDialog
         Dim result As DialogResult = DialogResult.OK
         For Each group As TreeNode In Me.TreeView1.Nodes
             For Each node As TreeNode In group.Nodes
-                If Not node.Checked Then Continue For
+                If Not node.Checked Then
+                    Continue For
+                End If
                 Dim msgBoxResult As MsgBoxResult = MsgBoxResult.Yes
                 If confirm Then
                     msgBoxResult = MsgBox(

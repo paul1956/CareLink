@@ -35,7 +35,7 @@ Public Class Client2IntegrationTests
 
         Dim sso As SsoConfig = Nothing
         Try
-            sso = JsonSerializer.Deserialize(Of SsoConfig)(json:=endpointConfig.SsoJson)
+            sso = endpointConfig.SsoJson.FromJson(Of SsoConfig)()
         Catch ex As Exception
             Assert.True(condition:=False,
                         userMessage:="SSO JSON should parse into SsoConfig: " & ex.Message)

@@ -35,7 +35,8 @@ Public Module CompositeGenerators
             For y As Integer = 0 To h - 1
                 For x As Integer = 0 To w - 1
                     Dim color As Color = bmp.GetPixel(x, y)
-                    If color.A = 0 Then ' Fully transparent
+                    If color.A = 0 Then
+                        ' Fully transparent
                         minX = Math.Min(minX, x)
                         maxX = Math.Max(maxX, x)
                         minY = Math.Min(minY, y)

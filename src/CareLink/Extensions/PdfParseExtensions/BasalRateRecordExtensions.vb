@@ -8,7 +8,9 @@ Public Module BasalRateRecordExtensions
 
     <Extension>
     Public Sub InitializeFromString(this As BasalRateRecord, value As String)
-        If value Is Nothing Then Return
+        If value Is Nothing Then
+            Return
+        End If
         If value.Trim() = "-- --" Then
             Return
         End If

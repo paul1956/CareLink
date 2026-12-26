@@ -398,7 +398,9 @@ Public Module BitmapCache
 
             ' Create and store the new composite
             Dim created As Bitmap = generator()
-            If created Is Nothing Then Return Nothing
+            If created Is Nothing Then
+                Return Nothing
+            End If
 
             ' Ensure temp cache stores 32bpp ARGB bitmaps to make clones cheaper and consistent.
             created = EnsureBitmap32bpp(src:=created)
@@ -616,7 +618,9 @@ Public Module BitmapCache
                 End If
             End If
 
-            If loaded Then Continue For
+            If loaded Then
+                Continue For
+            End If
 
             If Directory.Exists(path:=imagesFolder) Then
                 Dim fallbackPath As String = Path.Combine(imagesFolder, key & ".png")

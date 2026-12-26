@@ -43,8 +43,7 @@ Public Class Client2TransientErrorsTests
             Dim tokenPath As String =
                 Path.Combine(AppContext.BaseDirectory, "TestData", "token_with_mag.json")
             Dim tokenJson As String = File.ReadAllText(path:=tokenPath)
-            Dim tokenElement As JsonElement =
-                JsonSerializer.Deserialize(Of JsonElement)(json:=tokenJson)
+            Dim tokenElement As JsonElement = tokenJson.FromJson(Of JsonElement)()
             client.SetTokenDataElementForTests(token:=tokenElement)
 
             Dim result As String = Await client.GetRecentDataAsync(retryTransientErrors).ConfigureAwaitFalse()

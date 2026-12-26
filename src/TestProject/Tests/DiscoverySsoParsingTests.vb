@@ -18,7 +18,7 @@ Public Class DiscoverySsoParsingTests
         Dim discovery As DiscoveryRoot = Nothing
         Dim parsed As Boolean
         Try
-            discovery = JsonSerializer.Deserialize(Of DiscoveryRoot)(json)
+            discovery = json.FromJson(Of DiscoveryRoot)()
             parsed = discovery IsNot Nothing AndAlso discovery.CP IsNot Nothing AndAlso discovery.CP.Count = 1
         Catch ex As Exception
             parsed = False
@@ -38,19 +38,19 @@ Public Class DiscoverySsoParsingTests
         Dim ssoConfig As SsoConfig = Nothing
         Dim parsed As Boolean
         Try
-            ssoConfig = JsonSerializer.Deserialize(Of SsoConfig)(ssoJson)
+            ssoConfig = ssoJson.FromJson(Of SsoConfig)()
             parsed = ssoConfig IsNot Nothing
         Catch ex As Exception
             parsed = False
         End Try
 
         parsed.Should().BeTrue()
-        ssoConfig.Server.Hostname.Should().Be("sso.example.com")
-        ssoConfig.Server.Port.Should().Be(443)
-        ssoConfig.Server.Prefix.Should().Be("auth")
-        ssoConfig.Client.ClientId.Should().Be("test-client")
+        ssoConfig.Server.Hostname.Should().Be(expected:="sso.example.com")
+        ssoConfig.Server.Port.Should().Be(expected:=443)
+        ssoConfig.Server.Prefix.Should().Be(expected:="auth")
+        ssoConfig.Client.ClientId.Should().Be(expected:="test-client")
         ' Keep validating client_secret parsing from SSO config (not token files).
-        ssoConfig.Client.ClientSecret.Should().Be("test-secret")
+        ssoConfig.Client.ClientSecret.Should().Be(expected:="test-secret")
     End Sub
 
 End Class

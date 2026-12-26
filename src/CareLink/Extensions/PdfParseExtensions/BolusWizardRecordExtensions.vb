@@ -8,7 +8,9 @@ Public Module BolusWizardRecordExtensions
 
     <Extension>
     Public Sub InitializeFromStringTable(this As BolusWizardRecord, sTable As StringTable)
-        If sTable Is Nothing Then Return
+        If sTable Is Nothing Then
+            Return
+        End If
         Try
             this.BolusWizard = sTable.GetSingleLineValue(Of String)(key:="Bolus Wizard")
             Dim unitsLine As String = sTable.GetSingleLineValue(Of String)(key:="Units")

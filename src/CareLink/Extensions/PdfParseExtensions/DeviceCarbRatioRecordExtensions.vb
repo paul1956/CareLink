@@ -8,7 +8,9 @@ Public Module DeviceCarbRatioRecordExtensions
 
     <Extension>
     Public Sub InitializeFromRow(this As DeviceCarbRatioRecord, row As StringTable.Row)
-        If row Is Nothing Then Return
+        If row Is Nothing Then
+            Return
+        End If
         Dim s() As String = row.Columns(index:=0).Split(separator:=" "c, Options)
         If s.Length <> 2 Then
             Return

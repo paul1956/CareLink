@@ -157,10 +157,14 @@ Public Class InitializePumpSettingsDialog
         Handles InitializeDataGridView.CellContentClick
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
-        If e.RowIndex < 0 OrElse e.ColumnIndex < 0 Then Return
+        If e.RowIndex < 0 OrElse e.ColumnIndex < 0 Then
+            Return
+        End If
         Dim cell As DataGridViewCell = dgv.Rows(index:=e.RowIndex).Cells(index:=e.ColumnIndex)
         Dim button As DataGridViewDisableButtonCell = TryCast(cell, DataGridViewDisableButtonCell)
-        If button IsNot Nothing AndAlso Not button.Enabled Then Return
+        If button IsNot Nothing AndAlso Not button.Enabled Then
+            Return
+        End If
         Dim start As Integer
         Dim columnName As String = dgv.Columns(index:=e.ColumnIndex).Name
         Dim index As Integer
@@ -582,7 +586,9 @@ Public Class InitializePumpSettingsDialog
             Handles PumpAitComboBox.DrawItem, InsulinTypeComboBox.DrawItem, TargetSgComboBox.DrawItem
 
         Dim comboBox As ComboBox = DirectCast(sender, ComboBox)
-        If e.Index < 0 Then Return
+        If e.Index < 0 Then
+            Return
+        End If
 
         ' Only list items are highlighted; the selected value shown in the box stays dark so text is readable.
         Dim isListHighlight As Boolean = (e.State And DrawItemState.Selected) <> 0 AndAlso

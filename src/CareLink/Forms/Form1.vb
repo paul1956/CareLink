@@ -1230,7 +1230,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(ActiveInsulin.Amount)
@@ -1337,7 +1339,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(AutoBasalDelivery.RecordNumber)
@@ -1448,9 +1452,13 @@ Public Class Form1
         Handles DgvAutoModeStatus.CellFormatting
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
-        If e.ColumnIndex < 0 OrElse e.ColumnIndex >= dgv.Columns.Count Then Return
+        If e.ColumnIndex < 0 OrElse e.ColumnIndex >= dgv.Columns.Count Then
+            Return
+        End If
         Dim columnName As String = dgv.Columns(index:=e.ColumnIndex).Name
-        If Not dgv.Columns.Contains(columnName) Then Return
+        If Not dgv.Columns.Contains(columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(AutoModeStatus.RecordNumber)
@@ -1540,9 +1548,13 @@ Public Class Form1
         Handles DgvBasal.CellFormatting
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
-        If e.ColumnIndex < 0 OrElse e.ColumnIndex >= dgv.Columns.Count Then Return
+        If e.ColumnIndex < 0 OrElse e.ColumnIndex >= dgv.Columns.Count Then
+            Return
+        End If
         Dim columnName As String = dgv.Columns(index:=e.ColumnIndex).Name
-        If Not dgv.Columns.Contains(columnName) Then Return
+        If Not dgv.Columns.Contains(columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(Basal.ActiveBasalPattern)
@@ -1647,7 +1659,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(BasalPerHour.BasalRate),
@@ -1722,7 +1736,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(BgReading.RecordNumber)
@@ -1829,7 +1845,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(Calibration.RecordNumber)
@@ -2032,7 +2050,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             dgv.CellFormattingDefault(e)
         Catch ex As Exception
@@ -2115,7 +2135,9 @@ Public Class Form1
     Private Sub DgvCareLinkUsers_RowsAdded(sender As Object, e As DataGridViewRowsAddedEventArgs) _
         Handles DgvCareLinkUsers.RowsAdded
 
-        If s_allUserSettingsData.Count = 0 Then Exit Sub
+        If s_allUserSettingsData.Count = 0 Then
+            Return
+        End If
         Dim dgv As DataGridView = CType(sender, DataGridView)
         For i As Integer = e.RowIndex To e.RowIndex + (e.RowCount - 1)
             Const columnName As String = "DgvCareLinkUsersDeleteRow"
@@ -2240,7 +2262,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Dim valueType As Type = dgv.Columns(index:=e.ColumnIndex).ValueType
             If e.Value.ToString.Contains(value:=" "c) Then
@@ -2286,7 +2310,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(Insulin.RecordNumber)
@@ -2467,7 +2493,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(SG.Sg),
@@ -2571,7 +2599,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(Limit.HighLimit),
@@ -2666,7 +2696,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(LowGlucoseSuspended.RecordNumber)
@@ -2759,7 +2791,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(Meal.RecordNumber)
@@ -2839,9 +2873,13 @@ Public Class Form1
         Handles DgvPumpBannerState.CellFormatting
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
-        If e.ColumnIndex < 0 OrElse e.ColumnIndex >= dgv.Columns.Count Then Return
+        If e.ColumnIndex < 0 OrElse e.ColumnIndex >= dgv.Columns.Count Then
+            Return
+        End If
         Dim columnName As String = dgv.Columns(index:=e.ColumnIndex).Name
-        If Not dgv.Columns.Contains(columnName) Then Return
+        If Not dgv.Columns.Contains(columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(BannerState.RecordNumber)
@@ -2914,7 +2952,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(SG.RecordNumber)
@@ -2975,12 +3015,16 @@ Public Class Form1
     Private Sub DgvSGs_CellPainting(sender As Object, e As DataGridViewCellPaintingEventArgs) _
         Handles DgvSGs.CellPainting
 
-        If e.RowIndex <> -1 OrElse e.ColumnIndex < 0 Then Return
+        If e.RowIndex <> -1 OrElse e.ColumnIndex < 0 Then
+            Return
+        End If
         Dim dgv As DataGridView = DirectCast(sender, DataGridView)
         Dim column As DataGridViewColumn = dgv.Columns(e.ColumnIndex)
         Dim direction As SortOrder = column.HeaderCell.SortGlyphDirection
         If dgv.EnableHeadersVisualStyles OrElse e.CellStyle.BackColor.GetBrightness() >= 0.5F OrElse
-           direction = SortOrder.None Then Return
+           direction = SortOrder.None Then
+            Return
+        End If
 
         ' WinForms paints a dark native glyph on the dark unthemed header.
         Dim paintParts As DataGridViewPaintParts =
@@ -3067,7 +3111,9 @@ Public Class Form1
     Private Sub DgvSGs_ColumnHeaderMouseClick(sender As Object, e As DataGridViewCellMouseEventArgs) _
         Handles DgvSGs.ColumnHeaderMouseClick
 
-        If e.ColumnIndex <> 0 Then Exit Sub
+        If e.ColumnIndex <> 0 Then
+            Return
+        End If
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim dataGridViewColumn As DataGridViewColumn = dgv.Columns(index:=e.ColumnIndex)
         Dim direction As ListSortDirection = ListSortDirection.Ascending
@@ -3294,7 +3340,9 @@ Public Class Form1
     Private Sub DgvSummary_CellMouseClick(sender As Object, e As DataGridViewCellMouseEventArgs) _
         Handles DgvSummary.CellMouseClick
 
-        If e.RowIndex < 0 OrElse _updating Then Exit Sub
+        If e.RowIndex < 0 OrElse _updating Then
+            Return
+        End If
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim value As String = dgv.Rows(index:=e.RowIndex).Cells(index:=e.ColumnIndex).Value.ToString
         If value.StartsWithNoCase(value:=ClickToShowDetails) Then
@@ -3505,7 +3553,9 @@ Public Class Form1
 
         Dim dgv As DataGridView = CType(sender, DataGridView)
         Dim columnName As String = Nothing
-        If Not DgvCellFormattingValidate(dgv, e, columnName) Then Return
+        If Not DgvCellFormattingValidate(dgv, e, columnName) Then
+            Return
+        End If
         Try
             Select Case columnName
                 Case NameOf(TimeChange.RecordNumber)
@@ -4151,7 +4201,9 @@ Public Class Form1
     '''  The saved file will have a unique name based on the current date and time.
     ''' </remarks>
     Private Sub MenuStartSaveSnapshot_Click(sender As Object, e As EventArgs) Handles MenuStartSaveSnapshot.Click
-        If IsPatientDataEmpty() Then Exit Sub
+        If IsPatientDataEmpty() Then
+            Return
+        End If
         Dim path As String =
             GetUniqueDataFileName(baseName:=BaseSnapshotName,
                                   cultureName:=CurrentDateCulture.Name,
@@ -4814,7 +4866,9 @@ Public Class Form1
         Handles SensorTimeLeftLabel.TextChanged, SensorTimeLeftLabel.SizeChanged
 
         Dim label As Label = Me.SensorTimeLeftLabel
-        If String.IsNullOrWhiteSpace(value:=label.Text) OrElse label.ClientSize.IsEmpty Then Return
+        If String.IsNullOrWhiteSpace(value:=label.Text) OrElse label.ClientSize.IsEmpty Then
+            Return
+        End If
 
         Dim available As Size = label.ClientSize
         Dim flags As TextFormatFlags = TextFormatFlags.NoPadding Or TextFormatFlags.WordBreak
@@ -4876,7 +4930,9 @@ Public Class Form1
 
             CurrentUser.UseAdvancedAitDecay = checkState
         End With
-        If _remainingInsulinList.Count = 0 Then Exit Sub
+        If _remainingInsulinList.Count = 0 Then
+            Return
+        End If
         Me.UpdateActiveInsulinChart()
     End Sub
 
@@ -4921,7 +4977,9 @@ Public Class Form1
     '''  including the setting name and new headerText.
     ''' </param>
     Private Sub MySettings_SettingChanging(sender As Object, e As SettingChangingEventArgs)
-        If e.SettingName.StartsWithNoCase(value:="System") Then Exit Sub
+        If e.SettingName.StartsWithNoCase(value:="System") Then
+            Return
+        End If
 
         Dim value As String = Convert.ToString(value:=e.NewValue)
         Dim settingName As String =

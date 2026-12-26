@@ -8,7 +8,9 @@ Public Module DeviceUnitsRecordExtensions
 
     <Extension>
     Public Sub InitializeFromString(this As DeviceUnitsRecord, line As String)
-        If line Is Nothing Then Return
+        If line Is Nothing Then
+            Return
+        End If
         Try
             Dim txt() As String = line.Split(",")
             If txt.Length = 2 Then

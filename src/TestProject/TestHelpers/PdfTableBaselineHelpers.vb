@@ -14,12 +14,17 @@ Friend Module PdfTableBaselineHelpers
     ''' <param name="fileName">The PDF file name.</param>
     ''' <returns>A dictionary of string tables keyed by table header.</returns>
     Friend Function LoadPdfTableBaseline(fileName As String) As Dictionary(Of String, StringTable)
-        Dim baselinePath As String = Path.Combine(GetTestDataPath(), "PdfTableBaselines",
-                                                  $"{Path.GetFileNameWithoutExtension(path:=fileName)}.json")
+        Dim baselinePath As String =
+            Path.Combine(GetTestDataPath(),
+            "PdfTableBaselines",
+            $"{Path.GetFileNameWithoutExtension(path:=fileName)}.json")
+
+        Dim json As String = File.ReadAllText(path:=baselinePath)
         Dim data As Dictionary(Of String, List(Of List(Of String))) =
-            JsonSerializer.Deserialize(Of Dictionary(Of String, List(Of List(Of String))))(
-                json:=File.ReadAllText(path:=baselinePath))
-        If data Is Nothing Then Throw New InvalidDataException(message:="The PDF table baseline is empty.")
+            json.FromJson(Of Dictionary(Of String, List(Of List(Of String))))()
+        If data Is Nothing Then
+            Throw New InvalidDataException(message:="The PDF table baseline is empty.")
+        End If
         Dim result As New Dictionary(Of String, StringTable)(Comparer)
         For Each entry As KeyValuePair(Of String, List(Of List(Of String))) In data
             Dim table As New StringTable()

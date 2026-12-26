@@ -34,7 +34,9 @@ Friend NotInheritable Class LivePollingSchedule
         ' A five-minute cycle is a multiple of the normal one-minute poll period.
         ' Shorten polls gradually until their phase is just after the server update.
         Dim phase As Long = (serverNow + PollMs - _serverUpdateTime - UploadMarginMs) Mod PollMs
-        If phase < 0 Then phase += PollMs
+        If phase < 0 Then
+            phase += PollMs
+        End If
         If phase <= AlignedWindowMs Then Return CInt(PollMs)
         Return CInt(PollMs - Math.Min(phase, PollMs - MinimumPollMs))
     End Function

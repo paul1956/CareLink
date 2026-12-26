@@ -73,7 +73,9 @@ Public Class CareLinkService
 
     ' Normalize and validate SSO JSON returned by the discovery endpoint.
     Private Shared Function NormalizeSsoJson(s As String) As String
-        If s Is Nothing Then Return s
+        If s Is Nothing Then
+            Return s
+        End If
 
         ' Replace common VB literal concatenation tokens with actual whitespace/newlines.
         s = s.Replace(oldValue:=" & vbCrLf & ", newValue:=vbCrLf) _
@@ -293,7 +295,9 @@ Public Class CareLinkService
                     enc = Nothing
                 End Try
             End If
-            If enc Is Nothing Then enc = Encoding.UTF8
+            If enc Is Nothing Then
+                enc = Encoding.UTF8
+            End If
 
             ' HttpClientHandler.AutomaticDecompression is enabled for s_http.
             ' The content returned by HttpClient will be decompressed automatically

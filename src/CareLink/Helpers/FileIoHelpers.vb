@@ -223,8 +223,12 @@ Public Module FileIoHelpers
     ''' <param name="path">Full path to the file to delete.</param>
     Public Sub SafeDeleteFile(path As String)
         Try
-            If String.IsNullOrWhiteSpace(value:=path) Then Return
-            If Not File.Exists(path) Then Return
+            If String.IsNullOrWhiteSpace(value:=path) Then
+                Return
+            End If
+            If Not File.Exists(path) Then
+                Return
+            End If
             ' try to clear read-only attribute
             Try
                 File.SetAttributes(path, fileAttributes:=FileAttributes.Normal)

@@ -8,11 +8,17 @@ Public Module LowAlertRecordExtensions
 
     <Extension>
     Public Sub InitializeFromRow(this As LowAlertRecord, row As StringTable.Row, valueUnits As String)
-        If row Is Nothing Then Return
+        If row Is Nothing Then
+            Return
+        End If
         Try
-            If row.Columns.Count <> 5 Then Return
+            If row.Columns.Count <> 5 Then
+                Return
+            End If
             Dim s1() As String = row.Columns(index:=0).Split(separator:=" "c, Options)
-            If s1.Length = 0 Then Return
+            If s1.Length = 0 Then
+                Return
+            End If
             If s1.Length = 1 Then
                 If s1(0).Length = 0 Then Return
                 Return

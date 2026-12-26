@@ -154,7 +154,8 @@ Public Module AlertSettings
                             secondValue:=l2.SuspendOnLow,
                             indent:=Indent4)
 
-            If l1.ValueUnits Is Nothing Then ' its Flex
+            If l1.ValueUnits Is Nothing Then
+                ' its Flex
                 .AppendKeyValue(leftPanel:=False,
                                 title:=$"Carb Units:",
                                 value:=$"Grams",

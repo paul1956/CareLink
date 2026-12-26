@@ -125,7 +125,9 @@ Friend Module CalloutHelpers
                                    lastDataPoint As DataPoint) As CalloutAnnotation
         For Each e As IndexClass(Of Annotation) In treatmentChart.Annotations.ToList.WithIndex
             Dim annotation As CalloutAnnotation = CType(e.Value, CalloutAnnotation)
-            If annotation.AnchorDataPoint Is Nothing Then Continue For
+            If annotation.AnchorDataPoint Is Nothing Then
+                Continue For
+            End If
             If annotation.AnchorDataPoint.XValue = lastDataPoint.XValue Then
                 Return CType(treatmentChart.Annotations.Item(e.Index), CalloutAnnotation)
             End If

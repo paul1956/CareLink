@@ -91,7 +91,7 @@ Friend Module PatientDataJson
         End If
 
         Dim result As PatientDataInfo =
-            JsonSerializer.Deserialize(Of PatientDataInfo)(element, options:=s_patientOptions)
+            element.FromJson(Of PatientDataInfo)(options:=s_patientOptions)
         If unknownFields IsNot Nothing Then
             FindUnknownFields(element,
                               typeInfo,

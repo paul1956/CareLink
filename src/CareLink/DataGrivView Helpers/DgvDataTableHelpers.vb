@@ -214,11 +214,15 @@ Friend Module DgvDataTableHelpers
 
         For i As Integer = 0 To words.Length - 1
             If currentLength + words(i).Length <= halfLength OrElse firstHalf = "" Then
-                If firstHalf <> "" Then firstHalf &= " "
+                If firstHalf <> "" Then
+                    firstHalf &= " "
+                End If
                 firstHalf &= words(i)
                 currentLength += words(i).Length + 1
             Else
-                If secondHalf <> "" Then secondHalf &= " "
+                If secondHalf <> "" Then
+                    secondHalf &= " "
+                End If
                 secondHalf &= words(i)
             End If
         Next
@@ -262,7 +266,9 @@ Friend Module DgvDataTableHelpers
                     col.HeaderText = SplitHeader(input)
                 End If
             End If
-            If dgv.Name = NameOf(Form1.DgvSGs) Then Continue For
+            If dgv.Name = NameOf(Form1.DgvSGs) Then
+                Continue For
+            End If
             If col.HeaderText.Contains(value:="Record") Then
                 col.AutoSizeMode = None
                 col.Width = If(dgv.Name = NameOf(Form1.DgvSGs),
@@ -352,7 +358,9 @@ Friend Module DgvDataTableHelpers
             dgv.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None
         End If
         dgv.InitializeDgv()
-        If isSgGrid Then AddHandler dgv.DataBindingComplete, AddressOf SgSizing_DataBindingComplete
+        If isSgGrid Then
+            AddHandler dgv.DataBindingComplete, AddressOf SgSizing_DataBindingComplete
+        End If
         Try
             ' Notify form that a binding is starting so cursor stays busy until all bindings finish
             BindingStarted(owner:=My.Forms.Form1, dgv)
@@ -361,7 +369,9 @@ Friend Module DgvDataTableHelpers
         End Try
         dgv.DataSource = table
         ' Binding assigned; any outstanding diagnostics removed.
-        If isSgGrid Then HideDataGridViewColumnsByName(Of SG)(dgv)
+        If isSgGrid Then
+            HideDataGridViewColumnsByName(Of SG)(dgv)
+        End If
         dgv.ApplyDisplayNames(Of T)()
 
         Dim cols As Integer =

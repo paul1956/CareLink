@@ -144,8 +144,7 @@ Public Class LoginDialog
         e.DrawBackground()
         Try
             ' Support both dropdown item rendering and closed selection rendering (e.Index = -1).
-            Dim itemText As String = String.Empty
-            itemText =
+            Dim itemText As String =
                 If(e.Index >= 0 AndAlso e.Index < Me.CountryComboBox.Items.Count,
                    TryCast(Me.CountryComboBox.Items(e.Index), String),
                    Me.CountryComboBox.Text)

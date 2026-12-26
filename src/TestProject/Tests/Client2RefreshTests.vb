@@ -40,15 +40,14 @@ Public Class Client2RefreshTests
             GetTestDataFile(fileName:="token_with_mag_and_secret.json")
         Dim tokenJson As String =
             File.ReadAllText(path:=tokenWithMagPath)
-        Dim tokenElement As JsonElement =
-            JsonSerializer.Deserialize(Of JsonElement)(json:=tokenJson)
+        Dim tokenElement As JsonElement = tokenJson.FromJson(Of JsonElement)()
         client.TokenDataElement = tokenElement
 
         ' Act: perform refresh — ensure request was sent; no mag-identifier header expected
         Dim result As JsonElement =
             Await client.DoRefreshAsync(client.Config,
-                tokenElement,
-                httpClient)
+                                        tokenElement,
+                                        httpClient)
 
         capturedRequest.Should().NotBeNull()
     End Function
@@ -77,7 +76,7 @@ Public Class Client2RefreshTests
             GetTestDataFile(fileName:="token_with_client_secret.json")
         Dim originalTokenJson As String =
             File.ReadAllText(path:=originalTokenPath)
-        Dim originalTokenElement As JsonElement = JsonSerializer.Deserialize(Of JsonElement)(json:=originalTokenJson)
+        Dim originalTokenElement As JsonElement = originalTokenJson.FromJson(Of JsonElement)()
         client.SetTokenDataElementForTests(token:=originalTokenElement)
 
         ' Act
@@ -89,8 +88,7 @@ Public Class Client2RefreshTests
         ' Assert
         Dim resultDict As Dictionary(Of String, JsonElement) = Nothing
         Try
-            resultDict =
-                JsonSerializer.Deserialize(Of Dictionary(Of String, JsonElement))(element:=result)
+            resultDict = result.FromJson(Of Dictionary(Of String, JsonElement))()
         Catch ex As Exception
             Assert.True(condition:=False,
                         userMessage:=$"Deserialization of refresh result failed: {ex.Message}")
@@ -122,9 +120,9 @@ Public Class Client2RefreshTests
         ' Prepare tokenElement JSON without client_secret
         Dim tokenOldPath As String = GetTestDataFile(fileName:="token_old.json")
         Dim tokenJson As String = File.ReadAllText(path:=tokenOldPath)
-        Dim tokenElement As JsonElement = JsonSerializer.Deserialize(Of JsonElement)(json:=tokenJson)
+        Dim tokenElement As JsonElement = tokenJson.FromJson(Of JsonElement)()
         Dim tokenProp As PropertyInfo =
-            client.GetType().GetProperty(NameOf(Client2.TokenDataElement), BindingAttr)
+            client.GetType().GetProperty(name:=NameOf(Client2.TokenDataElement), BindingAttr)
         If tokenProp IsNot Nothing Then
             tokenProp.SetValue(obj:=client, value:=tokenElement)
         Else
@@ -156,7 +154,7 @@ Public Class Client2RefreshTests
         result.IsEmpty.Should().BeFalse()
         Dim dict As Dictionary(Of String, JsonElement) = Nothing
         Try
-            dict = JsonSerializer.Deserialize(Of Dictionary(Of String, JsonElement))(element:=result)
+            dict = result.FromJson(Of Dictionary(Of String, JsonElement))()
             Assert.True(condition:=True)
         Catch ex As Exception
             Assert.True(condition:=False,
@@ -187,7 +185,7 @@ Public Class Client2RefreshTests
         ' Prepare tokenElement JSON (legacy client_secret in file will be stripped on read)
         Dim tokenPath As String = GetTestDataFile("token_with_client_secret.json")
         Dim tokenJson As String = File.ReadAllText(path:=tokenPath)
-        Dim tokenElement As JsonElement = JsonSerializer.Deserialize(Of JsonElement)(json:=tokenJson)
+        Dim tokenElement As JsonElement = tokenJson.FromJson(Of JsonElement)()
         ' Set the client's token data; FileUtilities strips deprecated fields at read time
         client.SetTokenDataElementForTests(token:=tokenElement)
 
@@ -199,7 +197,7 @@ Public Class Client2RefreshTests
         result.IsEmpty.Should().BeFalse()
         Dim dict As Dictionary(Of String, JsonElement) = Nothing
         Try
-            dict = JsonSerializer.Deserialize(Of Dictionary(Of String, JsonElement))(element:=result)
+            dict = result.FromJson(Of Dictionary(Of String, JsonElement))()
         Catch ex As Exception
             Assert.True(condition:=False,
                         userMessage:=$"Deserialization of token response failed: {ex.Message}")

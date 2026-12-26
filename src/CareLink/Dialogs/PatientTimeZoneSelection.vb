@@ -129,7 +129,7 @@ Friend Module PatientTimeZoneSelection
             Return New Dictionary(Of String, String)(Comparer)
         End Try
         Dim stored As Dictionary(Of String, String) =
-            JsonSerializer.Deserialize(Of Dictionary(Of String, String))(json)
+            json.FromJson(Of Dictionary(Of String, String))()
         Dim predicate As Func(Of KeyValuePair(Of String, String), Boolean) =
             Function(pair As KeyValuePair(Of String, String))
                 Return String.IsNullOrWhiteSpace(value:=pair.Key) OrElse

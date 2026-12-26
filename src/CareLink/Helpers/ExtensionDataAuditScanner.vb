@@ -136,9 +136,7 @@ Public NotInheritable Class ExtensionDataAuditScanner
         Dim propInfo As PropertyInfo =
             target.GetType().GetProperties().FirstOrDefault(predicate)
 
-        If propInfo Is Nothing Then Return Nothing
-
-        Return propInfo.GetValue(obj:=target, index:=Nothing)
+        Return propInfo?.GetValue(obj:=target, index:=Nothing)
     End Function
 
     ''' <summary>

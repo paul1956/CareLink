@@ -77,7 +77,9 @@ Public Class CircularOADateBuffer
     ''' Overwrites oldest entry if full.
     ''' </summary>
     Public Sub Add(record As OADateValueRecord)
-        If Me.Capacity = 0 Then Return
+        If Me.Capacity = 0 Then
+            Return
+        End If
 
         ' Check if same as newest entry
         If Me.Count > 0 Then

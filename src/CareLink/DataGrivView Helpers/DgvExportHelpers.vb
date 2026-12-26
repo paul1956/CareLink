@@ -371,11 +371,17 @@ Friend Module DgvExportHelpers
     ''' <param name="index">The column index to sort by.</param>
     <Extension>
     Public Sub SortByColumn(dgv As DataGridView, index As Integer)
-        If dgv Is Nothing Then Return
-        If index < 0 OrElse index >= dgv.Columns.Count Then Return
+        If dgv Is Nothing Then
+            Return
+        End If
+        If index < 0 OrElse index >= dgv.Columns.Count Then
+            Return
+        End If
 
         Dim col As DataGridViewColumn = dgv.Columns(index)
-        If Not col.Visible Then Return
+        If Not col.Visible Then
+            Return
+        End If
 
         ' Determine direction (toggle)
         Dim direction As ListSortDirection = ListSortDirection.Ascending
@@ -394,7 +400,9 @@ Friend Module DgvExportHelpers
         Next
 
         For Each row As DataGridViewRow In dgv.Rows
-            If row.IsNewRow Then Continue For
+            If row.IsNewRow Then
+                Continue For
+            End If
             Dim dr As DataRow = dt.NewRow()
             For Each c As DataGridViewColumn In dgv.Columns
                 Dim cellValue As Object = row.Cells(c.Index).FormattedValue

@@ -40,7 +40,9 @@ Public Module HighAlertsRecordExtensions
             If row.Columns.Count = 0 Then
                 Throw New InvalidDataException(message:="A high-alert row has no columns.")
             End If
-            If String.IsNullOrWhiteSpace(value:=row.Columns(index:=0)) Then Exit For
+            If String.IsNullOrWhiteSpace(value:=row.Columns(index:=0)) Then
+                Exit For
+            End If
 
             Dim item As New HighAlertRecord(row, valueUnits) With {
                 .SnoozeOn = snoozeOn,

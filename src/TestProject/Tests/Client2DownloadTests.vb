@@ -28,6 +28,7 @@ Public Class Client2DownloadTests
     End Function
 
     Private Shared Function CreateClient(httpClient As HttpClient) As Client2
+        ' lang=json,strict
         Dim client As New Client2(serverRegion:=ServerLocation.US, httpClient) With {
             .TokenDataElement = "{""access_token"":""test-token""}".FromJson(Of JsonElement)()}
         Return client

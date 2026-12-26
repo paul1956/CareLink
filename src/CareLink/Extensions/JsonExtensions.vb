@@ -148,17 +148,28 @@ Public Module JsonExtensions
     End Function
 
     ''' <summary>
-    '''  Converts (Deserializes) a JSON string  to an object of type <typeparamref name="T"/>
-    '''  using the provided <see cref="JsonSerializerOptions"/>.
+    '''  Converts (Deserializes) a JSON string to an object of type <typeparamref name="T"/>
+    '''  using the module-level <see cref="DeserializationOptions"/>.
     ''' </summary>
     ''' <typeparam name="T">The type of the object to deserialize.</typeparam>
     ''' <param name="json">The JSON string to deserialize.</param>
     ''' <returns>The deserialized object.</returns>
     <Extension>
     Public Function FromJson(Of T)(json As String) As T
+        Return json.FromJson(Of T)(options:=DeserializationOptions)
+    End Function
 
+    ''' <summary>
+    '''  Converts (Deserializes) a JSON string using the specified options.
+    ''' </summary>
+    ''' <typeparam name="T">The type of the object to deserialize.</typeparam>
+    ''' <param name="json">The JSON string to deserialize.</param>
+    ''' <param name="options">The serialization options to use.</param>
+    ''' <returns>The deserialized object.</returns>
+    <Extension>
+    Public Function FromJson(Of T)(json As String, options As JsonSerializerOptions) As T
         Try
-            Return JsonSerializer.Deserialize(Of T)(json, options:=DeserializationOptions)
+            Return JsonSerializer.Deserialize(Of T)(json, options:=options)
         Catch ex As JsonException
             Debugger.Break()
             LogMessage(message:=$"ERROR: failed deserializing JSON string: {ex.Message}", level:=LogLevel.ErrorLevel)
@@ -167,16 +178,28 @@ Public Module JsonExtensions
     End Function
 
     ''' <summary>
-    '''  Converts (Deserializes) a JsonElement to an object of type <typeparamref name="T"/>
+    '''  Converts (Deserializes) a <see cref="JsonElement"/> to an object of type <typeparamref name="T"/>
     '''  using the module-level <see cref="DeserializationOptions"/>.
     ''' </summary>
     ''' <typeparam name="T">The type of the object to deserialize.</typeparam>
-    ''' <param name="element">The JSON string to deserialize.</param>
+    ''' <param name="element">The <see cref="JsonElement"/> to deserialize.</param>
     ''' <returns>The deserialized object.</returns>
     <Extension>
     Public Function FromJson(Of T)(element As JsonElement) As T
+        Return element.FromJson(Of T)(options:=DeserializationOptions)
+    End Function
+
+    ''' <summary>
+    '''  Converts (Deserializes) a <see cref="JsonElement"/> using the specified options.
+    ''' </summary>
+    ''' <typeparam name="T">The type of the object to deserialize.</typeparam>
+    ''' <param name="element">The <see cref="JsonElement"/> to deserialize.</param>
+    ''' <param name="options">The serialization options to use.</param>
+    ''' <returns>The deserialized object.</returns>
+    <Extension>
+    Public Function FromJson(Of T)(element As JsonElement, options As JsonSerializerOptions) As T
         Try
-            Return JsonSerializer.Deserialize(Of T)(element, options:=DeserializationOptions)
+            Return JsonSerializer.Deserialize(Of T)(element, options:=options)
         Catch ex As JsonException
             Debugger.Break()
             LogMessage(message:=$"ERROR: failed deserializing JSON element: {ex.Message}", level:=LogLevel.ErrorLevel)

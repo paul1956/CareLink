@@ -26,9 +26,9 @@ Public Class DirectoryListerTests
             "<a href='https://other.example/files/other.zip'>Other</a></body></html>"
         Dim handler As New ListingHandler(status:=HttpStatusCode.OK, content:=html, mediaType:="text/html")
         Using httpClient As New HttpClient(handler)
+            ' lang=json,strict
             Dim client As New Client2(serverRegion:=ServerLocation.US, httpClient) With {
-                .TokenDataElement =
-                    JsonSerializer.Deserialize(Of JsonElement)(json:="{""access_token"":""test-token""}")}
+                .TokenDataElement = "{""access_token"":""test-token""}".FromJson(Of JsonElement)()}
 
             Dim entries As List(Of RemoteFile) =
                 Await GetRemoteDirectoryContentsAsync(client, basePath:="https://example.com/files/")
@@ -59,9 +59,9 @@ Public Class DirectoryListerTests
         Dim handler As New ListingHandler(status:=HttpStatusCode.OK, content:="<html><body></body></html>",
                                           mediaType:="text/html")
         Using httpClient As New HttpClient(handler)
+            ' lang=json,strict
             Dim client As New Client2(serverRegion:=ServerLocation.US, httpClient) With {
-                .TokenDataElement = "{""access_token"":""test-token""}".FromJson(Of JsonElement)}
-
+                .TokenDataElement = "{""access_token"":""test-token""}".FromJson(Of JsonElement)()}
             Dim entries As List(Of RemoteFile) =
                 Await GetRemoteDirectoryContentsAsync(client, basePath:="https://example.com/files/")
 
@@ -75,8 +75,9 @@ Public Class DirectoryListerTests
                                           content:="Forbidden",
                                           mediaType:="text/plain")
         Using httpClient As New HttpClient(handler)
+            ' lang=json,strict
             Dim client As New Client2(serverRegion:=ServerLocation.US, httpClient) With {
-                .TokenDataElement = JsonSerializer.Deserialize(Of JsonElement)(json:="{""access_token"":""test-token""}")}
+                .TokenDataElement = "{""access_token"":""test-token""}".FromJson(Of JsonElement)()}
             Dim act As Func(Of Task) =
                 Async Function()
                     Await GetRemoteDirectoryContentsAsync(client, basePath:="https://example.com/files/")
@@ -90,8 +91,9 @@ Public Class DirectoryListerTests
     Public Async Function ListDirectory_RejectsUnsupportedResponseFormat() As Task
         Dim handler As New ListingHandler(status:=HttpStatusCode.OK, content:="{}", mediaType:="application/json")
         Using httpClient As New HttpClient(handler)
+            ' lang=json,strict
             Dim client As New Client2(serverRegion:=ServerLocation.US, httpClient) With {
-                .TokenDataElement = JsonSerializer.Deserialize(Of JsonElement)(json:="{""access_token"":""test-token""}")}
+                .TokenDataElement = "{""access_token"":""test-token""}".FromJson(Of JsonElement)()}
             Dim act As Func(Of Task) =
                 Async Function()
                     Await GetRemoteDirectoryContentsAsync(client, basePath:="https://example.com/files/")

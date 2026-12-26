@@ -37,7 +37,10 @@ Public Module BasalParser
                                     format:="h:mm tt",
                                     provider:=CultureInfo.InvariantCulture)
             Dim endH As Double = endT.ToTimeSpan().TotalHours
-            If endH <= startH Then endH += 24   ' 12:00 AM - 12:00 AM = full day
+            If endH <= startH Then
+                ' 12:00 AM - 12:00 AM = full day
+                endH += 24
+            End If
             total += (endH - startH) * rec.BasalRates(index:=i).UnitsPerHr
         Next
         Return total
