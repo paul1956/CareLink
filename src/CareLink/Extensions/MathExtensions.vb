@@ -200,16 +200,16 @@ Friend Module MathExtensions
     End Function
 
     ''' <summary>
-    '''  Rounds a SG based on it obj, small values are rounded to 1 decimal place,
-    '''  larger values to 0 decimal places.
+    '''  Rounds a SG based on its value, small values are rounded to more decimal places,
+    '''  larger values to fewer decimal places.
     ''' </summary>
     ''' <param name="f">The SG obj to round.</param>
     ''' <returns>The rounded SG obj.</returns>
     <Extension>
     Public Function RoundSg(f As Single) As Single
-        Dim digits As Integer = If(f < 10,
-                                   1,
-                                   0)
+        Dim digits As Integer = If(f >= 30,
+                                   0,
+                                   If(f > 10, 1, 2))
         Return f.RoundToSingle(digits)
     End Function
 

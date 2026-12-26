@@ -280,10 +280,10 @@ Friend Module DgvCellStyleHelpers
             Select Case sgColumnName
                 Case partialKey
                     Dim displayValue As Single = If(NativeMmolL,
-                                                    sensorValue / MmolLUnitsDivisor,
+                                                    (sensorValue / MmolLUnitsDivisor).RoundSg,
                                                     sensorValue)
                     e.Value = displayValue.ToString(format:=GetSgFormat(NativeMmolL),
-                                                   provider)
+                                                    provider)
                     If partialKey = "HighLimit" Then
                         If displayValue > GetTirHighLimit(asMmolL:=NativeMmolL) Then
                             dgv.CellFormattingApplyColor(e, textColor:=Color.Yellow)

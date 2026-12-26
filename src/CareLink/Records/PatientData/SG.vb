@@ -215,7 +215,9 @@ Public Class SG
     '''  A format string for displaying the sensor glucose value.
     ''' </returns>
     Public Overrides Function ToString() As String
-        Dim value As Single = If(NativeMmolL, Me.SgMmolL, Me.SgMgdL)
+        Dim value As Single = If(NativeMmolL,
+                                 Me.SgMmolL,
+                                 Me.SgMgdL)
         Return value.ToString(format:=GetSgFormat(NativeMmolL), provider:=CultureInfo.CurrentUICulture)
     End Function
 

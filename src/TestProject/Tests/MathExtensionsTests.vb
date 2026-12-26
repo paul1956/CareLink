@@ -238,11 +238,15 @@ Public Class MathExtensionsTests
     Public Sub RoundSg_UsesPrecisionBasedOnMagnitude()
         Dim smallValue As Single = 9.876F
         Dim largeValue As Single = 10.06F
+        Dim mediumLargeValue As Single = 30.6F
+        Dim mmDlValue As Single = 50.0F
         Dim negativeValue As Single = -2.346F
 
-        smallValue.RoundSg().Should().Be(expected:=9.9F)
-        largeValue.RoundSg().Should().Be(expected:=10.0F)
-        negativeValue.RoundSg().Should().Be(expected:=-2.3F)
+        smallValue.RoundSg().Should().Be(expected:=9.88F)
+        largeValue.RoundSg().Should().Be(expected:=10.1F)
+        mediumLargeValue.RoundSg().Should().Be(expected:=31.0F)
+        mmDlValue.RoundSg().Should().Be(expected:=50.0F)
+        negativeValue.RoundSg().Should().Be(expected:=-2.35F)
     End Sub
 
     <Fact>

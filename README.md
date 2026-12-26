@@ -131,6 +131,9 @@ Both formats require at least one active basal pattern with valid rates for the 
 12/26/2026
 
 ## What's New
+New in 6.3.0.1
+- Fix issue with mmol/L to mg/dL conversion handling that caused incorrect rounding for some values.
+
 New in 6.3.0.0
 - Fix refresh issues with charts and other data when using the new CareLink™ API.
 - Complete rewrite of mmol/L to mg/dL conversion handling to improve accuracy and performance.
