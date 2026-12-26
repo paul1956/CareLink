@@ -316,10 +316,6 @@ Public Class RawDataViewerDialog
         Me.Close()
     End Sub
 
-    Private Sub CheckBoxAutoRefresh_CheckedChanged(sender As Object, e As EventArgs) Handles CheckBoxAutoRefresh.CheckedChanged
-
-    End Sub
-
     ''' <summary>
     '''  Handles the CheckedChanged event of the CheckBoxDifferenceOnly,
     '''  updating the data view if not currently updating.

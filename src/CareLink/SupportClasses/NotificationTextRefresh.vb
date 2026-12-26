@@ -99,13 +99,17 @@ Friend NotInheritable Class NotificationTextRefresh
         Dim fault As String = Nothing
         Dim key As String = Nothing
         Dim value As JsonElement
-        If notification.TryGetProperty(propertyName:="faultId", value) AndAlso value.ValueKind = JsonValueKind.String Then
+        If notification.TryGetProperty(propertyName:="faultId", value) AndAlso
+           value.ValueKind = JsonValueKind.String Then
+
             fault = value.GetString()
         End If
         Dim info As JsonElement
         If notification.TryGetProperty(propertyName:="additionalInfo", value:=info) AndAlso
            info.ValueKind = JsonValueKind.Object AndAlso
-           info.TryGetProperty(propertyName:="resourceBundleKey", value) AndAlso value.ValueKind = JsonValueKind.String Then
+           info.TryGetProperty(propertyName:="resourceBundleKey", value) AndAlso
+           value.ValueKind = JsonValueKind.String Then
+
             key = value.GetString()
         End If
         If Not String.IsNullOrWhiteSpace(value:=key) Then

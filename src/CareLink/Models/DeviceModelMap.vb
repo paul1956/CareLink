@@ -227,7 +227,8 @@ Public Module DeviceModelMap
         End If
 
         Dim pumpFriendlyName As String = Nothing
-        Return If(s_pumpNames.TryGetValue(key:=PatientData.MedicalDeviceInformation.ModelNumber, value:=pumpFriendlyName),
+        Dim key As String = PatientData.MedicalDeviceInformation.ModelNumber
+        Return If(s_pumpNames.TryGetValue(key, value:=pumpFriendlyName),
                   pumpFriendlyName,
                   "Unknown")
     End Function

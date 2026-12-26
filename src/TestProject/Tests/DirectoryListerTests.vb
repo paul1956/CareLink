@@ -71,7 +71,9 @@ Public Class DirectoryListerTests
 
     <Fact>
     Public Async Function ListDirectory_PropagatesHttpFailure() As Task
-        Dim handler As New ListingHandler(status:=HttpStatusCode.Forbidden, content:="Forbidden", mediaType:="text/plain")
+        Dim handler As New ListingHandler(status:=HttpStatusCode.Forbidden,
+                                          content:="Forbidden",
+                                          mediaType:="text/plain")
         Using httpClient As New HttpClient(handler)
             Dim client As New Client2(serverRegion:=ServerLocation.US, httpClient) With {
                 .TokenDataElement = JsonSerializer.Deserialize(Of JsonElement)(json:="{""access_token"":""test-token""}")}

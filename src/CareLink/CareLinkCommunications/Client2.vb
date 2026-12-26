@@ -376,7 +376,7 @@ Friend Class Client2
                    Not Uri.TryCreate(baseUri, relativeUri:=href, result:=target) OrElse
                    Not String.Equals(a:=baseUri.Scheme, b:=target.Scheme, ComparisonType) OrElse
                    Not String.Equals(a:=baseUri.Authority, b:=target.Authority, ComparisonType) OrElse
-                   Not target.AbsolutePath.StartsWith(value:=directoryPath, comparisonType:=StringComparison.Ordinal) Then
+                   Not target.AbsolutePath.StartsWith(value:=directoryPath, ComparisonType) Then
                     Continue For
                 End If
 
@@ -875,7 +875,10 @@ Friend Class Client2
                           output As New MemoryStream()
                         Await decompressor.CopyToAsync(destination:=output).ConfigureAwaitFalse()
                         Dim jsonBytes As Byte() = output.ToArray()
-                        Using document As JsonDocument = JsonDocument.Parse(utf8Json:=New ReadOnlyMemory(Of Byte)(jsonBytes))
+                        ' JsonDocument.Parse is doing validation of the JSON content;
+                        ' if it fails, we will not write the .json file.
+                        Dim utf8Json As New ReadOnlyMemory(Of Byte)(array:=jsonBytes)
+                        Using document As JsonDocument = JsonDocument.Parse(utf8Json)
                             Dim jsonPath As String = IO.Path.ChangeExtension(path, extension:=".json")
                             File.WriteAllBytes(path:=jsonPath, bytes:=jsonBytes)
                         End Using
@@ -884,7 +887,10 @@ Friend Class Client2
                 End If
 
                 If requireJson Then
-                    Using document As JsonDocument = JsonDocument.Parse(utf8Json:=New ReadOnlyMemory(Of Byte)(outBytes))
+                    Dim utf8Json As New ReadOnlyMemory(Of Byte)(array:=outBytes)
+                    ' JsonDocument.Parse is doing validation of the JSON content;
+                    ' if it fails, we will not write the .json file.
+                    Using document As JsonDocument = JsonDocument.Parse(utf8Json)
                         File.WriteAllBytes(path:=IO.Path.ChangeExtension(path, extension:=".json"), bytes:=outBytes)
                     End Using
                     Return

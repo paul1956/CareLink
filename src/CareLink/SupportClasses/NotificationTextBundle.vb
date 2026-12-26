@@ -34,7 +34,9 @@ Friend NotInheritable Class NotificationTextBundle
                 End If
                 For Each locale As JsonProperty In element.EnumerateObject()
                     If locale.Value.ValueKind <> JsonValueKind.Object Then
-                        Throw New InvalidDataException(message:=$"Notification locale '{locale.Name}' must be an object.")
+                        Dim message As String =
+                            $"Notification locale '{locale.Name}' must be an object."
+                        Throw New InvalidDataException(message)
                     End If
                     Dim messages As New Dictionary(Of String, String)(StringComparer.Ordinal)
                     For Each entry As JsonProperty In locale.Value.EnumerateObject()

@@ -135,7 +135,9 @@ Public Class SgMiniForm
                 Me.SgTextBox.ForeColor = Color.Yellow
                 If Not _alarmPlayedHigh Then
                     Dim firstName As String = If(PatientData?.FirstName, "Patient")
-                    PlayText(textToSpeak:=$"High alarm for {firstName}, {CurrentSgMsg} {sgString}. Please check levels.")
+                    Dim textToSpeak As String =
+                        $"High alarm for {firstName}, {CurrentSgMsg} {sgString}. Please check levels."
+                    PlayText(textToSpeak)
                     _alarmPlayedHigh = True
                 End If
                 _alarmPlayedLow = False

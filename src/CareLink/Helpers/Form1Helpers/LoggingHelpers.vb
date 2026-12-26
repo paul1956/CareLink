@@ -89,7 +89,9 @@ Public Module LoggerManager
             Return Directory.GetFiles(path:=logFolder, searchPattern:=FallbackLogPattern)
         Catch ex As DirectoryNotFoundException
             If File.Exists(path:=logFolder) Then
-                Throw New IOException(message:=$"The fallback log path is not a directory: {logFolder}", innerException:=ex)
+                Dim message As String =
+                    $"The fallback log path is not a directory: {logFolder}"
+                Throw New IOException(message, innerException:=ex)
             End If
             Return Array.Empty(Of String)()
         End Try

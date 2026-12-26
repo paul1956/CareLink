@@ -78,9 +78,9 @@ Friend Module TimeZoneExtensions
                              options:=RegexOptions.IgnoreCase)
         Dim serverName As String = name
         If Not name.Contains(value:="/"c) AndAlso
-           Not String.Equals(a:=name, b:="UTC", comparisonType:=StringComparison.OrdinalIgnoreCase) AndAlso
+           Not String.Equals(a:=name, b:="UTC", ComparisonType) AndAlso
            Not s_specialKnownTimeZones.ContainsKey(key:=name) AndAlso
-           Not name.EndsWith(value:=" Time", comparisonType:=StringComparison.OrdinalIgnoreCase) Then
+           Not name.EndsWith(value:=" Time", ComparisonType) Then
             name &= " Time"
         End If
 
@@ -93,7 +93,7 @@ Friend Module TimeZoneExtensions
         End If
 
         Dim match As TimeZoneInfo = Nothing
-        If Not isAlias AndAlso Not String.Equals(a:=name, b:=serverName, comparisonType:=StringComparison.OrdinalIgnoreCase) Then
+        If Not isAlias AndAlso Not String.Equals(a:=name, b:=serverName, ComparisonType) Then
             Try
                 match = TimeZoneInfo.FindSystemTimeZoneById(id:=serverName)
             Catch ex As TimeZoneNotFoundException
@@ -110,8 +110,8 @@ Friend Module TimeZoneExtensions
 
         If match Is Nothing Then
             For Each zone As TimeZoneInfo In TimeZoneInfo.GetSystemTimeZones()
-                If String.Equals(a:=zone.StandardName, b:=name, comparisonType:=StringComparison.OrdinalIgnoreCase) OrElse
-                   String.Equals(a:=zone.DaylightName, b:=name, comparisonType:=StringComparison.OrdinalIgnoreCase) Then
+                If String.Equals(a:=zone.StandardName, b:=name, ComparisonType) OrElse
+                   String.Equals(a:=zone.DaylightName, b:=name, ComparisonType) Then
                     If match IsNot Nothing Then
                         Return Nothing
                     End If

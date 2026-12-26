@@ -43,7 +43,8 @@ Public Class Client2DownloadTests
         Using output As New MemoryStream()
             Using archive As New ZipArchive(stream:=output, mode:=ZipArchiveMode.Create, leaveOpen:=True)
                 Dim entry As ZipArchiveEntry = archive.CreateEntry(entryName:="bundle/payload.txt")
-                Using writer As New StreamWriter(stream:=entry.Open(), encoding:=New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False))
+                Using writer As New StreamWriter(stream:=entry.Open(),
+                                                 encoding:=New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False))
                     writer.Write(value:="content")
                 End Using
             End Using

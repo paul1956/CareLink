@@ -3776,8 +3776,9 @@ Public Class Form1
         Me.MenuOptionsUseLocalTimeZone.Checked = s_useLocalTimeZone
         Dim selectTimeZone As New ToolStripMenuItem(text:="Select Patient Time Zone...")
         AddHandler selectTimeZone.Click, AddressOf Me.SelectPatientTimeZone_Click
-        Me.MenuOptions.DropDownItems.Insert(index:=Me.MenuOptions.DropDownItems.IndexOf(value:=Me.MenuOptionsUseLocalTimeZone) + 1,
-                                            value:=selectTimeZone)
+        Dim index As Integer =
+            Me.MenuOptions.DropDownItems.IndexOf(value:=Me.MenuOptionsUseLocalTimeZone) + 1
+        Me.MenuOptions.DropDownItems.Insert(index, value:=selectTimeZone)
 
         Me.ToolTip1.SetToolTip(control:=Me.TirComplianceLabel, caption:=CheckComplianceValues)
         Me.ToolTip1.SetToolTip(control:=Me.LowTirComplianceLabel, caption:=TirToolTip)
@@ -5295,8 +5296,7 @@ Public Class Form1
                 SetPatientTimeZone(owner:=Me, timeZoneName:=PatientData.ClientTimeZoneName)
             End If
             If PatientData.LastMedicalDeviceDataUpdateServerTime = PreviousMedicalDeviceDataUpdateServerTime AndAlso
-               String.Equals(a:=_displayedTimeZoneId, b:=PumpTimeZoneInfo.Id,
-                             comparisonType:=StringComparison.OrdinalIgnoreCase) Then
+               String.Equals(a:=_displayedTimeZoneId, b:=PumpTimeZoneInfo.Id, ComparisonType) Then
                 Dim epochAsLocalDate As Date =
                     PatientData.LastMedicalDeviceDataUpdateServerTime.ToString.FromUnixTime.ToLocalTime
 
@@ -7036,8 +7036,10 @@ Public Class Form1
         Else
             SetPatientTimeZone(owner:=Me, timeZoneName:=PatientData.ClientTimeZoneName)
         End If
-        Dim timeZoneChanged As Boolean = Not String.Equals(a:=_displayedTimeZoneId, b:=PumpTimeZoneInfo.Id,
-                                                            comparisonType:=StringComparison.OrdinalIgnoreCase)
+
+        Dim timeZoneChanged As Boolean =
+            Not String.Equals(a:=_displayedTimeZoneId, b:=PumpTimeZoneInfo.Id, ComparisonType)
+
         If Not fromFile AndAlso Not timeZoneChanged AndAlso
            PatientData.LastMedicalDeviceDataUpdateServerTime = PreviousMedicalDeviceDataUpdateServerTime Then
             Exit Sub

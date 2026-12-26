@@ -22,7 +22,9 @@ Public Module NativeMmolLSupport
     ''' <summary>
     '''  Gets whether the current patient's blood glucose units are mmol/L.
     ''' </summary>
-    ''' <exception cref="InvalidOperationException">Patient data or recognized glucose units are unavailable.</exception>
+    ''' <exception cref="InvalidOperationException">
+    '''  Patient data or recognized glucose units are unavailable.
+    ''' </exception>
     Public ReadOnly Property NativeMmolL As Boolean
         Get
             Dim patient As PatientDataInfo = PatientData
@@ -31,7 +33,9 @@ Public Module NativeMmolLSupport
             End If
             Dim units As Boolean? = patient.NativeMmolL
             If Not units.HasValue Then
-                Throw New InvalidOperationException(message:=$"Unrecognized or missing blood glucose units: '{patient.BgUnits}'.")
+                Dim message As String =
+                    $"Unrecognized or missing blood glucose units: '{patient.BgUnits}'."
+                Throw New InvalidOperationException(message)
             End If
             Return units.Value
         End Get

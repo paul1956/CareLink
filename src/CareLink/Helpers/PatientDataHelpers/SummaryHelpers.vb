@@ -201,7 +201,8 @@ Friend Module SummaryHelpers
         Return Nothing
     End Function
 
-    Private Sub GetUPerDayValues(values As Dictionary(Of Integer, String), additionalInfo As IReadOnlyDictionary(Of String, String))
+    Private Sub GetUPerDayValues(values As Dictionary(Of Integer, String),
+                                 additionalInfo As IReadOnlyDictionary(Of String, String))
         Dim value As String =
             additionalInfo.GetValueOrDefault(key:="UPerDay")
         If String.IsNullOrWhiteSpace(value) Then

@@ -30,9 +30,11 @@ Friend Module PatientTimeZoneSelection
             s_savedMappings = New Dictionary(Of String, String)(Comparer)
             s_saveDisabled = True
             LogMessage(message:=$"Unable to load time-zone mappings: {ex.Message}", level:=LogLevel.ErrorLevel)
+            Dim text As String =
+                $"Saved time-zone mappings could not be loaded: {ex.Message}" &
+                " Selections will be used for this session only; the existing file will not be replaced."
             MessageBox.Show(owner,
-                            text:=$"Saved time-zone mappings could not be loaded: {ex.Message}" &
-                                  " Selections will be used for this session only; the existing file will not be replaced.",
+                            text,
                             caption:="Time-zone mappings unavailable",
                             buttons:=MessageBoxButtons.OK,
                             icon:=MessageBoxIcon.Warning)

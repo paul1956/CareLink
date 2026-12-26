@@ -116,7 +116,9 @@ Friend Module SgExtensions
     '''   Callers should use <see cref="IsSgInvalid"/> when missing readings must be ignored or hidden.
     '''  </para>
     ''' </remarks>
-    ''' <exception cref="InvalidOperationException">Patient data or recognized glucose units are unavailable.</exception>
+    ''' <exception cref="InvalidOperationException">
+    '''  Patient data or recognized glucose units are unavailable.
+    ''' </exception>
     <Extension>
     Friend Function ToNativeSgString(sgMgdL As Single) As String
         Return sgMgdL.ScaleSg().ToString(format:=GetSgFormat(NativeMmolL),
