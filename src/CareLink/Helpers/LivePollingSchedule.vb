@@ -22,12 +22,12 @@ Friend NotInheritable Class LivePollingSchedule
 
     Friend Function NextInterval(nowTicks As Long) As Integer
         If Not _confirmed OrElse nowTicks < _observationTicks Then
-            Return CInt(PollMs)
+            Return PollMs
         End If
 
         Dim elapsedMs As Double = (nowTicks - _observationTicks) * 1000.0 / Stopwatch.Frequency
         If elapsedMs + _serverTime - _serverUpdateTime > MaximumSampleAgeMs Then
-            Return CInt(PollMs)
+            Return PollMs
         End If
 
         Dim serverNow As Long = _serverTime + CLng(elapsedMs)
@@ -37,7 +37,7 @@ Friend NotInheritable Class LivePollingSchedule
         If phase < 0 Then
             phase += PollMs
         End If
-        If phase <= AlignedWindowMs Then Return CInt(PollMs)
+        If phase <= AlignedWindowMs Then Return PollMs
         Return CInt(PollMs - Math.Min(phase, PollMs - MinimumPollMs))
     End Function
 

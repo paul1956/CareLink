@@ -20,7 +20,7 @@ Friend Module CreateChartItems
 
     Private ReadOnly s_mmolLValues As List(Of Double) =
         s_mgdLValues.Select(selector:=Function(value As Double)
-                                          Return value / CDbl(MmolLUnitsDivisor)
+                                          Return value / MmolLUnitsDivisor
                                       End Function).ToList()
 
     ''' <summary>

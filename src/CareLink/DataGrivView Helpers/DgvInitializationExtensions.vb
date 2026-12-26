@@ -202,8 +202,10 @@ Public Module DgvInitializationExtensions
                                      TextFormatFlags.PreserveGraphicsClipping)
     End Sub
 
-    Friend Sub PaintDarkUserCheckBox(graphics As Graphics, cellBounds As Rectangle,
-                                     checkState As CheckState, dpi As Integer)
+    Friend Sub PaintDarkUserCheckBox(graphics As Graphics,
+                                     cellBounds As Rectangle,
+                                     checkState As CheckState,
+                                     dpi As Integer)
         Dim size As Integer =
             Math.Min(Math.Min(cellBounds.Width, cellBounds.Height),
                      Math.Max(1, CInt(Math.Round(a:=14.0 * dpi / 96.0))))
@@ -211,13 +213,15 @@ Public Module DgvInitializationExtensions
             Return
         End If
         Dim bounds As New Rectangle(x:=cellBounds.X + ((cellBounds.Width - size) \ 2),
-                                    y:=cellBounds.Y + ((cellBounds.Height - size) \ 2), width:=size, height:=size)
+                                    y:=cellBounds.Y + ((cellBounds.Height - size) \ 2),
+                                    width:=size,
+                                    height:=size)
         Dim fill As Color = If(checkState = CheckState.Unchecked,
                                Color.FromArgb(red:=56, green:=56, blue:=56),
                                Color.FromArgb(red:=0, green:=100, blue:=180))
         Using brush As New SolidBrush(color:=fill),
               border As New Pen(color:=Color.FromArgb(red:=180, green:=180, blue:=180)),
-              mark As New Pen(color:=Color.White, width:=Math.Max(1.0F, CSng(size) / 8.0F))
+              mark As New Pen(color:=Color.White, width:=Math.Max(1.0F, size / 8.0F))
 
             graphics.FillRectangle(brush, rect:=bounds)
             graphics.DrawRectangle(pen:=border,

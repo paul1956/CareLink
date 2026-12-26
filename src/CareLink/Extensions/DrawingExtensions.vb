@@ -97,7 +97,10 @@ Friend Module DrawingExtensions
                     ' Ensure rectangle dimensions are valid for DrawArc
                     Dim rectWidth As Integer = Math.Max(resultBmp.Width - 6, 1)
                     Dim rectHeight As Integer = Math.Max(resultBmp.Height - 6, 1)
-                    Dim rect As New Rectangle(x:=4, y:=2, width:=rectWidth, height:=rectHeight)
+                    Dim rect As New Rectangle(x:=4,
+                                              y:=2,
+                                              width:=rectWidth,
+                                              height:=rectHeight)
                     Dim sweepAngle As Integer = CInt(30 + (clampedMinutes / 720.0 * (360 - 30)))
                     myGraphics.DrawArc(pen, rect, startAngle:=-90, sweepAngle)
                 End Using

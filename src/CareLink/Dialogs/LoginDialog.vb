@@ -321,7 +321,10 @@ Public Class LoginDialog
                             End Try
                         Else
                             Try
-                                Dim flagRect2 As New Rectangle(x, y, width:=e.Bounds.Right - x, e.Bounds.Height)
+                                Dim flagRect2 As New Rectangle(x,
+                                                               y,
+                                                               width:=e.Bounds.Right - x,
+                                                               e.Bounds.Height)
                                 TextRenderer.DrawText(dc:=g,
                                                       text:=flagText,
                                                       font:=emojiFont,

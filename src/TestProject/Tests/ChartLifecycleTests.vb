@@ -22,7 +22,7 @@ Public Class ChartLifecycleTests
 
     Private Shared Sub VerifyGlucoseAxis(area As ChartArea, asMmolL As Boolean)
         Dim axis As Axis = area.AxisY2
-        Dim interval As Double = If(asMmolL, 50.0 / CDbl(MmolLUnitsDivisor), 50.0)
+        Dim interval As Double = If(asMmolL, 50.0 / MmolLUnitsDivisor, 50.0)
         axis.Minimum.Should().BeApproximately(expectedValue:=interval, precision:=0.000001)
         axis.Maximum.Should().BeApproximately(expectedValue:=interval * 8, precision:=0.000001)
         axis.MajorGrid.Interval.Should().BeApproximately(expectedValue:=interval, precision:=0.000001)
@@ -30,7 +30,7 @@ Public Class ChartLifecycleTests
         axis.CustomLabels.Count.Should().Be(expected:=16)
         For i As Integer = 0 To 7
             Dim mgdl As Double = (i + 1) * 50.0
-            Dim mmol As Double = mgdl / CDbl(MmolLUnitsDivisor)
+            Dim mmol As Double = mgdl / MmolLUnitsDivisor
             Dim primary As CustomLabel = axis.CustomLabels(index:=i * 2)
             Dim secondary As CustomLabel = axis.CustomLabels(index:=(i * 2) + 1)
             Dim position As Double = interval * (i + 1)

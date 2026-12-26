@@ -555,7 +555,7 @@ Public Class RawDataViewerDialogTests
                                       lParam:=IntPtr.Zero)
                     SendWindowMessage(current.Handle,
                                       message:=WM_KEYDOWN,
-                                      wParam:=New IntPtr(value:=CInt(Keys.PageDown)),
+                                      wParam:=New IntPtr(value:=Keys.PageDown),
                                       lParam:=IntPtr.Zero)
                     Assert.Equal(expected:=ScrollY(control:=current),
                                  actual:=ScrollY(control:=previous))

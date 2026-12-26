@@ -177,7 +177,7 @@ Friend Module DateTimeExtensions
     ''' <returns>The corresponding date and time in the pump's time zone.</returns>
     <Extension>
     Friend Function Epoch2PumpDateTime(unixTimeSpan As Long) As Date
-        Return TimeZoneInfo.ConvertTimeFromUtc(dateTime:=FromUnixTime(CDbl(unixTimeSpan)),
+        Return TimeZoneInfo.ConvertTimeFromUtc(dateTime:=FromUnixTime(unixTimeSpan),
                                                destinationTimeZone:=PumpTimeZoneInfo)
     End Function
 
@@ -406,7 +406,7 @@ Friend Module DateTimeExtensions
     ''' </returns>
     <Extension>
     Public Function ToHoursMinutes(timeInHours As Single) As String
-        Dim totalMinutes As Integer = CInt(Math.Round(CDbl(timeInHours) * 60.0R))
+        Dim totalMinutes As Integer = CInt(Math.Round(timeInHours * 60.0R))
         Dim sign As String = If(totalMinutes < 0,
                                 "-",
                                 "")

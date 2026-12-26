@@ -558,11 +558,10 @@ Public Class DataGridViewNumericUpDownCell
                     s_paintingNumericUpDown.BackColor = baseColor
                 End If
                 ' Finally paint the NumericUpDown control
-                Dim targetBounds As New Rectangle(
-                    x:=0,
-                    y:=0,
-                    editingControlBounds.Width,
-                    editingControlBounds.Height)
+                Dim targetBounds As New Rectangle(x:=0,
+                                                  y:=0,
+                                                  editingControlBounds.Width,
+                                                  editingControlBounds.Height)
                 If targetBounds.Width > 0 AndAlso targetBounds.Height > 0 Then
                     s_paintingNumericUpDown.DrawToBitmap(bitmap:=s_renderingBitmap, targetBounds)
                     Dim graphicsState As Drawing2D.GraphicsState = graphics.Save()
@@ -571,7 +570,8 @@ Public Class DataGridViewNumericUpDownCell
                                          combineMode:=Drawing2D.CombineMode.Intersect)
                         graphics.DrawImage(
                             image:=s_renderingBitmap,
-                            destRect:=New Rectangle(editingControlBounds.Location, editingControlBounds.Size),
+                            destRect:=New Rectangle(editingControlBounds.Location,
+                                                    editingControlBounds.Size),
                             srcRect:=targetBounds,
                             srcUnit:=GraphicsUnit.Pixel)
                     Finally

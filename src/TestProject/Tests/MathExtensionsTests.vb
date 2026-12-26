@@ -102,7 +102,7 @@ Public Class MathExtensionsTests
         Dim negativeMaxExactInteger As Integer = -maxExactInteger
         Dim aboveMaxExactInteger As Integer = maxExactInteger + 1
         Dim belowMaxExactInteger As Integer = -maxExactInteger - 1
-        Dim singleAtMaximum As Single = CSng(maxExactInteger)
+        Dim singleAtMaximum As Single = maxExactInteger
         Dim negativeSingleAtMaximum As Single = -singleAtMaximum
 
         singleAtMaximum.IsEqual(integerValue:=maxExactInteger).Should().BeTrue()

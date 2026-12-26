@@ -92,7 +92,7 @@ Public Class SystemVariablesTests
         Dim highLimitMgdl As Single = GetTirHighLimit()
         highLimitMgdl.Should().Be(expected:=MmDl180TirHigh)
         Dim convertedHighLimit As Single = highLimitMmol * MmolLUnitsDivisor
-        Math.Round(a:=convertedHighLimit).Should().Be(expected:=CDbl(highLimitMgdl))
+        Math.Round(a:=convertedHighLimit).Should().Be(expected:=highLimitMgdl)
         RestoreDefaults()
     End Sub
 
@@ -113,7 +113,7 @@ Public Class SystemVariablesTests
         Dim lowLimitMgdl As Single = GetTirLowLimit()
         lowLimitMgdl.Should().Be(expected:=MmDl70TirLow)
         Dim convertedLowLimit As Single = lowLimitMmol * MmolLUnitsDivisor
-        Math.Round(a:=convertedLowLimit).Should().Be(expected:=CDbl(lowLimitMgdl))
+        Math.Round(a:=convertedLowLimit).Should().Be(expected:=lowLimitMgdl)
         RestoreDefaults()
     End Sub
 
