@@ -248,7 +248,10 @@ Public Class CareLinkUserDataList
             Return False
         End If
 
-        If Me.List Is Nothing Then Return False
+        If Me.List Is Nothing Then
+            Return False
+        End If
+
         For Each entry As CareLinkUserDataRecord In Me
             If EqualsNoCase(a:=entry?.CareLinkUserName, b:=key) Then
                 Return True
