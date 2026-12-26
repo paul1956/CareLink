@@ -8,7 +8,7 @@ Imports System.Windows.Forms.DataVisualization.Charting
 
 Friend Module CreateChartItems
 
-    Private ReadOnly s_mgdLValues As New List(Of Single) From {
+    Private ReadOnly s_mgdLValues As New List(Of Double) From {
         MmDl50Min,
         100,
         150,
@@ -18,15 +18,10 @@ Friend Module CreateChartItems
         350,
         MmDl400Max}
 
-    Private ReadOnly s_mmolLValues As New List(Of Single) From {
-        MmolL2_8Min,
-        5.6,
-        8.3,
-        11.0,
-        14.9,
-        17.0,
-        19.0,
-        MmolL22Max}
+    Private ReadOnly s_mmolLValues As List(Of Double) =
+        s_mgdLValues.Select(selector:=Function(value As Double)
+                                          Return value / CDbl(MmolLUnitsDivisor)
+                                      End Function).ToList()
 
     ''' <summary>
     '''  Creates a base series with common properties for charting.
@@ -104,8 +99,8 @@ Friend Module CreateChartItems
             .BorderDashStyle = ChartDashStyle.Solid,
             .ShadowColor = Color.Transparent}
 
-        Dim firstAxis As List(Of Single)
-        Dim secondAxis As List(Of Single)
+        Dim firstAxis As List(Of Double)
+        Dim secondAxis As List(Of Double)
         If NativeMmolL Then
             firstAxis = s_mmolLValues
             secondAxis = s_mgdLValues
@@ -196,7 +191,7 @@ Friend Module CreateChartItems
 
                 Dim provider As CultureInfo = CultureInfo.CurrentUICulture
                 For i As Integer = 0 To s_mmolLValues.Count - 1
-                    Dim yMin As Single = GetYMinNativeMmolL()
+                    Dim yMin As Double = firstAxis(index:=0)
                     Dim axisText As String = firstAxis(index:=i).ToString(format:=GetSgFormat(NativeMmolL), provider)
                     .CustomLabels.Add(
                         item:=New CustomLabel(

@@ -3,6 +3,7 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.Drawing
+Imports System.Globalization
 Imports System.Runtime.ExceptionServices
 Imports System.Text.Json
 Imports System.Threading
@@ -18,6 +19,33 @@ Public Class ChartLifecycleTests
     Private Shared Function RoundMmolForComparison(value As Double) As Double
         Return Math.Round(value, digits:=If(value < 10, 1, 0), mode:=MidpointRounding.AwayFromZero)
     End Function
+
+    Private Shared Sub VerifyGlucoseAxis(area As ChartArea, asMmolL As Boolean)
+        Dim axis As Axis = area.AxisY2
+        Dim interval As Double = If(asMmolL, 50.0 / CDbl(MmolLUnitsDivisor), 50.0)
+        axis.Minimum.Should().BeApproximately(expectedValue:=interval, precision:=0.000001)
+        axis.Maximum.Should().BeApproximately(expectedValue:=interval * 8, precision:=0.000001)
+        axis.MajorGrid.Interval.Should().BeApproximately(expectedValue:=interval, precision:=0.000001)
+        axis.MajorTickMark.Interval.Should().BeApproximately(expectedValue:=interval, precision:=0.000001)
+        axis.CustomLabels.Count.Should().Be(expected:=16)
+        For i As Integer = 0 To 7
+            Dim mgdl As Double = (i + 1) * 50.0
+            Dim mmol As Double = mgdl / CDbl(MmolLUnitsDivisor)
+            Dim primary As CustomLabel = axis.CustomLabels(index:=i * 2)
+            Dim secondary As CustomLabel = axis.CustomLabels(index:=(i * 2) + 1)
+            Dim position As Double = interval * (i + 1)
+            Dim primaryPosition As Double = (primary.FromPosition + primary.ToPosition) / 2
+            Dim secondaryPosition As Double = (secondary.FromPosition + secondary.ToPosition) / 2
+            primaryPosition.Should().BeApproximately(expectedValue:=position, precision:=0.000001)
+            secondaryPosition.Should().BeApproximately(expectedValue:=position, precision:=0.000001)
+            Dim primaryValue As Double = If(asMmolL, mmol, mgdl)
+            Dim secondaryValue As Double = If(asMmolL, mgdl, mmol)
+            primary.Text.Should().Be(expected:=primaryValue.ToString(format:=If(asMmolL, "0.0", "0"),
+                                                                     provider:=CultureInfo.CurrentUICulture))
+            secondary.Text.Should().Be(expected:=secondaryValue.ToString(format:=If(asMmolL, "0", "0.0"),
+                                                                        provider:=CultureInfo.CurrentUICulture))
+        Next
+    End Sub
 
     <Fact>
     Public Sub ChartConfiguration_ReusesChartsAndRebuildsForUnitChanges()
@@ -79,6 +107,7 @@ Public Class ChartLifecycleTests
                             series.Points.Count.Should().Be(expected:=1)
 
                             Dim area As ChartArea = summary.ChartAreas(name:=NameOf(ChartArea))
+                            VerifyGlucoseAxis(area, asMmolL:=False)
                             Dim yMinimum As Double = area.AxisY2.Minimum
                             Dim yMaximum As Double = area.AxisY2.Maximum
                             SgRecords = New List(Of SG) From {
@@ -106,9 +135,7 @@ Public Class ChartLifecycleTests
                             Dim updated As Chart = owner.SplitContainer3.Panel1.Controls.OfType(Of Chart)() _
                                                                                         .Single()
                             updated.Should().NotBeSameAs(unexpected:=summary)
-                            updated.ChartAreas(name:=NameOf(ChartArea)).AxisY2.Maximum.
-                                                                               Should().
-                                                                               Be(expected:=GetYMaxNativeMmolL())
+                            VerifyGlucoseAxis(area:=updated.ChartAreas(name:=NameOf(ChartArea)), asMmolL:=True)
 
                             Dim changedColor As KnownColor =
                                 If(previousColor = KnownColor.Red,

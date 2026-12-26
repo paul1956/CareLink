@@ -6243,7 +6243,6 @@ Public Class Form1
                     _remainingInsulinList.Add(item)
                 Next
 
-                .ChartAreas(name:=NameOf(ChartArea)).AxisY2.Maximum = GetYMaxNativeMmolL()
                 ' walk all markers, adjust active insulin and then add new markerWithIndex
                 Dim maxActiveInsulin As Double = 0
                 Dim count As Integer = CurrentUser.GetActiveInsulinIncrements
