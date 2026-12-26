@@ -20,7 +20,6 @@ Public Module LowAlertRecordExtensions
                 Return
             End If
             If s1.Length = 1 Then
-                If s1(0).Length = 0 Then Return
                 Return
             End If
 
