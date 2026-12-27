@@ -80,7 +80,7 @@ Friend Module UpdateChecker
         Dim startIndex As Integer
         For Each e As IndexClass(Of String) In responseBody.SplitLines().WithIndex()
             Dim line As String = e.Value
-            If line.ContainsNoCase(s_versionSearchKey) Then
+            If line.ContainsNoCase(value:=s_versionSearchKey) Then
                 startIndex = line.IndexOfNoCase(value:=s_versionSearchKey)
                 If startIndex >= 0 Then
                     startIndex += s_versionSearchKey.Length
@@ -90,7 +90,7 @@ Friend Module UpdateChecker
                         versionStr = line.Substring(startIndex, length:=quotePos - startIndex)
 
                         ' Skip versions with a dash (e.g., pre-release builds)
-                        If Not versionStr.Contains("-"c) Then
+                        If Not versionStr.Contains(value:="-"c) Then
                             Return versionStr
                         End If
                     End If

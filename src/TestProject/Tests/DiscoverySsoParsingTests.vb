@@ -3,7 +3,6 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.IO
-Imports System.Text.Json
 Imports CareLink
 Imports FluentAssertions
 Imports Xunit
@@ -12,14 +11,17 @@ Public Class DiscoverySsoParsingTests
 
     <Fact>
     Public Sub ParseDiscoveryJson_Populates_CPEntry()
-        Dim discoveryJsonPath As String = Path.Combine(AppContext.BaseDirectory, "TestData", "discovery.json")
+        Dim discoveryJsonPath As String =
+            Path.Combine(AppContext.BaseDirectory, "TestData", "discovery.json")
         Dim json As String = File.ReadAllText(path:=discoveryJsonPath)
 
         Dim discovery As DiscoveryRoot = Nothing
         Dim parsed As Boolean
         Try
             discovery = json.FromJson(Of DiscoveryRoot)()
-            parsed = discovery IsNot Nothing AndAlso discovery.CP IsNot Nothing AndAlso discovery.CP.Count = 1
+            parsed = discovery IsNot Nothing AndAlso
+                     discovery.CP IsNot Nothing AndAlso
+                     discovery.CP.Count = 1
         Catch ex As Exception
             parsed = False
         End Try
