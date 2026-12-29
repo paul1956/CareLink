@@ -58,7 +58,7 @@ Friend Module CalloutHelpers
     ''' <param name="markerTags">An array of strings representing the marker tags.</param>
     ''' <returns>A formatted annotation text string.</returns>
     Private Function GetAnnotationText(markerTags As List(Of String)) As String
-        Dim annotationText As String = EmptyString
+        Dim annotationText As String = ""
         Dim markerTag0 As String = markerTags(index:=0)
         Select Case markerTags.Count
             Case 1

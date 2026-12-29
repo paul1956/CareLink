@@ -12,7 +12,7 @@ Friend Module DeviceSettingsExtensions
                                              Optional endsWith As String = "") As T
         Dim typeOfT As Type = GetType(T)
         If line.StartsWith(value:=key, ComparisonType) Then
-            line = line.Replace(oldValue:=key, newValue:=EmptyString, ComparisonType).Trim
+            line = line.Replace(oldValue:=key, newValue:="", ComparisonType).Trim
             Dim value As String = line.TruncateAtKeyword(key:=endsWith).Trim()
             If typeOfT Is GetType(String) Then
                 Return CType(CObj(value), T)
@@ -48,7 +48,7 @@ Friend Module DeviceSettingsExtensions
                           CType(CObj(False), T))
             End If
             If typeOfT Is GetType(String) Then
-                Return CType(CObj(EmptyString), T)
+                Return CType(CObj(""), T)
             End If
             If typeOfT Is GetType(Single) Then
                 Return CType(CObj(Single.NaN), T)
@@ -123,7 +123,7 @@ Friend Module DeviceSettingsExtensions
             End If
         Next
         If typeOfT Is GetType(String) Then
-            Return CType(CObj(EmptyString), T)
+            Return CType(CObj(""), T)
         End If
         If typeOfT Is GetType(Single) Then
             Return CType(CObj(Single.NaN), T)

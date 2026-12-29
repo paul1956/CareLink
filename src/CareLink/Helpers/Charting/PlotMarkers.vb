@@ -208,7 +208,7 @@ Friend Module PlotMarkers
     ''' <param name="amount">The amount delivered.</param>
     ''' <returns>A formatted tooltip string.</returns>
     Private Function GetToolTip(type As String, amount As Single) As String
-        Dim minBasalMsg As String = EmptyString
+        Dim minBasalMsg As String = ""
         If amount.IsMinBasal() Then
             minBasalMsg = "Min "
         End If

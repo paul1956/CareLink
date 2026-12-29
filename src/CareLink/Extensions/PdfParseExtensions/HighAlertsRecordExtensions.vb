@@ -34,7 +34,7 @@ Public Module HighAlertsRecordExtensions
                                     "Off")
         Dim snoozeTime As String = snooze.Groups(groupnum:=2).Value
         Dim valueUnits As String = sTable.Rows(index:=0).Columns(index:=0).
-            Replace(oldValue:="Start High Time (", newValue:=EmptyString).Trim(trimChar:=")"c)
+            Replace(oldValue:="Start High Time (", newValue:="").Trim(trimChar:=")"c)
         this.SnoozeOn = snoozeOn
         this.SnoozeTime = snoozeTime
         this.HighAlert.Clear()

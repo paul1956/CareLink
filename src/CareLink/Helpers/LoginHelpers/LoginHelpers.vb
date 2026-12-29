@@ -257,7 +257,7 @@ Friend Module LoginHelpers
                     End If
 
                     Const msg As String = "Last Update time is unknown!"
-                    owner.SetLastUpdateTime(msg, suffixMessage:=EmptyString, highLight:=True)
+                    owner.SetLastUpdateTime(msg, suffixMessage:="", highLight:=True)
                     Return False
                 End If
                 Dim lastErrorMessage As String =
@@ -508,7 +508,7 @@ Friend Module LoginHelpers
     <Extension>
     Friend Sub SetLastUpdateTime(form1 As Form1,
                                  Optional msg As String = Nothing,
-                                 Optional suffixMessage As String = EmptyString,
+                                 Optional suffixMessage As String = "",
                                  Optional highLight As Boolean = False,
                                  Optional isDaylightSavingTime? As Boolean = Nothing)
 

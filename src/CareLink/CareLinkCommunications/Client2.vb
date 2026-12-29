@@ -1142,7 +1142,7 @@ Friend Class Client2
             Try
                 data = Await Me.GetDataAsync(username:=GetUserName(),
                                              role,
-                                             patientId:=EmptyString,
+                                             patientId:="",
                                              retryTransientErrors)
             Catch uaEx As UnauthorizedAccessException
                 ' schedule refresh, will await below and then retry once
@@ -1177,7 +1177,7 @@ Friend Class Client2
                         ' retry
                         data = Await Me.GetDataAsync(username:=GetUserName(),
                                                      role,
-                                                     patientId:=EmptyString,
+                                                     patientId:="",
                                                      retryTransientErrors:=True)
                     End If
                 Catch refreshEx As Exception

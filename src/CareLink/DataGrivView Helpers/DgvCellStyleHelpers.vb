@@ -160,9 +160,9 @@ Friend Module DgvCellStyleHelpers
     Friend Function CellFormattingBasal(
         dgv As DataGridView,
         e As DataGridViewCellFormattingEventArgs,
-        Optional TrailingText As String = EmptyString) As Single
+        Optional TrailingText As String = "") As Single
 
-        If TrailingText <> EmptyString Then
+        If TrailingText <> "" Then
             TrailingText = $" {TrailingText}"
         End If
 
@@ -195,7 +195,7 @@ Friend Module DgvCellStyleHelpers
         Dim value As String = Convert.ToString(e.Value)
         If value <> String.Empty Then
             Try
-                e.Value = value.ParseDate(key:=EmptyString)
+                e.Value = value.ParseDate(key:=String.Empty)
             Catch ex As Exception
                 ' Leave value unchanged if parsing fails
                 e.Value = value
@@ -358,11 +358,11 @@ Friend Module DgvCellStyleHelpers
         dgv As DataGridView,
         e As DataGridViewCellFormattingEventArgs,
         digits As Integer,
-        Optional TrailingText As String = EmptyString) As Single
+        Optional TrailingText As String = "") As Single
 
         Dim amount As Single = ParseAsSingle(obj:=e.Value).RoundToSingle(digits)
         Dim provider As CultureInfo = CultureInfo.CurrentUICulture
-        If TrailingText <> EmptyString Then
+        If TrailingText <> "" Then
             TrailingText = $" {TrailingText}"
         End If
 

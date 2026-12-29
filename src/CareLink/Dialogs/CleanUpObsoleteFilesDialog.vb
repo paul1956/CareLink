@@ -104,7 +104,7 @@ Public Class CleanupStaleFilesDialog
                 Dim msgBoxResult As MsgBoxResult = MsgBoxResult.Yes
                 If confirm Then
                     msgBoxResult = MsgBox(
-                        heading:=EmptyString,
+                        heading:="",
                         prompt:=$"File {node.Text} will be deleted are you sure?",
                         buttonStyle:=MsgBoxStyle.YesNoCancel,
                         title:="File Deletion")

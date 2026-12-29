@@ -116,7 +116,7 @@ Public Class SG
             Return _sensorState
         End Get
         Set
-            _sensorState = If(Value, EmptyString)
+            _sensorState = If(Value, "")
         End Set
     End Property
 
@@ -124,7 +124,7 @@ Public Class SG
     <Column(Order:=11, TypeName:=NameOf([String]))>
     Public ReadOnly Property Message As String
         Get
-            _sensorState = If(_sensorState, EmptyString)
+            _sensorState = If(_sensorState, "")
             Return FormatSensorMessage(key:=_sensorState, truncate:=False)
         End Get
     End Property
@@ -151,7 +151,7 @@ Public Class SG
         If String.IsNullOrWhiteSpace(value:=key) Then
             Return ""
         End If
-        Dim value As String = EmptyString
+        Dim value As String = ""
         If s_sensorMessages.TryGetValue(key, value) Then
             Dim startIndex As Integer =
                 value.IndexOf(value:="mg/dL", startIndex:=0, ComparisonType)
@@ -175,7 +175,7 @@ Public Class SG
                 Dim stackFrame As New StackFrame(skipFrames:=0, needFileInfo:=True)
                 MsgBox(
                     heading:=$"{PatientData.SensorState} is unknown sensor message",
-                    prompt:=EmptyString,
+                    prompt:="",
                     buttonStyle:=MsgBoxStyle.OkOnly Or MsgBoxStyle.Exclamation,
                     title:=GetTitleFromStack(stackFrame))
             End If

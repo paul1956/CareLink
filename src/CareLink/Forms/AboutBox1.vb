@@ -9,7 +9,7 @@ Public NotInheritable Class AboutBox1
     Private Sub AboutBox1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         ' Set the title of the form.
         Dim applicationTitle As String =
-            If(My.Application.Info.Title = EmptyString,
+            If(My.Application.Info.Title = "",
                Path.GetFileNameWithoutExtension(path:=My.Application.Info.AssemblyName),
                My.Application.Info.Title)
 

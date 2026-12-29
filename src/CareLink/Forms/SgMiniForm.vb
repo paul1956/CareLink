@@ -58,10 +58,10 @@ Public Class SgMiniForm
 
     Private Sub DeltaTextBox_TextChanged(sender As Object, e As EventArgs) Handles DeltaTextBox.TextChanged
         Select Case True
-            Case Me.DeltaTextBox.Text = EmptyString
+            Case Me.DeltaTextBox.Text = ""
                 Me.DeltaTextBox.BackColor = SystemColors.Window
             Case Math.Abs(_currentDelta) < 0.001
-                Me.DeltaTextBox.Text = EmptyString
+                Me.DeltaTextBox.Text = ""
                 Me.DeltaTextBox.BackColor = SystemColors.Window
 
             Case _currentDelta > 0
@@ -148,7 +148,7 @@ Public Class SgMiniForm
         _currentDelta = delta
         Me.DeltaTextBox.Text =
             If(Not Single.IsFinite(f:=delta) OrElse Math.Abs(value:=delta) < 0.1,
-               EmptyString,
+               "",
                deltaString)
     End Sub
 

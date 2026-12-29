@@ -1580,7 +1580,7 @@ Public Class Form1
                 Case NameOf(Basal.TempBasalPercentage)
                     e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleRight
                     If e.Value.ToString = "0" Then
-                        e.Value = EmptyString
+                        e.Value = ""
                         e.FormattingApplied = True
                     Else
                         dgv.CellFormattingSingleValue(e, digits:=0, TrailingText:=" %")
@@ -2100,7 +2100,7 @@ Public Class Form1
                 headerText = .DataPropertyName.Remove(s:="DgvCareLinkUsers")
             End If
             If headerText.ContainsNoCase(value:="DeleteRow") Then
-                headerText = EmptyString
+                headerText = ""
             Else
                 If .Index > 0 AndAlso
                    String.IsNullOrWhiteSpace(value:= .DataPropertyName) AndAlso
@@ -2168,7 +2168,7 @@ Public Class Form1
 
         Dim dgvCareLinkUsersDeleteRow As New DataGridViewDisableButtonColumn With {
             .DataPropertyName = "DeleteRow",
-            .HeaderText = EmptyString,
+            .HeaderText = "",
             .Name = NameOf(dgvCareLinkUsersDeleteRow),
             .ReadOnly = True,
             .Text = "Delete Row",
@@ -2350,7 +2350,7 @@ Public Class Form1
                     If dgv.CellFormattingBasal(e) >= GetMinBasal() Then
                         dgv.CellFormattingApplyColor(e, textColor:=Color.OrangeRed)
                     Else
-                        e.Value = EmptyString
+                        e.Value = ""
                         dgv.CellFormattingDefault(e)
                     End If
 
@@ -4074,7 +4074,7 @@ Public Class Form1
                     If File.Exists(path:=fileNameWithPath) Then
                         ExceptionHandlerDialog.ReportNameWithPath = fileNameWithPath
                         If ExceptionHandlerDialog.ShowDialog(owner:=Me) = DialogResult.OK Then
-                            ExceptionHandlerDialog.ReportNameWithPath = EmptyString
+                            ExceptionHandlerDialog.ReportNameWithPath = ""
                             Try
                                 Dim json As String = ExceptionHandlerDialog.LocalRawData
                                 Dim pde As JsonElement
@@ -5864,9 +5864,9 @@ Public Class Form1
         strBuilder.AppendLine(value:=$"Last SG {sgString} {BgUnits}")
         If PatientData.ConduitInRange Then
             If s_lastSgMgdL.IsSgInvalid Then
-                Me.TrendValueLabel.Text = EmptyString
+                Me.TrendValueLabel.Text = ""
                 Me.TrendValueLabel.Visible = False
-                _sgMiniDisplay.SetCurrentDeltaValue(deltaString:=EmptyString, delta:=0)
+                _sgMiniDisplay.SetCurrentDeltaValue(deltaString:="", delta:=0)
             Else
                 Dim delta As Single = sgMgdL.ScaleSg() - s_lastSgMgdL.ScaleSg()
                 Dim deltaString As String =
@@ -5969,7 +5969,7 @@ Public Class Form1
     '''  A string representing the current subtitle for the summary chart.
     ''' </returns>
     Private Shared Function GetSubTitle() As String
-        Dim title As String = EmptyString
+        Dim title As String = ""
         If InAutoMode Then
             Dim autoModeState As String =
                 PatientData.TherapyAlgorithmState.AutoModeShieldState
@@ -6417,7 +6417,7 @@ Public Class Form1
             End With
             Me.LastSgOrExitTimeLabel.Visible = True
 
-            Dim message As String = EmptyString
+            Dim message As String = ""
             If PatientData.LastSG.Sg.IsSgValid Then
                 Me.SensorMessageLabel.Visible = False
                 Dim sgString As String = PatientData.LastSG.SgMgdL.ToNativeSgString()
@@ -6443,7 +6443,7 @@ Public Class Form1
                         Me.SensorMessageLabel.Text = message
                         Me.SensorMessageLabel.CenterXYOnParent(verticalOffset:=-5)
                     Case "WARM_UP"
-                        Dim timeRemaining As String = EmptyString
+                        Dim timeRemaining As String = ""
                         If SystemStatusTimeRemaining.TotalMilliseconds > 0 Then
                             timeRemaining = SystemStatusTimeRemaining.ToFormattedTimeSpan(unit:="hr")
                             Me.SensorMessageLabel.Text = $"{message.Remove(s:="...")}{vbCrLf}{timeRemaining}"
@@ -7035,8 +7035,8 @@ Public Class Form1
         Dim compliance As TirCompliance = CalculateTirCompliance(readings:=GetValidSgRecords())
 
         If compliance.TotalCount = 0 Then
-            Me.LowTirComplianceLabel.Text = EmptyString
-            Me.HighTirComplianceLabel.Text = EmptyString
+            Me.LowTirComplianceLabel.Text = ""
+            Me.HighTirComplianceLabel.Text = ""
         Else
             UpdateTirComplianceLabel(label:=Me.LowTirComplianceLabel,
                                      direction:="Low",

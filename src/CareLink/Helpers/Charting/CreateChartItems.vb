@@ -294,18 +294,18 @@ Friend Module CreateChartItems
                 lineColor = Color.FromArgb(alpha:=150, baseColor:=lineColor)
                 item = New LegendItem(name:=legendText,
                                       color:=lineColor,
-                                      image:=EmptyString)
+                                      image:="")
                 basalLegend.CustomItems.Add(item)
             Case "Auto Correction"
                 item = New LegendItem(name:=legendText,
                                       color:=lineColor,
-                                      image:=EmptyString)
+                                      image:="")
                 basalLegend.CustomItems.Add(item)
                 basalLegend.CustomItems.Last.Enabled = False
             Case "Basal Series"
                 item = New LegendItem(name:=legendText,
                                       color:=lineColor,
-                                      image:=EmptyString)
+                                      image:="")
                 basalLegend.CustomItems.Add(item)
             Case Else
                 Debugger.Break()
@@ -352,7 +352,7 @@ Friend Module CreateChartItems
         s.EmptyPointStyle.Color = Color.Transparent
         Dim item As New LegendItem(name:=key,
                                    color:=GetGraphLineColor(key),
-                                   image:=EmptyString)
+                                   image:="")
         limitsLegend.CustomItems.Add(item)
         Return s
     End Function
@@ -374,7 +374,7 @@ Friend Module CreateChartItems
         Dim color As Color = GetGraphLineColor(key:=legendText)
         sgLegend.CustomItems.Add(item:=New LegendItem(name:=legendText,
                                                       color:=color,
-                                                      image:=EmptyString))
+                                                      image:=""))
         Return s
     End Function
 
@@ -402,7 +402,7 @@ Friend Module CreateChartItems
                                             baseColor:=Color.Red)
         Dim item As New LegendItem(name:=legendText,
                                    color,
-                                   image:=EmptyString)
+                                   image:="")
         basalLegend.CustomItems.Add(item)
         With s.EmptyPointStyle
             .BorderWidth = 4
@@ -440,7 +440,7 @@ Friend Module CreateChartItems
         s.IsVisibleInLegend = False
         Dim item As New LegendItem(name:="Temp Target",
                                    color:=GetGraphLineColor(key:="Temp Target"),
-                                   image:=EmptyString)
+                                   image:="")
         tempLegend.CustomItems.Add(item)
         With s.EmptyPointStyle
             .BorderWidth = 4
@@ -465,7 +465,7 @@ Friend Module CreateChartItems
         s.IsVisibleInLegend = False
         Dim item As New LegendItem(name:=legendText,
                                    color:=GetGraphLineColor(key:=legendText),
-                                   image:=EmptyString)
+                                   image:="")
         basalLegend.CustomItems.Add(item)
 
         With s.EmptyPointStyle

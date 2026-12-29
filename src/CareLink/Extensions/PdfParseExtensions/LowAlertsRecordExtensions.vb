@@ -21,13 +21,13 @@ Public Module LowAlertsRecordExtensions
                                             this.SnoozeOn,
                                             snoozeTime)
 
-            Dim valueUnits As String = EmptyString
+            Dim valueUnits As String = ""
             For Each e As IndexClass(Of StringTable.Row) In sTable.Rows.WithIndex
                 Dim s As StringTable.Row = e.Value
                 If e.IsFirst Then
                     valueUnits =
                         s.Columns(index:=0) _
-                         .Replace(oldValue:="Start Low Time (", newValue:=EmptyString) _
+                         .Replace(oldValue:="Start Low Time (", newValue:="") _
                          .Trim(trimChar:=")"c)
                     Continue For
                 End If

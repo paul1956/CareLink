@@ -9,7 +9,7 @@ Public Class NamedBasalRecord
 
     Public Property Active As Boolean = False
     Public Property BasalRates As New List(Of BasalRateRecord)
-    Public Property Total24Hour As String = EmptyString
+    Public Property Total24Hour As String = ""
     Public Property IsValid As Boolean = False
 
     Public Sub UpdateBasalRates(sTable As StringTable)

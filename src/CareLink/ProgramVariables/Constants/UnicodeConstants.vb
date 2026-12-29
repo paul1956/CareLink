@@ -33,11 +33,6 @@ Friend Module UnicodeConstants
     Public Const Speaker As String = "🔊"
 
     ''' <summary>
-    '''  Constant representing an empty string literal for better code readability and maintainability
-    ''' </summary>
-    Public Const EmptyString As String = ""
-
-    ''' <summary>
     '''  Line Feed, U+000A
     ''' </summary>
     Public Const Lf As Char = ChrW(CharCode:=&HA)
