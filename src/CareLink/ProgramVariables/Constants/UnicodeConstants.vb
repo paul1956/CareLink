@@ -27,6 +27,12 @@ Friend Module UnicodeConstants
     Public Const Shield As String = "⛨"
 
     ''' <summary>
+    '''  Shield, U+1F6E1
+    '''  Represents a shield symbol, typically used to indicate protection, security, or safety.
+    ''' </summary>
+    Public Const Shield1 As String = "🛡️"
+
+    ''' <summary>
     '''  Speaker, U+1F50A
     '''  Represents a speaker symbol, often used to indicate audio, volume, or sound output.
     ''' </summary>

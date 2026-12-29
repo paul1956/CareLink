@@ -187,7 +187,7 @@ Public Module RichTextBoxExtensions
         Dim splitText() As String = text.Split(separator:=symbol, options:=StringSplitOptions.None)
         rtb.AppendTextNewFont(text:=splitText(0), newFont:=HeadingBoldFont, padRight:=False)
         If splitText.Length > 1 Then
-            Dim bufferLength As Integer = rtb.Text.Length
+            Dim bufferLength As Integer = rtb.TextLength
             rtb.AppendTextNewFont(text:=symbol, newFont:=HeadingBoldFont, padRight:=False)
             rtb.Select(start:=bufferLength, symbol.Length)
             rtb.SelectionBackColor = SystemColors.Window
@@ -199,7 +199,7 @@ Public Module RichTextBoxExtensions
                 Case Else
                     rtb.SelectionColor = Color.HotPink
             End Select
-            rtb.SelectionStart = rtb.Text.Length
+            rtb.SelectionStart = rtb.TextLength
             rtb.SelectionBackColor = SystemColors.Window
             rtb.SelectionColor = SystemColors.WindowText
             rtb.AppendTextNewFont(text:=splitText(1),
@@ -333,7 +333,7 @@ Public Module RichTextBoxExtensions
         Dim searchText As String = text
         Dim startIndex As Integer = 0
 
-        While startIndex < rtb.Text.Length
+        While startIndex < rtb.TextLength
             ' Find the index of the search word
             Dim wordIndex As Integer = rtb.Find(str:=searchText,
                                                 start:=startIndex,
@@ -353,7 +353,7 @@ Public Module RichTextBoxExtensions
         End While
 
         ' Reset selection to avoid highlighting other text
-        rtb.Select(start:=rtb.Text.Length, length:=0)
+        rtb.Select(start:=rtb.TextLength, length:=0)
     End Sub
 
     ''' <summary>
