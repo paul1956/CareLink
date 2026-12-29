@@ -503,7 +503,7 @@ Friend Module PdfPigAlertGridDetector
             End If
             Dim fallbackResult As New StringTable()
             fallbackResult.Add(r:=New StringTable.Row(columns:=New List(Of String) From {
-                $"Maximum Basal Rate {match.Groups("value").Value}",
+                $"Maximum Basal Rate {match.Groups(groupname:="value").Value}",
                 String.Empty,
                 "U/Hr"}))
             Return fallbackResult
@@ -545,8 +545,8 @@ Friend Module PdfPigAlertGridDetector
                                    firstLabel:="Name",
                                    secondLabel:=kind,
                                    expectedColumns:=If(kind = "Normal",
-                                                        5,
-                                                        4),
+                                                       5,
+                                                       4),
                                    expectedRows:=If(kind = "Normal",
                                                     8,
                                                     4),
@@ -556,8 +556,8 @@ Friend Module PdfPigAlertGridDetector
                                    mergeLastHeaderCells:=kind = "Normal")
         Catch ex As InvalidDataException
             Dim pageText As String = ExtractPdfPigLayoutText(filePath,
-                                                              startPageNumber:=0,
-                                                              endPageNumber:=0)
+                                                             startPageNumber:=0,
+                                                             endPageNumber:=0)
             Dim result As New StringTable()
             If includeHeader Then
                 Dim headerColumns As New List(Of String) From {
@@ -621,7 +621,9 @@ Friend Module PdfPigAlertGridDetector
     ''' <param name="kind">The second header label, <c>Start</c> or <c>Time</c>.</param>
     ''' <param name="includeHeader">Whether to include the combined logical header cells.</param>
     ''' <returns>Physical data cells, including empty cells.</returns>
-    Friend Function DetectReminderGrid(filePath As String, pageNumber As Integer, kind As String,
+    Friend Function DetectReminderGrid(filePath As String,
+                                       pageNumber As Integer,
+                                       kind As String,
                                        Optional includeHeader As Boolean = False) As StringTable
         If kind <> "Start" AndAlso kind <> "Time" Then
             Throw New ArgumentException(message:="Expected Start or Time.", paramName:=NameOf(kind))
@@ -645,7 +647,9 @@ Friend Module PdfPigAlertGridDetector
     ''' <param name="kind">The expected settings block header.</param>
     ''' <param name="allowAbsent">Whether an absent optional block returns <see langword="Nothing"/>.</param>
     ''' <returns>Logical key/value rows, or <see langword="Nothing"/> when an optional block is absent.</returns>
-    Friend Function DetectSensorBlock(filePath As String, pageNumber As Integer, kind As String,
+    Friend Function DetectSensorBlock(filePath As String,
+                                      pageNumber As Integer,
+                                      kind As String,
                                       Optional allowAbsent As Boolean = False) As StringTable
         Dim firstLabel As String
         Dim secondLabel As String
