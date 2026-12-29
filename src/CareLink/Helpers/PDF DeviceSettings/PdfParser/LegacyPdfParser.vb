@@ -22,6 +22,10 @@ Public Module LegacyPdfParser
     Private Const MaximumBasalRateHeader As String = "Maximum Basal Rate"
     Private Const MissedMealBolusHeader As String = "Name Start"
     Private Const NamedBasalHeader As String = "24 Hour Total"
+
+    Private Const OptionsCaseCulture As RegexOptions =
+        RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant
+
     Private Const PersonalRemindersHeader As String = "Name Time"
     Private Const PresetBolusHeader As String = "Name Normal"
     Private Const PresetTempHeader As String = "Name Rate"
@@ -41,7 +45,7 @@ Public Module LegacyPdfParser
 
             Dim matches As MatchCollection = Regex.Matches(input:=line,
                 pattern:="\b(Basal [1-5]|Workday|Day Off|Sick Day)\b[ \t]*(\(active\))?",
-                options:=RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+                options:=OptionsCaseCulture)
             For Each match As Match In matches
                 Dim key As String = match.Groups(groupnum:=1).Value
                 Dim value As Boolean = match.Groups(groupnum:=2).Success

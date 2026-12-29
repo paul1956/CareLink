@@ -10,21 +10,24 @@ Public Module BasalParser
 
     Private Const TimePat As String = "\d{1,2}:\d{2}\s*[AP]M"
 
+    Private Const OptionsCaseCompiled As RegexOptions =
+        RegexOptions.IgnoreCase Or RegexOptions.Compiled
+
     ' name (U/Hr) start - end value
     Private ReadOnly s_namedRx As New Regex(
         pattern:="(?<name>\S(?:.*?\S)?)\s*(?<active>\(active\))?\s*\(U/(?:Hr|h)\)\s*" &
-        "(?:(?<start>" & TimePat & ")\s*-\s*(?<end>" & TimePat & ")\s*(?<rate>\d+(?:\.\d+)?)|--)",
-        options:=RegexOptions.IgnoreCase Or RegexOptions.Compiled)
+                 "(?:(?<start>" & TimePat & ")\s*-\s*(?<end>" & TimePat & ")\s*(?<rate>\d+(?:\.\d+)?)|--)",
+        options:=OptionsCaseCompiled)
 
     ' continuation: start - end value
     Private ReadOnly s_rangeRx As New Regex(
         pattern:="^\s*(?<start>" & TimePat & ")\s*-\s*(?<end>" & TimePat & ")\s*(?<rate>\d+(?:\.\d+)?)\s*$",
-        options:=RegexOptions.IgnoreCase Or RegexOptions.Compiled)
+        options:=OptionsCaseCompiled)
 
     Private ReadOnly s_splitHeadingRx As New Regex(
             pattern:="^\s*(?<name>\S(?:.*?\S)?)\s*(?<active>\(active\))?\s*\(U/h\)\s+" &
                  "24h\s+total\s+\d+(?:\.\d+)?\s+U\s*$",
-        options:=RegexOptions.IgnoreCase Or RegexOptions.Compiled)
+        options:=OptionsCaseCompiled)
 
     Private Function ComputeTotal(rec As NamedBasalRecord, endTexts As List(Of String)) As Double
         Dim total As Double = 0

@@ -8,6 +8,9 @@ Imports System.Text.RegularExpressions
 
 Public Module HighAlertsRecordExtensions
 
+    Private Const OptionsCaseCulture As RegexOptions =
+        RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant
+
     <Extension>
     Public Sub InitializeFromStringTable(this As HighAlertsRecord,
                                          sTable As StringTable,
@@ -21,7 +24,7 @@ Public Module HighAlertsRecordExtensions
         Dim snoozeLine As String = listOfAllTextLines.FindLine(searchWord:="High Alerts")
         Dim snooze As Match = Regex.Match(input:=snoozeLine,
                                           pattern:="High Alerts\s+(On|Off)\s+\(Snooze\s+(\d{1,2}:\d{2})\)",
-                                          options:=RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+                                          options:=OptionsCaseCulture)
         If Not snooze.Success Then
             Throw New InvalidDataException(message:="The high-alert state and snooze time were not found.")
         End If

@@ -13,6 +13,9 @@ Friend Module PdfPigAlertGridDetector
 
     Private Const EdgeTolerance As Double = 1.5
 
+    Private Const OptionsCaseCulture As RegexOptions =
+        RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant
+
     Private Function ContainsLabel(words As List(Of Word), label As String) As Boolean
         Dim parts As String() = label.Split(separator:=" "c, Options)
         For Each first As Word In words.Where(predicate:=Function(word As Word) word.Text = parts(0))
@@ -497,7 +500,7 @@ Friend Module PdfPigAlertGridDetector
                                                               endPageNumber:=0)
             Dim match As Match = Regex.Match(input:=pageText,
                                              pattern:="Maximum Basal Rate\s+(?<value>\d+(?:\.\d+)?)\s+U/Hr",
-                                             options:=RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+                                             options:=OptionsCaseCulture)
             If Not match.Success Then
                 Throw
             End If
