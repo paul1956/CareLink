@@ -101,7 +101,7 @@ Public Class PumpSetup
     ''' <param name="sender">The source of the event.</param>
     ''' <param name="e">The EventArgs for the Click event.</param>
     Private Sub copyUrlMenuItem_Click(sender As Object, e As EventArgs) Handles copyUrlMenuItem.Click
-        If Not String.IsNullOrEmpty(_currentUrlUnderMouse) Then
+        If Not String.IsNullOrEmpty(value:=_currentUrlUnderMouse) Then
             Clipboard.SetText(_currentUrlUnderMouse)
         End If
     End Sub
@@ -127,10 +127,12 @@ Public Class PumpSetup
         Handles InstructionsRtb.MouseDown
 
         If e.Button = MouseButtons.Right Then
-            Dim idx As Integer = Me.InstructionsRtb.GetCharIndexFromPosition(pt:=e.Location)
-            Dim word As String = GetWordAtIndex(Me.InstructionsRtb.Text, idx)
-            If Uri.IsWellFormedUriString(word, UriKind.Absolute) Then
-                _currentUrlUnderMouse = word
+            Dim index As Integer =
+                Me.InstructionsRtb.GetCharIndexFromPosition(pt:=e.Location)
+            Dim uriString As String =
+                GetWordAtIndex(Me.InstructionsRtb.Text, index)
+            If Uri.IsWellFormedUriString(uriString, uriKind:=UriKind.Absolute) Then
+                _currentUrlUnderMouse = uriString
                 Me.copyUrlMenuItem.Visible = True
             Else
                 _currentUrlUnderMouse = ""
@@ -203,9 +205,10 @@ Public Class PumpSetup
         Next
 
         ' Set default selection to first PDF or 'None'
-        Me.ComboBoxPDFs.SelectedIndex = If(Me.ComboBoxPDFs.Items.Count = 0,
-                                           0,
-                                           1)
+        Me.ComboBoxPDFs.SelectedIndex =
+            If(Me.ComboBoxPDFs.Items.Count = 0,
+               0,
+               1)
     End Sub
 
     ''' <summary>
