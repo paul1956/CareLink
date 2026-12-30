@@ -100,7 +100,7 @@ Public Class PumpSetup
     ''' </summary>
     ''' <param name="sender">The source of the event.</param>
     ''' <param name="e">The EventArgs for the Click event.</param>
-    Private Sub copyUrlMenuItem_Click(sender As Object, e As EventArgs) Handles copyUrlMenuItem.Click
+    Private Sub CopyUrlMenuItem_Click(sender As Object, e As EventArgs) Handles CopyUrlMenuItem.Click
         If Not String.IsNullOrEmpty(value:=_currentUrlUnderMouse) Then
             Clipboard.SetText(_currentUrlUnderMouse)
         End If
@@ -133,10 +133,10 @@ Public Class PumpSetup
                 GetWordAtIndex(Me.InstructionsRtb.Text, index)
             If Uri.IsWellFormedUriString(uriString, uriKind:=UriKind.Absolute) Then
                 _currentUrlUnderMouse = uriString
-                Me.copyUrlMenuItem.Visible = True
+                Me.CopyUrlMenuItem.Visible = True
             Else
                 _currentUrlUnderMouse = ""
-                Me.copyUrlMenuItem.Visible = False
+                Me.CopyUrlMenuItem.Visible = False
             End If
         End If
     End Sub

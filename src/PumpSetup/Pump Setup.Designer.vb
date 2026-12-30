@@ -32,7 +32,7 @@ Partial Class PumpSetup
         Exit_Button = New Button()
         InstructionsRtb = New RichTextBox()
         ctxMenu = New ContextMenuStrip(components)
-        copyUrlMenuItem = New ToolStripMenuItem()
+        CopyUrlMenuItem = New ToolStripMenuItem()
         UserName = New TextBox()
         Accept_Button = New Button()
         ComboBoxPDFs = New ComboBox()
@@ -62,15 +62,15 @@ Partial Class PumpSetup
         ' 
         ' ctxMenu
         ' 
-        ctxMenu.Items.AddRange(New ToolStripItem() {copyUrlMenuItem})
+        ctxMenu.Items.AddRange(New ToolStripItem() {CopyUrlMenuItem})
         ctxMenu.Name = "ctxMenu"
         ctxMenu.Size = New Size(127, 26)
         ' 
         ' copyUrlMenuItem
         ' 
-        copyUrlMenuItem.Name = "copyUrlMenuItem"
-        copyUrlMenuItem.Size = New Size(126, 22)
-        copyUrlMenuItem.Text = "Copy URL"
+        CopyUrlMenuItem.Name = "copyUrlMenuItem"
+        CopyUrlMenuItem.Size = New Size(126, 22)
+        CopyUrlMenuItem.Text = "Copy URL"
         ' 
         ' UserName
         ' 
@@ -123,7 +123,7 @@ Partial Class PumpSetup
     Friend WithEvents Exit_Button As Button
     Friend WithEvents InstructionsRtb As RichTextBox
     Friend WithEvents ctxMenu As ContextMenuStrip
-    Friend WithEvents copyUrlMenuItem As ToolStripMenuItem
+    Friend WithEvents CopyUrlMenuItem As ToolStripMenuItem
     Friend WithEvents UserName As TextBox
     Friend WithEvents Accept_Button As Button
     Friend WithEvents ComboBoxPDFs As ComboBox
