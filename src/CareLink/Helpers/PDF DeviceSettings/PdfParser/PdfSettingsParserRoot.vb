@@ -16,7 +16,7 @@ Public Module PdfSettingsParserRoot
             Throw New FileNotFoundException(message:="PDF file not found", fileName:=pdfFilePath)
         End If
 
-        Dim pageText As String = ExtractPdfPigLayoutText(pdfFilePath, startPageNumber:=0, endPageNumber:=1)
+        Dim pageText As String = ExtractPdfPigLayoutText(filePath:=pdfFilePath, startPageNumber:=0, endPageNumber:=1)
         If Not pageText.Contains(value:="Device Settings", ComparisonType) Then
             Throw New InvalidDataException(message:="The PDF is not a supported device settings report.")
         End If

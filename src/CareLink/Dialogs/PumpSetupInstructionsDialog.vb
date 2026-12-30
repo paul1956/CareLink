@@ -24,8 +24,9 @@ Public Class PumpSetupInstructionsDialog
             Dim bufferLength As Integer = .Text.Length
             .AppendTextNewFont(text:=$"{Indent4}Time:", newFont:=FixedWidthBoldFont)
             If Me.Pdf.Utilities.AutoSuspend.Alarm = "Off" Then
-                .AppendTextNewFont(text:="12:00 hr".AlignCenter(leftPanel:=True),
+                .AppendTextNewFont(text:="        15 min",
                                    newFont:=FixedWidthFont,
+                                   padRight:=False,
                                    includeNewLine:=True)
                 .Select(start:=bufferLength, length:= .Text.Length - bufferLength)
                 .SelectionBackColor = SystemColors.Window
@@ -254,7 +255,7 @@ Public Class PumpSetupInstructionsDialog
                                 title:="Vibration:",
                                 value:=Me.Pdf.Utilities.PumpVibrations)
             Else
-                .AppendKeyValue(leftPanel:=False,
+                .AppendKeyValue(leftPanel:=True,
                                 title:="Alarm Volume:",
                                 value:=$"{Me.Pdf.Utilities.AlarmVolume}")
 
