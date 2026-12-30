@@ -110,8 +110,26 @@ Public Class PumpSetup
         End
     End Sub
 
+    Private Sub FindPdfButton_Click(sender As Object, e As EventArgs) Handles FindPdfButton.Click
+        Using fileDialog As New OpenFileDialog With {
+            .AddToRecent = False,
+            .CheckFileExists = True,
+            .DefaultExt = "pdf",
+            .Filter = "PDF files (*.pdf)|*.pdf",
+            .InitialDirectory = GetDownloadsDirectory(),
+            .Multiselect = False,
+            .RestoreDirectory = True,
+            .Title = "Select the downloaded Device Settings report"}
+            If fileDialog.ShowDialog(owner:=Me) <> DialogResult.OK Then
+                Exit Sub
+            End If
+            Me.PdfFilePath = fileDialog.FileName
+            Me.Accept_Button_Click(sender, e)
+        End Using
+    End Sub
+
     Private Sub InstructionsRtb_LinkClicked(sender As Object, e As LinkClickedEventArgs) _
-        Handles InstructionsRtb.LinkClicked
+            Handles InstructionsRtb.LinkClicked
 
         Dim startInfo As New ProcessStartInfo(fileName:=e.LinkText) With {
             .UseShellExecute = True}
@@ -148,6 +166,8 @@ Public Class PumpSetup
     ''' <param name="sender">The source of the event.</param>
     ''' <param name="e">The EventArgs for the Load event.</param>
     Private Sub PumpSetup_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        Me.FindPdfButton.Visible = Debugger.IsAttached
+
         Dim settingExist As Boolean =
             Directory.Exists(path:=GetSettingsDirectory)
         _pdfFilesInDownLoadDirectory =

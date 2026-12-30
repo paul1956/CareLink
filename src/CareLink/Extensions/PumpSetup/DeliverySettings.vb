@@ -103,10 +103,10 @@ Friend Module DeliverySettings
 
     <Extension>
     Friend Sub DeliverySettings2BasalPatternSetup(rtb As RichTextBox,
-                                                  pdf As PdfSettingsRecord)
+                                                  NamedBasal As Dictionary(Of String, NamedBasalRecord))
 
         With rtb
-            For Each item As KeyValuePair(Of String, NamedBasalRecord) In pdf.Basal.NamedBasal
+            For Each item As KeyValuePair(Of String, NamedBasalRecord) In NamedBasal
                 If Not item.Value.IsValid Then
                     Continue For
                 End If
@@ -147,47 +147,47 @@ Friend Module DeliverySettings
     End Sub
 
     <Extension>
-    Friend Sub DeliverySettings4DualSquareWave(rtb As RichTextBox, pdf As PdfSettingsRecord)
+    Friend Sub DeliverySettings4DualSquareWave(rtb As RichTextBox, DualSquare As DualSquareRecord)
         With rtb
             .AppendKeyValue(leftPanel:=True,
                             title:="Dual:",
-                            value:=$"{pdf.Bolus.EasyBolus.DualSquare.Dual,3}")
+                            value:=$"{DualSquare.Dual,3}")
             .AppendKeyValue(leftPanel:=True,
                             title:="Square:",
-                            value:=$"{pdf.Bolus.EasyBolus.DualSquare.Square,3}")
+                            value:=$"{DualSquare.Square,3}")
             .AppendNewLine
         End With
     End Sub
 
     <Extension>
-    Friend Sub DeliverySettings5BolusIncrement(rtb As RichTextBox, pdf As PdfSettingsRecord)
+    Friend Sub DeliverySettings5BolusIncrement(rtb As RichTextBox, BolusIncrement As Single)
         With rtb
-            Dim bolusIncrement As Single = pdf.Bolus.EasyBolus.BolusIncrement
             Dim bolusIncrementText As String =
-                If(Single.IsNaN(f:=bolusIncrement),
+                If(Single.IsNaN(f:=BolusIncrement),
                                 "---",
-                                $"{bolusIncrement:F1} U")
+                                $"{BolusIncrement:F3} U")
             .AppendKeyValue(leftPanel:=True,
                             title:="Increment:",
-                            value:=bolusIncrementText)
+                            value:=bolusIncrementText.TrimEnd(trimChar:="0"c))
             .AppendNewLine
         End With
     End Sub
 
     <Extension>
-    Friend Sub DeliverySettings6BolusSpeed(rtb As RichTextBox, pdf As PdfSettingsRecord)
+    Friend Sub DeliverySettings6BolusSpeed(rtb As RichTextBox, bolusSpeed As String)
         With rtb
             .AppendKeyValue(leftPanel:=True,
                             title:="Bolus Speed:",
-                            value:=$"{pdf.Bolus.EasyBolus.BolusSpeed}")
+                            value:=$"{bolusSpeed}")
         End With
     End Sub
 
     <Extension>
-    Friend Sub DeliverySettings7PresetBolusSetup(rtb As RichTextBox, pdf As PdfSettingsRecord)
+    Friend Sub DeliverySettings7PresetBolusSetup(rtb As RichTextBox,
+                                                 PresetBolus As Dictionary(Of String, PresetBolusRecord))
         With rtb
             Dim firstFound As Boolean = False
-            For Each item As KeyValuePair(Of String, PresetBolusRecord) In pdf.PresetBolus
+            For Each item As KeyValuePair(Of String, PresetBolusRecord) In PresetBolus
                 If item.Value.IsValid Then
                     If Not firstFound Then
                         .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Preset Bolus Setup")
@@ -198,15 +198,14 @@ Friend Module DeliverySettings
                 Else
                     Continue For
                 End If
-                Dim presetBolus As PresetBolusRecord = item.Value
-                Dim bolusType As String = If(presetBolus.BolusTypeNormal,
+                Dim bolusType As String = If(item.Value.BolusTypeNormal,
                                              "Normal",
                                              "Square")
                 Dim text As String =
-                    $"{Indent4}Bolus: {presetBolus.Bolus}{Indent4}Type: {bolusType}"
+                    $"{Indent4}Bolus: {item.Value.Bolus}{Indent4}Type: {bolusType}"
                 .AppendTextNewFont(text, newFont:=FixedWidthFont)
                 If Not item.Value.BolusTypeNormal Then
-                    text = $"{Indent4}Duration: {presetBolus.Duration} hr"
+                    text = $"{Indent4}Duration: {item.Value.Duration} hr"
                     .AppendTextNewFont(text, newFont:=FixedWidthFont)
                 End If
                 .AppendNewLine
@@ -216,10 +215,10 @@ Friend Module DeliverySettings
     End Sub
 
     <Extension>
-    Friend Sub DeliverySettings8PresetTempSetup(rtb As RichTextBox, pdf As PdfSettingsRecord)
+    Friend Sub DeliverySettings8PresetTempSetup(rtb As RichTextBox, PresetTemp As Dictionary(Of String, PresetTempRecord))
         With rtb
             Dim firstFound As Boolean = False
-            For Each item As KeyValuePair(Of String, PresetTempRecord) In pdf.PresetTemp
+            For Each item As KeyValuePair(Of String, PresetTempRecord) In PresetTemp
                 If item.Value.IsValid Then
                     If Not firstFound Then
                         .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Preset Temp Setup")

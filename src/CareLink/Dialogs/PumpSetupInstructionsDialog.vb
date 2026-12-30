@@ -197,26 +197,26 @@ Public Class PumpSetupInstructionsDialog
             rtb.DeliverySettings1BolusWizardSetup(Me.Pdf)
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Basal Pattern Setup")
-            rtb.DeliverySettings2BasalPatternSetup(Me.Pdf)
+            rtb.DeliverySettings2BasalPatternSetup(Me.Pdf.Basal.NamedBasal)
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Max Basal Rate")
             rtb.DeliverySettings3MaxBasalBolus(Me.Pdf)
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Dual/Square Wave")
-            rtb.DeliverySettings4DualSquareWave(Me.Pdf)
+            rtb.DeliverySettings4DualSquareWave(Me.Pdf.Bolus.EasyBolus.DualSquare)
 
             If Not Me.Pdf.IsFlex Then
                 .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Bolus Increment")
-                rtb.DeliverySettings5BolusIncrement(Me.Pdf)
+                rtb.DeliverySettings5BolusIncrement(Me.Pdf.Bolus.EasyBolus.BolusIncrement)
             End If
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Bolus Speed")
-            rtb.DeliverySettings6BolusSpeed(Me.Pdf)
+            rtb.DeliverySettings6BolusSpeed(Me.Pdf.Bolus.EasyBolus.BolusSpeed)
 
             If Not Me.Pdf.IsFlex Then
-                rtb.DeliverySettings7PresetBolusSetup(Me.Pdf)
+                rtb.DeliverySettings7PresetBolusSetup(Me.Pdf.PresetBolus)
 
-                rtb.DeliverySettings8PresetTempSetup(Me.Pdf)
+                rtb.DeliverySettings8PresetTempSetup(Me.Pdf.PresetTemp)
 
                 .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Auto Suspend")
                 Me.DeliverySettingsAutoSuspend(rtb)

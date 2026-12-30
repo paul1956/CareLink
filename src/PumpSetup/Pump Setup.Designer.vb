@@ -28,7 +28,6 @@ Partial Class PumpSetup
     Private Sub InitializeComponent()
         components = New ComponentModel.Container()
         Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(PumpSetup))
-        FolderBrowserDialog1 = New FolderBrowserDialog()
         Exit_Button = New Button()
         InstructionsRtb = New RichTextBox()
         ctxMenu = New ContextMenuStrip(components)
@@ -36,6 +35,8 @@ Partial Class PumpSetup
         UserName = New TextBox()
         Accept_Button = New Button()
         ComboBoxPDFs = New ComboBox()
+        FindPdfButton = New Button()
+        OpenFileDialog1 = New OpenFileDialog()
         ctxMenu.SuspendLayout()
         Me.SuspendLayout()
         ' 
@@ -53,7 +54,7 @@ Partial Class PumpSetup
         ' 
         InstructionsRtb.ContextMenuStrip = ctxMenu
         InstructionsRtb.Dock = DockStyle.Top
-        InstructionsRtb.Font = New Font("Segoe UI", 12.0F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
+        InstructionsRtb.Font = New Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
         InstructionsRtb.Location = New Point(0, 0)
         InstructionsRtb.Name = "InstructionsRtb"
         InstructionsRtb.Size = New Size(622, 156)
@@ -66,9 +67,9 @@ Partial Class PumpSetup
         ctxMenu.Name = "ctxMenu"
         ctxMenu.Size = New Size(127, 26)
         ' 
-        ' copyUrlMenuItem
+        ' CopyUrlMenuItem
         ' 
-        CopyUrlMenuItem.Name = "copyUrlMenuItem"
+        CopyUrlMenuItem.Name = "CopyUrlMenuItem"
         CopyUrlMenuItem.Size = New Size(126, 22)
         CopyUrlMenuItem.Text = "Copy URL"
         ' 
@@ -93,16 +94,30 @@ Partial Class PumpSetup
         ' ComboBoxPDFs
         ' 
         ComboBoxPDFs.FormattingEnabled = True
-        ComboBoxPDFs.Location = New Point(17, 161)
+        ComboBoxPDFs.Location = New Point(17, 164)
         ComboBoxPDFs.Name = "ComboBoxPDFs"
         ComboBoxPDFs.Size = New Size(240, 23)
         ComboBoxPDFs.TabIndex = 6
         ' 
+        ' FindPdfButton
+        ' 
+        FindPdfButton.Location = New Point(415, 198)
+        FindPdfButton.Name = "FindPdfButton"
+        FindPdfButton.Size = New Size(140, 27)
+        FindPdfButton.TabIndex = 7
+        FindPdfButton.Text = "Find PDF..."
+        FindPdfButton.UseVisualStyleBackColor = True
+        ' 
+        ' OpenFileDialog1
+        ' 
+        OpenFileDialog1.FileName = "OpenFileDialog1"
+        ' 
         ' PumpSetup
         ' 
-        Me.AutoScaleDimensions = New SizeF(96.0F, 96.0F)
+        Me.AutoScaleDimensions = New SizeF(96F, 96F)
         Me.AutoScaleMode = AutoScaleMode.Dpi
         Me.ClientSize = New Size(622, 237)
+        Me.Controls.Add(FindPdfButton)
         Me.Controls.Add(ComboBoxPDFs)
         Me.Controls.Add(Accept_Button)
         Me.Controls.Add(UserName)
@@ -118,8 +133,6 @@ Partial Class PumpSetup
         Me.ResumeLayout(False)
         Me.PerformLayout()
     End Sub
-
-    Friend WithEvents FolderBrowserDialog1 As FolderBrowserDialog
     Friend WithEvents Exit_Button As Button
     Friend WithEvents InstructionsRtb As RichTextBox
     Friend WithEvents ctxMenu As ContextMenuStrip
@@ -127,5 +140,7 @@ Partial Class PumpSetup
     Friend WithEvents UserName As TextBox
     Friend WithEvents Accept_Button As Button
     Friend WithEvents ComboBoxPDFs As ComboBox
+    Friend WithEvents FindPdfButton As Button
+    Friend WithEvents OpenFileDialog1 As OpenFileDialog
 
 End Class
