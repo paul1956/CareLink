@@ -43,7 +43,7 @@ Public Module LowAlertsRecordExtensions
 
                 Dim item As New LowAlertRecord()
                 item.InitializeFromRow(row:=s, valueUnits)
-                item.End = endTimeOnly.ToString()
+                item.End = endTimeOnly
                 If item.IsValid Then
                     this.LowAlert.Add(item)
                 Else

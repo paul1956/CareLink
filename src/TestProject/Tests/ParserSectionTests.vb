@@ -10,6 +10,51 @@ Imports Xunit
 <Collection("Sequential")>
 Public Class ParserSectionTests
 
+    <Theory>
+    <InlineData("TestDataV201.pdf")>
+    <InlineData("TestDataV202.pdf")>
+    Public Sub FlexAlertsPreserveReportedSchedules(fileName As String)
+        Dim path As String = GetPdfFixturePath(fileName)
+        RequirePdfFixture(filePath:=path)
+        Dim text As String = ExtractPdfPigLayoutText(filePath:=path, startPageNumber:=0, endPageNumber:=1)
+        Dim record As New PdfSettingsRecord()
+        Dim parser As New PdfSectionParser(allLines:=text.SplitLines(Trim:=True), record)
+
+        parser.ParseAlertsAndUtilities()
+
+        record.LowAlerts.LowAlert.Should().HaveCount(expected:=2)
+        record.HighAlerts.HighAlert.Should().HaveCount(expected:=2)
+        record.LowAlerts.LowAlert(index:=0).Start.HasValue.Should().BeTrue()
+        record.LowAlerts.LowAlert(index:=0).Start.Value.Should().Be(expected:=TimeOnly.MinValue)
+        record.LowAlerts.LowAlert(index:=1).Start.HasValue.Should().BeFalse()
+        record.HighAlerts.HighAlert(index:=0).Start.HasValue.Should().BeTrue()
+        record.HighAlerts.HighAlert(index:=0).Start.Value.Should().Be(expected:=TimeOnly.MinValue)
+        record.HighAlerts.HighAlert(index:=1).Start.HasValue.Should().BeFalse()
+        record.HighAlerts.HighAlert(index:=0).SnoozeTime.Should().Be(expected:=TimeSpan.FromHours(value:=2))
+        record.HighAlerts.HighAlert(index:=1).SnoozeTime.HasValue.Should().BeFalse()
+        For Each alert As LowAlertRecord In record.LowAlerts.LowAlert
+            alert.End.HasValue.Should().BeFalse()
+        Next
+        For Each alert As HighAlertRecord In record.HighAlerts.HighAlert
+            alert.End.HasValue.Should().BeFalse()
+        Next
+
+        Dim previous As PdfSettingsRecord = CurrentPdf
+        Try
+            record.IsFlex = True
+            CurrentPdf = record
+            Dim times As TimeOnly() = {New TimeOnly(hour:=0, minute:=0),
+                                       New TimeOnly(hour:=12, minute:=0),
+                                       New TimeOnly(hour:=23, minute:=59)}
+            For Each triggerTime As TimeOnly In times
+                LowAlertsRecord.GetLowAlertRecord(triggerTime).Should().BeSameAs(
+                    expected:=record.LowAlerts.LowAlert(index:=0))
+            Next
+        Finally
+            CurrentPdf = previous
+        End Try
+    End Sub
+
     <Fact>
     Public Sub FlexBasalNamesPreservePunctuationAndUnicode()
         Dim lines As New List(Of String) From {
@@ -59,9 +104,13 @@ Public Class ParserSectionTests
     <InlineData("12:00 AM - 8:00 AM 0.8", "")>
     <InlineData("12:00 AM - 8:00 AM 0.8", "9:00 AM - 12:00 AM 1.0")>
     Public Sub FlexBasalRejectsIncompleteSplitSchedules(first As String, second As String)
-        Dim lines As New List(Of String) From {"Normal (active) (U/h)  24h total 22.4 U", first}
+        Dim lines As New List(Of String) From {
+            "Normal (active) (U/h)  24h total 22.4 U", first}
         If second.Length > 0 Then lines.Add(item:=second)
-        Dim parse As Action = Sub() ParseNamedBasals(lines)
+        Dim parse As Action =
+            Sub()
+                ParseNamedBasals(lines)
+            End Sub
         parse.Should().Throw(Of InvalidDataException)()
     End Sub
 
@@ -71,7 +120,10 @@ Public Class ParserSectionTests
             "Normal (active) (U/h)  24h total 19.2 U",
             "12:00 AM - 12:00 AM  0.8",
             "unrecognized continuation"}
-        Dim parse As Action = Sub() ParseNamedBasals(lines)
+        Dim parse As Action =
+            Sub()
+                ParseNamedBasals(lines)
+            End Sub
         parse.Should().Throw(Of InvalidDataException)()
     End Sub
 
@@ -85,6 +137,91 @@ Public Class ParserSectionTests
         Assert.True(condition:=patterns(key:="Day").IsValid)
         Assert.False(condition:=patterns(key:="Travel-plan").IsValid)
         Assert.Empty(collection:=patterns(key:="Travel-plan").BasalRates)
+    End Sub
+
+    <Fact>
+    Public Sub FlexLowAlertLookupDoesNotInventMissingDaySchedule()
+        Dim previous As PdfSettingsRecord = CurrentPdf
+        Try
+            CurrentPdf = New PdfSettingsRecord With {.IsFlex = True}
+            CurrentPdf.LowAlerts.LowAlert.Add(item:=New LowAlertRecord With {.Name = "Day"})
+            CurrentPdf.LowAlerts.LowAlert.Add(item:=New LowAlertRecord With {
+                .Name = "Night",
+                .Start = New TimeOnly(hour:=23, minute:=0)})
+
+            Dim triggerTime As New TimeOnly(hour:=0, minute:=0)
+            LowAlertsRecord.GetLowAlertRecord(triggerTime).Should().BeNull()
+        Finally
+            CurrentPdf = previous
+        End Try
+    End Sub
+
+    <Theory>
+    <InlineData(0, 0, "Night")>
+    <InlineData(6, 59, "Night")>
+    <InlineData(7, 0, "Day")>
+    <InlineData(22, 59, "Day")>
+    <InlineData(23, 0, "Night")>
+    <InlineData(23, 59, "Night")>
+    Public Sub FlexLowAlertLookupUsesDayAndNightStartBoundaries(hour As Integer, minute As Integer, expected As String)
+        Dim previous As PdfSettingsRecord = CurrentPdf
+        Try
+            CurrentPdf = New PdfSettingsRecord With {.IsFlex = True}
+            CurrentPdf.LowAlerts.LowAlert.Add(item:=New LowAlertRecord With {
+                .Name = "Day",
+                .Start = New TimeOnly(hour:=7, minute:=0)})
+            CurrentPdf.LowAlerts.LowAlert.Add(item:=New LowAlertRecord With {
+                .Name = "Night",
+                .Start = New TimeOnly(hour:=23, minute:=0)})
+
+            Dim triggerTime As New TimeOnly(hour, minute)
+            Dim alert As LowAlertRecord =
+                LowAlertsRecord.GetLowAlertRecord(triggerTime)
+
+            alert.Should().NotBeNull()
+            alert.Name.Should().Be(expected)
+        Finally
+            CurrentPdf = previous
+        End Try
+    End Sub
+
+    <Theory>
+    <InlineData("TestDataV201.pdf")>
+    <InlineData("TestDataV202.pdf")>
+    Public Sub FlexReminderDurationsMatchReport(fileName As String)
+        Dim path As String = GetPdfFixturePath(fileName)
+        RequirePdfFixture(filePath:=path)
+        Dim text As String = ExtractPdfPigLayoutText(filePath:=path,
+                                                     startPageNumber:=0,
+                                                     endPageNumber:=1)
+        Dim record As New PdfSettingsRecord()
+        Dim parser As New PdfSectionParser(allLines:=text.SplitLines(Trim:=True), record)
+
+        parser.ParseSmartGuardAndReminders()
+
+        record.Reminders.LowPumpBattery.IsLessThan.Should().BeTrue()
+        record.Reminders.LowPumpBattery.Duration.Should().Be(expected:=TimeSpan.FromHours(value:=10))
+        record.Reminders.SetChange.Duration.Should().Be(expected:=TimeSpan.FromDays(value:=3))
+    End Sub
+
+    <Fact>
+    Public Sub LowAlertLookupSkipsUnavailableStarts()
+        Dim previous As PdfSettingsRecord = CurrentPdf
+        Try
+            CurrentPdf = New PdfSettingsRecord()
+            CurrentPdf.LowAlerts.LowAlert.Add(item:=New LowAlertRecord())
+
+            Dim triggerTime As New TimeOnly(hour:=3, minute:=0)
+            LowAlertsRecord.GetLowAlertRecord(triggerTime).Should().BeNull()
+
+            Dim active As New LowAlertRecord With {
+                .Start = New TimeOnly(hour:=2, minute:=0),
+                .End = New TimeOnly(hour:=4, minute:=0)}
+            CurrentPdf.LowAlerts.LowAlert.Add(item:=active)
+            LowAlertsRecord.GetLowAlertRecord(triggerTime).Should().BeSameAs(expected:=active)
+        Finally
+            CurrentPdf = previous
+        End Try
     End Sub
 
     <Fact>
@@ -254,7 +391,7 @@ Public Class ParserSectionTests
     Public Sub ParseHighAlertsSkipsInterleavedUnrelatedRow()
         Dim allLines As New List(Of String) From {"Glucose settings - lows  Day  Night"}
         For index As Integer = 1 To 11
-            allLines.Add(item:="Field  --  --")
+            allLines.Add(item:=If(index = 1, "Field  07:00  23:00", "Field  --  --"))
         Next
 
         Dim collection As IEnumerable(Of String) = {
@@ -275,7 +412,33 @@ Public Class ParserSectionTests
         record.HighAlerts.HighAlert(index:=0).RiseAlert.Should().Be(expected:="On")
         record.HighAlerts.HighAlert(index:=0).AlertOnHigh.Should().Be(expected:="Off")
         record.HighAlerts.HighAlert(index:=0).AlertBeforeHigh.Should().Be(expected:="On")
-        record.HighAlerts.HighAlert(index:=1).SnoozeTime.Should().Be(expected:="60")
+        record.HighAlerts.HighAlert(index:=0).SnoozeTime.Should().Be(expected:=TimeSpan.FromMinutes(value:=30))
+        record.HighAlerts.HighAlert(index:=1).SnoozeTime.Should().Be(expected:=TimeSpan.FromMinutes(value:=60))
+    End Sub
+
+    <Theory>
+    <InlineData("On  <10 hr", True, 10)>
+    <InlineData("On  2 hours", False, 2)>
+    <InlineData("Off", False, 0)>
+    Public Sub ParseReminders_PreservesBatteryThreshold(value As String, isLessThan As Boolean, hours As Integer)
+        Dim allLines As New List(Of String) From {
+            "SmartGuard settings",
+            "SmartGuard  ON",
+            "SmartGuard target  90 mg/dL",
+            "Auto correct  ON",
+            "Low reservoir  20",
+            $"Low pump battery  {value}",
+            "Low sensor life  Less than 24 hours",
+            "Next line  More",
+            "Set change  A  B  C  ON  3 days"}
+        Dim record As New PdfSettingsRecord()
+        Dim parser As New PdfSectionParser(allLines, record)
+
+        parser.ParseSmartGuardAndReminders()
+
+        record.Reminders.LowPumpBattery.IsLessThan.Should().Be(expected:=isLessThan)
+        record.Reminders.LowPumpBattery.Duration.Should().Be(expected:=TimeSpan.FromHours(hours))
+        record.Reminders.SetChange.Duration.Should().Be(expected:=TimeSpan.FromDays(value:=3))
     End Sub
 
     <Fact>
@@ -321,8 +484,8 @@ Public Class ParserSectionTests
                      actual:=record.Reminders.Amount)
         Assert.Equal(expected:="On",
                      actual:=record.Reminders.LowPumpBattery.OnOff)
-        Assert.Equal(expected:="2 hours",
-                     actual:=record.Reminders.LowPumpBattery.TimeLeft)
+        Assert.Equal(expected:=TimeSpan.Parse(s:="02:00:00"),
+                     actual:=record.Reminders.LowPumpBattery.Duration)
     End Sub
 
 End Class

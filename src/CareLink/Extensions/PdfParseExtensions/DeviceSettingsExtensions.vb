@@ -2,14 +2,16 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Globalization
 Imports System.Runtime.CompilerServices
+Imports System.Text.RegularExpressions
 
 Friend Module DeviceSettingsExtensions
 
     <Extension>
     Friend Function GetSingleLineValue(Of T)(line As String,
-                                             key As String,
-                                             Optional endsWith As String = "") As T
+                                                 key As String,
+                                                 Optional endsWith As String = "") As T
         Dim typeOfT As Type = GetType(T)
         If line.StartsWith(value:=key, ComparisonType) Then
             line = line.Replace(oldValue:=key, newValue:="", ComparisonType).Trim
@@ -74,8 +76,8 @@ Friend Module DeviceSettingsExtensions
 
     <Extension>
     Friend Function GetSingleLineValue(Of T)(sTable As StringTable,
-                                             key As String,
-                                             Optional endsWith As String = "") As T
+                                                 key As String,
+                                                 Optional endsWith As String = "") As T
         Dim typeOfT As Type = GetType(T)
         For Each r As StringTable.Row In sTable.Rows
             Dim v As String = r.Columns(index:=0)
@@ -143,6 +145,52 @@ Friend Module DeviceSettingsExtensions
         Dim message As String =
             $"Unsupported type '{typeOfT.FullName}' in {NameOf(GetSingleLineValue)}."
         Throw New ArgumentException(message)
+    End Function
+
+    ''' <summary>
+    '''  Parses a PDF duration expressed as a clock value or a number with a unit.
+    ''' </summary>
+    ''' <param name="value">The reported duration.</param>
+    ''' <returns>The duration represented by <paramref name="value"/>.</returns>
+    ''' <exception cref="FormatException">The duration does not have a supported format.</exception>
+    Friend Function ParsePdfDuration(value As String) As TimeSpan
+        ArgumentNullException.ThrowIfNull(argument:=value)
+        Dim text As String = value.Trim()
+        Const pattern As String = "^(\d+(?::\d{2})?)\s*(days?|hours?|hrs?|minutes?|mins?|seconds?|secs?)$"
+        Dim match As Match = Regex.Match(input:=text,
+                                         pattern,
+                                         options:=RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+        If match.Success Then
+            Dim number As String = match.Groups(groupnum:=1).Value
+#Disable Warning CA1308 ' Normalize strings to uppercase
+            Dim unit As String =
+                match.Groups(groupnum:=2).Value.ToLowerInvariant()
+#Enable Warning CA1308 ' Normalize strings to uppercase
+            If number.Contains(value:=":"c) Then
+                If unit <> "hour" AndAlso unit <> "hours" AndAlso unit <> "hr" AndAlso unit <> "hrs" Then
+                    Throw New FormatException(message:=$"Unsupported PDF duration: '{value}'.")
+                End If
+                Return TimeSpan.Parse(input:=number, formatProvider:=CultureInfo.InvariantCulture)
+            End If
+
+            Dim amount As Integer =
+                Integer.Parse(s:=number, provider:=CultureInfo.InvariantCulture)
+            Select Case unit
+                Case "day", "days"
+                    Return TimeSpan.FromDays(value:=amount)
+                Case "hour", "hours", "hr", "hrs"
+                    Return TimeSpan.FromHours(value:=amount)
+                Case "minute", "minutes", "min", "mins"
+                    Return TimeSpan.FromMinutes(value:=amount)
+                Case "second", "seconds", "sec", "secs"
+                    Return TimeSpan.FromSeconds(value:=amount)
+            End Select
+        End If
+
+        If text.Contains(value:=":"c) Then
+            Return TimeSpan.Parse(input:=text, formatProvider:=CultureInfo.InvariantCulture)
+        End If
+        Throw New FormatException(message:=$"Unsupported PDF duration: '{value}'.")
     End Function
 
     <Extension>

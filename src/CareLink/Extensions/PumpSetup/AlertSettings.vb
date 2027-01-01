@@ -6,6 +6,12 @@ Imports System.Runtime.CompilerServices
 
 Public Module AlertSettings
 
+    Private Function FormatSnoozeDuration(duration As TimeSpan?) As String
+        Return If(duration.HasValue,
+                  duration.Value.ToString(format:="h\:mm"),
+                  "N/A")
+    End Function
+
     <Extension>
     Friend Sub AlertSettings1HighAlert(rtb As RichTextBox, pdf As PdfSettingsRecord)
         If Not pdf.IsFlex Then
@@ -14,11 +20,11 @@ Public Module AlertSettings
                 If pdf.HighAlerts.SnoozeOn IsNot Nothing Then
                     rtb.AppendKeyValue(leftPanel:=False,
                                        title:="Snooze:",
-                                       value:=$"{pdf.HighAlerts.SnoozeOn} {pdf.HighAlerts.SnoozeTime}")
+                                       value:=$"{pdf.HighAlerts.SnoozeOn} {FormatSnoozeDuration(pdf.HighAlerts.SnoozeTime)}")
                 End If
             End If
             For Each alert As HighAlertRecord In pdf.HighAlerts.HighAlert
-                rtb.AppendKeyValue(leftPanel:=False, title:="Start:", value:=alert.Start)
+                rtb.AppendKeyValue(leftPanel:=False, title:="Start:", value:=alert.Start.FromTimeOnly)
                 rtb.AppendKeyValue(leftPanel:=False,
                                    title:="High Limit:",
                                    value:=$"{alert.HighLimit} {alert.ValueUnits}")
@@ -27,7 +33,9 @@ Public Module AlertSettings
                 rtb.AppendKeyValue(leftPanel:=False, title:="Alert on High:", value:=alert.AlertOnHigh)
                 rtb.AppendKeyValue(leftPanel:=False, title:="Rise Alert:", value:=alert.RiseAlert)
                 rtb.AppendKeyValue(leftPanel:=False, title:="Rise Alert Limit:", value:=$"{alert.RaiseLimit}")
-                rtb.AppendKeyValue(leftPanel:=False, title:="Snooze:", value:=$"{alert.SnoozeOn} {alert.SnoozeTime}")
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Snooze:",
+                                   value:=$"{alert.SnoozeOn} {FormatSnoozeDuration(alert.SnoozeTime)}")
                 rtb.AppendNewLine()
             Next
             Return
@@ -43,8 +51,8 @@ Public Module AlertSettings
                             secondValue:=h2.Name)
             .AppendKeyValue(leftPanel:=False,
                             title:="",
-                            value:=$"{h1.Start}",
-                            secondValue:=$"{h2.Start}")
+                            value:=If(h1.Start.HasValue, h1.Start.Value.ToString(), "N/A"),
+                            secondValue:=If(h2.Start.HasValue, h2.Start.Value.ToString(), "N/A"))
             .AppendKeyValue(leftPanel:=False,
                             title:=$"Alert Before High:",
                             value:=$"{h1.AlertBeforeHigh}",
@@ -68,7 +76,8 @@ Public Module AlertSettings
                 rtb.AppendKeyValue(leftPanel:=False, title:="Low Alerts:", value:="No alert rows")
             End If
             For Each alert As LowAlertRecord In pdf.LowAlerts.LowAlert
-                rtb.AppendKeyValue(leftPanel:=False, title:="Start:", value:=alert.Start)
+
+                rtb.AppendKeyValue(leftPanel:=False, title:="Start:", value:=alert.Start.FromTimeOnly())
                 rtb.AppendKeyValue(leftPanel:=False,
                                    title:="Low Limit:",
                                    value:=$"{alert.LowLimit} {alert.ValueUnits}")
@@ -96,8 +105,8 @@ Public Module AlertSettings
 
             .AppendKeyValue(leftPanel:=False,
                             title:="",
-                            value:=l1.Start,
-                            secondValue:=l2.Start,
+                            value:=l1.Start.FromTimeOnly(),
+                            secondValue:=l2.Start.FromTimeOnly(),
                             indent:=Indent4)
 
             .AppendKeyValue(leftPanel:=False,
@@ -214,10 +223,16 @@ Public Module AlertSettings
             .AppendNewLine
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Alert Settings>Reminders > Set Change", symbol)
+            Dim setChange As AlertRecord = pdf.Reminders.SetChange
+            Dim duration As String = If(setChange.OnOff.Equals(value:="Off", ComparisonType),
+                                        String.Empty,
+                                        If(setChange.Duration.Days > 0,
+                                           MinutesToDaysHoursMinutes(totalMinutes:=CInt(setChange.Duration.TotalMinutes)),
+                                           setChange.Duration.ToFormattedTimeSpan(unit:="hr")))
             .AppendKeyValue(leftPanel:=False,
                             title:="Set Change:",
-                            value:=pdf.Reminders.SetChange.OnOff,
-                            secondValue:=pdf.Reminders.SetChange.TimeLeft)
+                            value:=setChange.OnOff,
+                            secondValue:=duration)
             .AppendNewLine
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Alert Settings>Reminders > Sensor Ending", symbol)

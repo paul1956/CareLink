@@ -260,7 +260,8 @@
     "BolusBgCheck": null,
     "LowPumpBattery": {
       "OnOff": "ON",
-      "TimeLeft": " \u003C10 hr"
+      "Duration": "10:00:00",
+      "IsLessThan": true
     },
     "LowReservoirWarning": "Insulin Units",
     "LowSensorLife": {
@@ -338,7 +339,8 @@
     },
     "SetChange": {
       "OnOff": "ON",
-      "TimeLeft": "3 days"
+      "Duration": "3.00:00:00",
+      "IsLessThan": false
     }
   },
   "Sensor": {

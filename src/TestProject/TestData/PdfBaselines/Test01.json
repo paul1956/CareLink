@@ -345,7 +345,8 @@
     },
     "SetChange": {
       "OnOff": "On",
-      "TimeLeft": "7 days"
+      "Duration": "7.00:00:00",
+      "IsLessThan": false
     }
   },
   "Sensor": {

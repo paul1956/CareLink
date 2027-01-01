@@ -2,6 +2,9 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Text.Json.Serialization
+Imports CareLink.PdfTimeSerialization
+
 Public Class HighAlertsRecord
 
     Public Sub New()
@@ -19,8 +22,9 @@ Public Class HighAlertsRecord
     Public Property SnoozeOn As String
 
     ''' <summary>
-    '''  Gets or sets the legacy report's high-alert snooze duration.
+    '''  Gets or sets the legacy report's high-alert snooze duration, or <see langword="Nothing"/> when unavailable.
     ''' </summary>
-    Public Property SnoozeTime As String
+    <JsonConverter(GetType(PdfDurationJsonConverter))>
+    Public Property SnoozeTime As TimeSpan?
 
 End Class

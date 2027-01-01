@@ -2,6 +2,9 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Text.Json.Serialization
+Imports CareLink.PdfTimeSerialization
+
 Public Class LowAlertRecord
 
     Public Sub New(s As StringTable.Row, valueUnits As String)
@@ -24,7 +27,7 @@ Public Class LowAlertRecord
         End Select
 
         Me.ValueUnits = valueUnits
-        Me.Start = s1(0)
+        Me.Start = TimeOnly.Parse(s1(0))
 
         Me.LowLimit = s1(1)
         Me.Suspend = s.Columns(index:=1)
@@ -52,10 +55,20 @@ Public Class LowAlertRecord
     Public Property IsValid As Boolean = False
 
     ' Legacy property names for compatibility with existing code
-    Public Property [End] As String
+    ''' <summary>
+    '''  Gets or sets the schedule end, or <see langword="Nothing"/> when unavailable.
+    ''' </summary>
+    <JsonConverter(GetType(PdfTimeOnlyJsonConverter))>
+    Public Property [End] As TimeOnly?
 
     Public Property ResumeBasalAlert As String
-    Public Property Start As String
+
+    ''' <summary>
+    '''  Gets or sets the schedule start, or <see langword="Nothing"/> when unavailable.
+    ''' </summary>
+    <JsonConverter(GetType(PdfTimeOnlyJsonConverter))>
+    Public Property Start As TimeOnly?
+
     Public Property Suspend As String
     Public Property ValueUnits As String
 End Class

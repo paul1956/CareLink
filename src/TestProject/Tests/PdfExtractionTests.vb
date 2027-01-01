@@ -12,43 +12,6 @@ Imports Xunit
 Public Class PdfExtractionTests
 
     <Fact>
-    Public Sub PageRangesPreserveTextOrderAndColumnSeparators()
-        Dim filePath As String = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf")
-        Try
-            Using builder As New PdfDocumentBuilder()
-                Dim font As PdfDocumentBuilder.AddedFont = builder.AddStandard14Font(type:=Standard14Font.Helvetica)
-                Dim firstPage As PdfPageBuilder = builder.AddPage(width:=600, height:=800)
-                firstPage.AddText(text:="First page", fontSize:=12, position:=New PdfPoint(x:=40, y:=700), font)
-                firstPage.AddText(text:="Label", fontSize:=12, position:=New PdfPoint(x:=40, y:=680), font)
-                firstPage.AddText(text:="Value", fontSize:=12, position:=New PdfPoint(x:=220, y:=680), font)
-                Dim secondPage As PdfPageBuilder = builder.AddPage(width:=600, height:=800)
-                secondPage.AddText(text:="Second page", fontSize:=12, position:=New PdfPoint(x:=40, y:=700), font)
-                File.WriteAllBytes(path:=filePath, bytes:=builder.Build())
-            End Using
-
-            Dim first As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=0)
-            Dim second As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=1, endPageNumber:=1)
-            Dim both As String = ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=1)
-            Assert.Contains(expectedSubstring:="First page",
-                            actualString:=first)
-            Assert.Contains(expectedSubstring:="Label  Value",
-                            actualString:=first)
-            Assert.True(condition:=first.IndexOf(value:="First page", comparisonType:=StringComparison.Ordinal) <
-                                  first.IndexOf(value:="Label  Value", comparisonType:=StringComparison.Ordinal))
-            Assert.DoesNotContain(expectedSubstring:="Second page",
-                                  actualString:=first)
-            Assert.Contains(expectedSubstring:="Second page",
-                            actualString:=second)
-            Assert.DoesNotContain(expectedSubstring:="First page",
-                                  actualString:=second)
-            Assert.Equal(expected:=$"{first}{second}",
-                         actual:=both)
-        Finally
-            If File.Exists(path:=filePath) Then File.Delete(path:=filePath)
-        End Try
-    End Sub
-
-    <Fact>
     Public Sub MissingFixtureDirectoriesAndPatternsYieldASkippableRow()
         Dim missingDirectory As String = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())
         Dim missingRows As Object()() =
@@ -92,6 +55,58 @@ Public Class PdfExtractionTests
             If File.Exists(path:=flex1) Then File.Delete(path:=flex1)
             If File.Exists(path:=flex2) Then File.Delete(path:=flex2)
             Directory.Delete(path:=directoryPath)
+        End Try
+    End Sub
+
+    <Fact>
+    Public Sub PageRangesPreserveTextOrderAndColumnSeparators()
+        Dim filePath As String = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf")
+        Try
+            Using builder As New PdfDocumentBuilder()
+                Dim font As PdfDocumentBuilder.AddedFont = builder.AddStandard14Font(type:=Standard14Font.Helvetica)
+                Dim firstPage As PdfPageBuilder = builder.AddPage(width:=600, height:=800)
+                firstPage.AddText(text:="First page",
+                                  fontSize:=12,
+                                  position:=New PdfPoint(x:=40, y:=700),
+                                  font)
+                firstPage.AddText(text:="Label",
+                                  fontSize:=12,
+                                  position:=New PdfPoint(x:=40, y:=680),
+                                  font)
+                firstPage.AddText(text:="Value",
+                                  fontSize:=12,
+                                  position:=New PdfPoint(x:=220, y:=680),
+                                  font)
+                Dim secondPage As PdfPageBuilder = builder.AddPage(width:=600, height:=800)
+                secondPage.AddText(text:="Second page",
+                                   fontSize:=12,
+                                   position:=New PdfPoint(x:=40, y:=700),
+                                   font)
+                File.WriteAllBytes(path:=filePath, bytes:=builder.Build())
+            End Using
+
+            Dim first As String =
+                ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=0)
+            Dim second As String =
+                ExtractPdfPigLayoutText(filePath, startPageNumber:=1, endPageNumber:=1)
+            Dim both As String =
+                ExtractPdfPigLayoutText(filePath, startPageNumber:=0, endPageNumber:=1)
+            Assert.Contains(expectedSubstring:="First page",
+                            actualString:=first)
+            Assert.Contains(expectedSubstring:="Label  Value",
+                            actualString:=first)
+            Assert.True(condition:=first.IndexOf(value:="First page", ComparisonType) <
+                                  first.IndexOf(value:="Label  Value", ComparisonType))
+            Assert.DoesNotContain(expectedSubstring:="Second page",
+                                  actualString:=first)
+            Assert.Contains(expectedSubstring:="Second page",
+                            actualString:=second)
+            Assert.DoesNotContain(expectedSubstring:="First page",
+                                  actualString:=second)
+            Assert.Equal(expected:=$"{first}{second}",
+                         actual:=both)
+        Finally
+            If File.Exists(path:=filePath) Then File.Delete(path:=filePath)
         End Try
     End Sub
 

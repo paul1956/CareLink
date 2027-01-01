@@ -17,6 +17,23 @@ Public Class PdfSectionParser
 
     Private Shared ReadOnly Property Separator As String() = {"  "}
 
+    Private Shared Function ParseAlertStart(value As String) As TimeOnly?
+        Return If(String.Equals(a:=value?.Trim(), b:="N/A", ComparisonType),
+                  CType(Nothing, TimeOnly?),
+                  value.ToTimeOnly())
+    End Function
+
+    Private Shared Function ParseSnoozeDuration(value As String) As TimeSpan?
+        If String.Equals(a:=value?.Trim(), b:="N/A", ComparisonType) Then
+            Return Nothing
+        End If
+
+        Dim minutes As Integer
+        Return If(Integer.TryParse(s:=value, result:=minutes) AndAlso minutes >= 0,
+                  TimeSpan.FromMinutes(value:=minutes),
+                  ParsePdfDuration(value))
+    End Function
+
     Private Shared Function SplitColumns(line As String) As String()
         If String.IsNullOrEmpty(value:=line) Then
             Return Array.Empty(Of String)()
@@ -114,7 +131,7 @@ Public Class PdfSectionParser
 
         Dim itemLow As New LowAlertRecord With {
             .Name = nameDay,
-            .Start = startTimeDay,
+            .Start = ParseAlertStart(value:=startTimeDay),
             .LowLimit = lowLimitDay,
             .FallAlert = fallLimitDay,
             .AlertOnLow = alertOnLowDay,
@@ -130,7 +147,7 @@ Public Class PdfSectionParser
 
         itemLow = New LowAlertRecord With {
             .Name = nameNight,
-            .Start = startTimeNight,
+            .Start = ParseAlertStart(value:=startTimeNight),
             .LowLimit = lowLimitNight,
             .FallAlert = fallLimitNight,
             .AlertOnLow = alertOnLowNight,
@@ -196,27 +213,27 @@ Public Class PdfSectionParser
 
         Dim itemHigh As New HighAlertRecord With {
             .Name = nameDay,
-            .Start = startTimeDay.ToString(),
+            .Start = ParseAlertStart(value:=startTimeDay),
             .HighLimit = highLimitDay,
             .AlertBeforeHigh = alertBeforeHighDay,
             .TimeBeforeHigh = "",
             .AlertOnHigh = alertOnHighDay,
             .RiseAlert = riseAlertDay,
             .MaxVolumeAtNight = "N/A",
-            .SnoozeTime = snoozeDurationDay,
+            .SnoozeTime = ParseSnoozeDuration(value:=snoozeDurationDay),
             .IsValid = True}
         _record.HighAlerts.HighAlert.Add(item:=itemHigh)
 
         itemHigh = New HighAlertRecord With {
             .Name = nameNight,
-            .Start = startTimeNight.ToString(),
+            .Start = ParseAlertStart(value:=startTimeNight),
             .HighLimit = highLimitNight,
             .AlertBeforeHigh = alertBeforeHighNight,
             .TimeBeforeHigh = "",
             .AlertOnHigh = alertOnHighNight,
             .RiseAlert = riseAlertNight,
             .MaxVolumeAtNight = maxVolumeAtNight,
-            .SnoozeTime = snoozeDurationNight,
+            .SnoozeTime = ParseSnoozeDuration(value:=snoozeDurationNight),
             .IsValid = True}
         _record.HighAlerts.HighAlert.Add(item:=itemHigh)
 
@@ -402,9 +419,18 @@ Public Class PdfSectionParser
                                  split(0),
                                  String.Empty)
         Dim timeLeft As String = If(split.Length > 1,
-                                    split(1),
+                                    split(1).Trim(),
                                     String.Empty)
-        rmd.LowPumpBattery = New AlertRecord(onOff, timeLeft)
+        Dim isLessThan As Boolean = timeLeft.StartsWith(value:="<"c)
+        If isLessThan Then
+            timeLeft = timeLeft.Substring(startIndex:=1).Trim()
+        End If
+        Dim duration As TimeSpan = If(onOff.Equals(value:="Off", ComparisonType) AndAlso
+                                      (String.IsNullOrEmpty(value:=timeLeft) OrElse
+                                       timeLeft.Equals(value:="N/A", ComparisonType)),
+                                      TimeSpan.Zero,
+                                      ParsePdfDuration(value:=timeLeft))
+        rmd.LowPumpBattery = New AlertRecord(onOff, duration) With {.IsLessThan = isLessThan}
         _record.Reminders = rmd
 
         searchWord = "Low sensor life"
@@ -428,7 +454,7 @@ Public Class PdfSectionParser
         split = SplitColumns(line)
         If split.Length = 6 Then
             _record.Reminders.SetChange =
-                New AlertRecord(onOff:=split(4), timeLeft:=split(5))
+                New AlertRecord(onOff:=split(4), duration:=ParsePdfDuration(value:=split(5)))
         End If
     End Sub
 

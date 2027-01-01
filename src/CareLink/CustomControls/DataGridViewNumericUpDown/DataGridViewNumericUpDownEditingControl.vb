@@ -350,7 +350,8 @@ Friend Class DataGridViewNumericUpDownEditingControl
             ' Prevent the Value from being set to Maximum or Minimum when
             ' the cell is being painted.
             Me.UserEdit = (context And DataGridViewDataErrorContexts.Display) = 0
-            Dim format As String = $"{If(Me.ThousandsSeparator, "N", "F")}{Me.DecimalPlaces}"
+            Dim format As String =
+                $"{If(Me.ThousandsSeparator, "N", "F")}{Me.DecimalPlaces}"
             Return Me.Value.ToString(format)
         Finally
             Me.UserEdit = userEdit

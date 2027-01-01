@@ -394,7 +394,8 @@ Public Class DataGridViewNumericUpDownCell
                 ' But depending on the values of ThousandsSeparator and DecimalPlaces,
                 ' this may not be the actual string displayed.
                 ' The real formatted value may be "1,234.500"
-                Dim format As String = $"{If(_thousandsSeparator, "N", "F")}{_decimalPlaces}"
+                Dim format As String =
+                    $"{If(_thousandsSeparator, "N", "F")}{_decimalPlaces}"
                 Return formattedDecimal.ToString(format)
             End If
         End If

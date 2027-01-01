@@ -11,13 +11,11 @@ Public Module AutoSuspendRecordExtensions
         If sTable Is Nothing Then
             Return
         End If
-        Try
-            this.Alarm = sTable.GetSingleLineValue(Of String)(key:="Auto Suspend ")
-            If this.Alarm <> "Off" Then
-                this.Time = sTable.GetSingleLineValue(Of TimeSpan)(key:="Time ")
-            End If
-        Catch
-        End Try
+        this.Alarm = sTable.GetSingleLineValue(Of String)(key:="Auto Suspend ")
+        If Not this.Alarm.Equals(value:="Off", ComparisonType) Then
+            Dim duration As String = sTable.GetSingleLineValue(Of String)(key:="Time ")
+            this.Time = ParsePdfDuration(value:=duration)
+        End If
     End Sub
 
 End Module

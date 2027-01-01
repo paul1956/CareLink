@@ -1320,4 +1320,8 @@
     <Folder Include="Images\Flags\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\CareLink.PdfTimeSerialization\CareLink.PdfTimeSerialization.csproj" />
+  </ItemGroup>
+
   </Project>

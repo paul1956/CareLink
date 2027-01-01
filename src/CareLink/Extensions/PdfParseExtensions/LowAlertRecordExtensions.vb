@@ -24,7 +24,7 @@ Public Module LowAlertRecordExtensions
             End If
 
             this.ValueUnits = valueUnits
-            this.Start = s1(0)
+            this.Start = TimeOnly.Parse(s:=s1(0))
 
             this.LowLimit = s1(1)
             this.Suspend = row.Columns(index:=1)

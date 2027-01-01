@@ -150,7 +150,7 @@
   "HighAlerts": {
     "HighAlert": [],
     "SnoozeOn": "Off",
-    "SnoozeTime": "1:00"
+    "SnoozeTime": "01:00:00"
   },
   "IsFlex": false,
   "IsValid": true,
@@ -338,7 +338,8 @@
     },
     "SetChange": {
       "OnOff": "Off",
-      "TimeLeft": ""
+      "Duration": "00:00:00",
+      "IsLessThan": false
     }
   },
   "Sensor": {

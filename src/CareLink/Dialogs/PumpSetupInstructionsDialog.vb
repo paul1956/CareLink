@@ -351,13 +351,12 @@ Public Class PumpSetupInstructionsDialog
                     If Not basalRate.IsValid Then
                         Exit For
                     End If
-                    Dim startTime As String = basalRate.Time.ToString()
-                    Dim endTime As String = If(e.IsLast,
-                                               Eleven59.ToString,
-                                               item.Value.BasalRates(index:=e.Index + 1).Time.ToString)
+                    Dim startTime As TimeOnly = basalRate.Time
+                    Dim endTime As TimeOnly = If(e.IsLast,
+                                                 Eleven59,
+                                                 item.Value.BasalRates(index:=e.Index + 1).Time)
 
                     Dim value As String = $"{basalRate.UnitsPerHr:F3} U/hr"
-                    Dim format As String = Me.Pdf.Utilities.TimeFormat
                     .AppendTimeValueRow(startTime,
                                         endTime,
                                         value,

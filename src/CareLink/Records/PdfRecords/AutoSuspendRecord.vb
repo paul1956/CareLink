@@ -2,6 +2,9 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Text.Json.Serialization
+Imports CareLink.PdfTimeSerialization
+
 Public Class AutoSuspendRecord
 
     Public Sub New()
@@ -13,5 +16,6 @@ Public Class AutoSuspendRecord
     End Sub
 
     Public Property Alarm As String = "Unknown"
+    <JsonConverter(GetType(PdfDurationJsonConverter))>
     Public Property Time As New TimeSpan
 End Class

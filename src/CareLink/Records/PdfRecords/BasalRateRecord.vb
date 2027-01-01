@@ -2,12 +2,16 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Text.Json.Serialization
+Imports CareLink.PdfTimeSerialization
+
 Public Class BasalRateRecord
 
     ' Parsing is done by BasalRateRecordExtensions.InitializeFromString
     Public Sub New()
     End Sub
 
+    <JsonConverter(GetType(PdfTimeOnlyJsonConverter))>
     Public Property [Time] As TimeOnly
     Public Property UnitsPerHr As Single
     Public Property IsValid As Boolean = False

@@ -23,7 +23,9 @@ Public Module HighAlertsRecordExtensions
 
         Dim snoozeLine As String = listOfAllTextLines.FindLine(searchWord:="High Alerts")
         Dim snooze As Match = Regex.Match(input:=snoozeLine,
-                                          pattern:="High Alerts\s+(On|Off)\s+\(Snooze\s+(\d{1,2}:\d{2})\)",
+                                          pattern:="High Alerts\s+(On|Off)\b" &
+                                                   "(?:\s+\(Snooze(?:\s+([^)]*?))?\s*\))?" &
+                                                   "(?!\s*\(Snooze\b)",
                                           options:=OptionsCaseCulture)
         If Not snooze.Success Then
             Throw New InvalidDataException(message:="The high-alert state and snooze time were not found.")
@@ -32,7 +34,20 @@ Public Module HighAlertsRecordExtensions
         Dim snoozeOn As String = If(snooze.Groups(groupnum:=1).Value.Equals(value:="On", ComparisonType),
                                     "On",
                                     "Off")
-        Dim snoozeTime As String = snooze.Groups(groupnum:=2).Value
+        Dim durationText As String = snooze.Groups(groupnum:=2).Value.Trim()
+        Dim snoozeTime As TimeSpan? = Nothing
+        If String.IsNullOrEmpty(value:=durationText) OrElse durationText.Equals(value:="N/A", ComparisonType) Then
+            If snoozeOn = "On" Then
+                Throw New InvalidDataException(message:="An enabled high alert requires a snooze duration.")
+            End If
+        Else
+            Dim duration As TimeSpan
+            If Not Regex.IsMatch(input:=durationText, pattern:="^\d{1,2}:\d{2}$") OrElse
+               Not TimeSpan.TryParse(s:=durationText, result:=duration) Then
+                Throw New InvalidDataException(message:="The high-alert snooze duration is invalid.")
+            End If
+            snoozeTime = duration
+        End If
         Dim valueUnits As String = sTable.Rows(index:=0).Columns(index:=0).
             Replace(oldValue:="Start High Time (", newValue:="").Trim(trimChar:=")"c)
         this.SnoozeOn = snoozeOn
@@ -51,12 +66,12 @@ Public Module HighAlertsRecordExtensions
                 .SnoozeOn = snoozeOn,
                 .SnoozeTime = snoozeTime}
             Dim nextStart As String = String.Empty
-            If index + 1 < sTable.Rows.Count AndAlso sTable.Rows(index + 1).Columns.Count > 0 Then
+            If index + 1 < sTable.Rows.Count AndAlso sTable.Rows(index:=index + 1).Columns.Count > 0 Then
                 nextStart = sTable.Rows(index:=index + 1).Columns(index:=0)
             End If
             item.End = If(String.IsNullOrWhiteSpace(value:=nextStart),
-                          Midnight.ToString(),
-                          nextStart.Split(separator:=" "c, Options)(0))
+                          Midnight,
+                          TimeOnly.Parse(s:=nextStart.Split(separator:=" "c, Options)(0)))
             this.HighAlert.Add(item)
         Next
     End Sub

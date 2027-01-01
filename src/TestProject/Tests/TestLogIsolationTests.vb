@@ -24,8 +24,11 @@ Public Class TestLogIsolationTests
 
         s_fallbackLogFolder.Should().Be(expected:=_logs.DirectoryPath)
         Directory.Exists(path:=_logs.DirectoryPath).Should().BeFalse()
-        _logs.ReadLogs().Any(Function(contents As String) contents.Contains(message, StringComparison.Ordinal)).
-            Should().BeTrue()
+        Dim predicate As Func(Of String, Boolean) =
+            Function(contents As String)
+                Return contents.Contains(value:=message, ComparisonType)
+            End Function
+        _logs.ReadLogs().Any(predicate).Should().BeTrue()
     End Sub
 
     <Fact>
@@ -35,10 +38,12 @@ Public Class TestLogIsolationTests
 
         record.IsValid.Should().BeFalse()
         Directory.Exists(path:=_logs.DirectoryPath).Should().BeFalse()
-        _logs.ReadLogs().Any(Function(contents As String)
-                                 Return contents.Contains(value:="Device settings PDF rejected (FileNotFoundException).",
-                                                          comparisonType:=StringComparison.Ordinal)
-                             End Function).Should().BeTrue()
+        Dim predicate As Func(Of String, Boolean) =
+            Function(contents As String)
+                Return contents.Contains(value:="Device settings PDF rejected (FileNotFoundException).",
+                                         ComparisonType)
+            End Function
+        _logs.ReadLogs().Any(predicate).Should().BeTrue()
     End Sub
 
 End Class

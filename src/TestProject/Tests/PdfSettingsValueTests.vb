@@ -4,6 +4,7 @@
 
 Imports System.IO
 Imports CareLink
+Imports FluentAssertions
 Imports Xunit
 
 <Collection("Sequential")>
@@ -222,8 +223,8 @@ Public Class PdfSettingsValueTests
                      actual:=record.Reminders.Amount)
         Assert.Equal(expected:="ON",
                      actual:=record.Reminders.SetChange.OnOff)
-        Assert.Equal(expected:="3 days",
-                     actual:=record.Reminders.SetChange.TimeLeft)
+        Assert.Equal(expected:=TimeSpan.FromDays(value:=3),
+                     actual:=record.Reminders.SetChange.Duration)
         Assert.Equal(expected:=2,
                      actual:=record.LowAlerts.LowAlert.Count)
         Assert.Equal(expected:="Day",
@@ -246,8 +247,9 @@ Public Class PdfSettingsValueTests
                      actual:=record.Utilities.LostCommunication)
         Assert.Equal(expected:="ON",
                      actual:=record.Reminders.LowPumpBattery.OnOff)
-        Assert.Equal(expected:="<10 hr",
-                     actual:=record.Reminders.LowPumpBattery.TimeLeft.Trim())
+        Assert.Equal(expected:=TimeSpan.FromHours(value:=10),
+                     actual:=record.Reminders.LowPumpBattery.Duration)
+        record.Reminders.LowPumpBattery.IsLessThan.Should().BeTrue()
         Dim dayLow As LowAlertRecord = record.LowAlerts.LowAlert(index:=0)
         Dim nightLow As LowAlertRecord = record.LowAlerts.LowAlert(index:=1)
         Assert.Equal(expected:="OFF",
@@ -278,14 +280,12 @@ Public Class PdfSettingsValueTests
                      actual:=dayHigh.AlertBeforeHigh)
         Assert.Equal(expected:="OFF",
                      actual:=dayHigh.RiseAlert)
-        Assert.Equal(expected:="2:00 hours",
+        Assert.Equal(expected:=TimeSpan.Parse(s:="02:00:00"),
                      actual:=dayHigh.SnoozeTime)
         Assert.Equal(expected:="Night",
                      actual:=nightHigh.Name)
         Assert.Equal(expected:="N/A",
                      actual:=nightHigh.HighLimit)
-        Assert.Equal(expected:="N/A",
-                     actual:=nightHigh.SnoozeTime)
     End Sub
 
     <Theory>
@@ -540,7 +540,7 @@ Public Class PdfSettingsValueTests
         If count = 0 Then Return
         Dim first As HighAlertRecord = alerts(index:=0)
         Assert.True(condition:=first.IsValid)
-        Assert.Equal(expected:="0:00",
+        Assert.Equal(expected:=New TimeOnly(hour:=0, minute:=0),
                      actual:=first.Start)
         Assert.Equal(expected:=limit,
                      actual:=first.HighLimit)
@@ -552,7 +552,7 @@ Public Class PdfSettingsValueTests
                      actual:=first.ValueUnits)
         Assert.Equal(expected:="On",
                      actual:=first.SnoozeOn)
-        Assert.Equal(expected:=snooze,
+        Assert.Equal(expected:=TimeSpan.Parse(s:=snooze),
                      actual:=first.SnoozeTime)
     End Sub
 
@@ -580,7 +580,7 @@ Public Class PdfSettingsValueTests
         If count = 0 Then Return
         Dim first As LowAlertRecord = alerts(index:=0)
         Assert.True(condition:=first.IsValid)
-        Assert.Equal(expected:="0:00",
+        Assert.Equal(expected:=New TimeOnly(hour:=0, minute:=0),
                      actual:=first.Start)
         Assert.Equal(expected:=limit,
                      actual:=first.LowLimit)
@@ -638,21 +638,21 @@ Public Class PdfSettingsValueTests
     End Sub
 
     <Theory>
-    <InlineData("Test01.pdf", "MMT-1884", "15 U", "On", "7 days", "12 Hr", "Auto", 60, "Vibrate", "--")>
-    <InlineData("Test02.pdf", "MMT-1885", "20 U", "On", "2 days", "24 Hr", "Auto", 15, "Audio & Vibrate", "5")>
-    <InlineData("Test03.pdf", "MMT-1812", "5 U", "On", "3 days", "24 Hr", "Auto", 180, "Audio", "3")>
-    <InlineData("Test04.pdf", "MMT-1884", "20 U", "Off", "", "12 Hr", "Auto", 60, "Vibrate", "--")>
-    <InlineData("Test05.pdf", "MMT-1885", "20 U", "On", "3 days", "24 Hr", "1", 60, "Vibrate", "--")>
-    <InlineData("Test06.pdf", "MMT-1886", "5 U", "Off", "", "24 Hr", "Auto", 30, "Audio", "3")>
-    <InlineData("Test07.pdf", "MMT-1886", "20 U", "On", "3 days", "24 Hr", "Auto", 30, "Audio", "3")>
-    <InlineData("Test08.pdf", "MMT-1884", "20 U", "Off", "", "24 Hr", "Auto", 180, "Audio", "5")>
-    <InlineData("Test09.pdf", "MMT-1884", "15 U", "On", "7 days", "12 Hr", "Auto", 60, "Vibrate", "--")>
-    <InlineData("Test10.pdf", "MMT-1886", "5 U", "Off", "", "24 Hr", "Auto", 30, "Audio", "3")>
+    <InlineData("Test01.pdf", "MMT-1884", "15 U", "On", 7, "12 Hr", "Auto", 60, "Vibrate", "--")>
+    <InlineData("Test02.pdf", "MMT-1885", "20 U", "On", 2, "24 Hr", "Auto", 15, "Audio & Vibrate", "5")>
+    <InlineData("Test03.pdf", "MMT-1812", "5 U", "On", 3, "24 Hr", "Auto", 180, "Audio", "3")>
+    <InlineData("Test04.pdf", "MMT-1884", "20 U", "Off", 0, "12 Hr", "Auto", 60, "Vibrate", "--")>
+    <InlineData("Test05.pdf", "MMT-1885", "20 U", "On", 3, "24 Hr", "1", 60, "Vibrate", "--")>
+    <InlineData("Test06.pdf", "MMT-1886", "5 U", "Off", 0, "24 Hr", "Auto", 30, "Audio", "3")>
+    <InlineData("Test07.pdf", "MMT-1886", "20 U", "On", 3, "24 Hr", "Auto", 30, "Audio", "3")>
+    <InlineData("Test08.pdf", "MMT-1884", "20 U", "Off", 0, "24 Hr", "Auto", 180, "Audio", "5")>
+    <InlineData("Test09.pdf", "MMT-1884", "15 U", "On", 7, "12 Hr", "Auto", 60, "Vibrate", "--")>
+    <InlineData("Test10.pdf", "MMT-1886", "5 U", "Off", 0, "24 Hr", "Auto", 30, "Audio", "3")>
     Public Sub LegacyFixtureRemindersAndUtilitiesMatchReports(fileName As String,
                                                               modelNumber As String,
                                                               amount As String,
                                                               setChangeState As String,
-                                                              setChange As String,
+                                                              setChange As Integer,
                                                               timeFormat As String,
                                                               brightness As String,
                                                               backlightSeconds As Integer,
@@ -668,8 +668,10 @@ Public Class PdfSettingsValueTests
         Assert.NotNull([object]:=record.Reminders.SetChange)
         Assert.Equal(expected:=setChangeState,
                      actual:=record.Reminders.SetChange.OnOff)
-        Assert.Equal(expected:=setChange,
-                     actual:=record.Reminders.SetChange.TimeLeft)
+        If setChangeState = "On" Then
+            Assert.Equal(expected:=TimeSpan.FromDays(value:=setChange),
+                         actual:=record.Reminders.SetChange.Duration)
+        End If
         Assert.Equal(expected:="Off",
                      actual:=record.Utilities.BlockMode)
         Assert.Equal(expected:=timeFormat,
@@ -986,11 +988,17 @@ Public Class PdfSettingsValueTests
 
         Assert.Equal(expected:=3,
                      actual:=alerts.Count)
+
         Dim expected As (Start As String, Limit As String)() = {
-            ("0:00", "165"), ("2:00", "200"), ("14:00", "165")}
+            ("0:00", "165"),
+            ("2:00", "200"),
+            ("14:00", "165")}
+
         For index As Integer = 0 To expected.Length - 1
             Assert.True(condition:=alerts(index).IsValid)
-            Assert.Equal(expected:=expected(index).Start,
+            Const separator As Char = ":"c
+            Assert.Equal(expected:=New TimeOnly(hour:=Integer.Parse(s:=expected(index).Start.Split(separator)(0)),
+                                                minute:=Integer.Parse(s:=expected(index).Start.Split(separator)(1))),
                          actual:=alerts(index).Start)
             Assert.Equal(expected:=expected(index).Limit,
                          actual:=alerts(index).HighLimit)
@@ -1004,15 +1012,15 @@ Public Class PdfSettingsValueTests
                          actual:=alerts(index).RaiseLimit)
             Assert.Equal(expected:="On",
                          actual:=alerts(index).SnoozeOn)
-            Assert.Equal(expected:="1:00",
+            Assert.Equal(expected:=TimeSpan.Parse(s:="01:00:00"),
                          actual:=alerts(index).SnoozeTime)
         Next
         Assert.Equal(expected:=New TimeOnly(hour:=2, minute:=0),
-                     actual:=TimeOnly.Parse(alerts(index:=0).End))
+                     actual:=alerts(index:=0).End)
         Assert.Equal(expected:=New TimeOnly(hour:=14, minute:=0),
-                     actual:=TimeOnly.Parse(alerts(index:=1).End))
+                     actual:=alerts(index:=1).End)
         Assert.Equal(expected:=New TimeOnly(hour:=0, minute:=0),
-                     actual:=TimeOnly.Parse(alerts(index:=2).End))
+                     actual:=alerts(index:=2).End)
     End Sub
 
     <Fact>
@@ -1024,7 +1032,7 @@ Public Class PdfSettingsValueTests
         Assert.Equal(expected:=2,
                      actual:=alerts.Count)
         Assert.True(condition:=alerts(index:=0).IsValid)
-        Assert.Equal(expected:="0:00",
+        Assert.Equal(expected:="0:00".ToTimeOnly(),
                      actual:=alerts(index:=0).Start)
         Assert.Equal(expected:="70",
                      actual:=alerts(index:=0).LowLimit)
@@ -1033,7 +1041,7 @@ Public Class PdfSettingsValueTests
         Assert.Equal(expected:="True",
                      actual:=alerts(index:=0).AlertOnLow)
         Assert.True(condition:=alerts(index:=1).IsValid)
-        Assert.Equal(expected:="7:00",
+        Assert.Equal(expected:=New TimeOnly(hour:=7, minute:=0),
                      actual:=alerts(index:=1).Start)
         Assert.Equal(expected:="65",
                      actual:=alerts(index:=1).LowLimit)

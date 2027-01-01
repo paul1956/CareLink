@@ -428,7 +428,8 @@
     },
     "SetChange": {
       "OnOff": "Off",
-      "TimeLeft": ""
+      "Duration": "00:00:00",
+      "IsLessThan": false
     }
   },
   "Sensor": {

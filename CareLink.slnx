@@ -11,6 +11,7 @@
     <File Path=".github/instructions/vb.instructions.md" />
     <File Path="vb.prompt.md" />
   </Folder>
+  <Project Path="src/CareLink.PdfTimeSerialization/CareLink.PdfTimeSerialization.csproj" />
   <Project Path="src/CareLink/CareLink.vbproj" />
   <Project Path="src/PumpSetup/PumpSetup.vbproj" />
   <Project Path="src/TestProject/TestProject.vbproj" />

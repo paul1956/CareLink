@@ -19,7 +19,7 @@ Public Module HighAlertRecordExtensions
         End If
 
         this.ValueUnits = valueUnits
-        this.Start = values(0)
+        this.Start = values(0).ToTimeOnly()
         this.HighLimit = values(1)
         this.AlertOnHigh = (Not String.IsNullOrWhiteSpace(value:=row.Columns(index:=1))).ToString()
         this.AlertBeforeHigh = (Not String.IsNullOrWhiteSpace(value:=row.Columns(index:=2))).ToString()

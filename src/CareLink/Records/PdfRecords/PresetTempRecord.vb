@@ -2,6 +2,9 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Text.Json.Serialization
+Imports CareLink.PdfTimeSerialization
+
 Public Class PresetTempRecord
 
     Public Sub New()
@@ -11,6 +14,7 @@ Public Class PresetTempRecord
         Me.InitializeFromRow(row:=r, key)
     End Sub
 
+    <JsonConverter(GetType(PdfDurationJsonConverter))>
     Public Property Duration As TimeSpan
     Public Property DurationUnits As String
     Public Property IsValid As Boolean = False

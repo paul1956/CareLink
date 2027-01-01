@@ -215,7 +215,8 @@ Friend Module DgvExportHelpers
                                     .Value = CInt(valueObject)
                                 Case NameOf(OADate)
                                     align = XLAlignmentHorizontalValues.Left
-                                    Dim format As String = $"0{DecimalSeparator}{ZeroX37}"
+                                    Dim format As String =
+                                        $"0{DecimalSeparator}{ZeroX37}"
                                     Dim result As Double
                                     If Double.TryParse(value, result) Then
                                         .Value = result

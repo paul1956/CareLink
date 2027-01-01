@@ -8,6 +8,20 @@ Imports Xunit
 
 Public Class TimeSpanExtensionsTests
 
+    <Theory>
+    <InlineData("2 hours")>
+    <InlineData("2:00")>
+    Public Sub AutoSuspendParsesDurationWithoutLosingUnits(value As String)
+        Dim sTable As New StringTable()
+        sTable.Add(r:=New StringTable.Row(columns:=New List(Of String) From {"Auto Suspend On"}))
+        sTable.Add(r:=New StringTable.Row(columns:=New List(Of String) From {$"Time {value}"}))
+        Dim record As New AutoSuspendRecord()
+
+        record.InitializeFromStringTable(sTable)
+
+        record.Time.Should().Be(expected:=TimeSpan.FromHours(value:=2))
+    End Sub
+
     <Fact>
     Public Sub DurationText_RejectsNegativeValues()
         Dim testCode As Action =
@@ -89,6 +103,36 @@ Public Class TimeSpanExtensionsTests
                                                                                 expected As String)
         Assert.Equal(expected,
                      actual:=totalMinutes.MinutesToDaysHoursMinutes(showMinutes:=False))
+    End Sub
+
+    <Theory>
+    <InlineData("3 days", 4320)>
+    <InlineData("1 day", 1440)>
+    <InlineData("2 hours", 120)>
+    <InlineData(" 2:30 hours ", 150)>
+    <InlineData("10 hr", 600)>
+    <InlineData("20 minutes", 20)>
+    <InlineData("1:15", 75)>
+    Public Sub ParsePdfDuration_ParsesReportedUnits(value As String, minutes As Integer)
+        Dim result As TimeSpan = ParsePdfDuration(value)
+
+        result.Should().Be(expected:=TimeSpan.FromMinutes(minutes))
+    End Sub
+
+    <Theory>
+    <InlineData("")>
+    <InlineData("3")>
+    <InlineData("2:30 days")>
+    <InlineData("<10 hr")>
+    <InlineData("2 hours extra")>
+    Public Sub ParsePdfDuration_RejectsInvalidOrQualifiedValues(value As String)
+        ArgumentNullException.ThrowIfNull(argument:=value)
+        Dim parse As Action =
+            Sub()
+                ParsePdfDuration(value)
+            End Sub
+
+        parse.Should().Throw(Of FormatException)()
     End Sub
 
     <Theory>

@@ -24,13 +24,15 @@ Public Class PdfPigLegacyIntegrationTests
     Public Sub PdfPigLegacyTablesPreserveParsedRecords(fileName As String)
         Dim filePath As String = GetPdfFixturePath(fileName)
         RequirePdfFixture(filePath)
-        Dim expectedTables As Dictionary(Of String, StringTable) = LoadPdfTableBaseline(fileName)
-        Dim pigTables As Dictionary(Of String, StringTable) = ExtractPdfPigLegacyTables(filePath)
+        Dim expectedTables As Dictionary(Of String, StringTable) =
+            LoadPdfTableBaseline(fileName)
+        Dim pigTables As Dictionary(Of String, StringTable) =
+            ExtractPdfPigLegacyTables(filePath)
+
         Dim predicate As Func(Of String, Boolean) =
             Function(key As String) As Boolean
                 Return key <> "Basal"
             End Function
-
         Dim keySelector As Func(Of String, String) =
                 Function(key As String)
                     Return key
