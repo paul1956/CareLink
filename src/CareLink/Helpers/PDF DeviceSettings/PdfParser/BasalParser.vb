@@ -8,7 +8,7 @@ Imports System.Text.RegularExpressions
 
 Public Module BasalParser
 
-    Private Const TimePat As String = "\d{1,2}:\d{2}\s*[AP]M"
+    Private Const TimePat As String = "\d{1,2}:\d{2}(?:\s*[AP]M)?"
 
     Private Const OptionsCaseCompiled As RegexOptions =
         RegexOptions.IgnoreCase Or RegexOptions.Compiled
@@ -33,12 +33,7 @@ Public Module BasalParser
         Dim total As Double = 0
         For i As Integer = 0 To rec.BasalRates.Count - 1
             Dim startH As Double = rec.BasalRates(index:=i).Time.ToTimeSpan().TotalHours
-            Dim endT As TimeOnly =
-                TimeOnly.ParseExact(s:=Regex.Replace(input:=endTexts(index:=i).Trim().ToUpperInvariant(),
-                                                     pattern:="\s*(AM|PM)",
-                                                     replacement:=" $1"),
-                                    format:="h:mm tt",
-                                    provider:=CultureInfo.InvariantCulture)
+            Dim endT As TimeOnly = endTexts(index:=i).ToTimeOnly()
             Dim endH As Double = endT.ToTimeSpan().TotalHours
             If endH <= startH Then
                 ' 12:00 AM - 12:00 AM = full day
@@ -57,15 +52,8 @@ Public Module BasalParser
                 Return False
             End If
 
-            Dim endText As String = Regex.Replace(input:=endTexts(index).Trim().ToUpperInvariant(),
-                                                  pattern:="\s*(AM|PM)",
-                                                  replacement:=" $1")
             Dim endTime As TimeOnly
-            If Not TimeOnly.TryParseExact(s:=endText,
-                                          format:="h:mm tt",
-                                          provider:=CultureInfo.InvariantCulture,
-                                          style:=DateTimeStyles.None,
-                                          result:=endTime) Then
+            If Not endTexts(index).TryToTimeOnly(result:=endTime) Then
                 Return False
             End If
             If endTime = TimeOnly.MinValue Then
@@ -83,16 +71,8 @@ Public Module BasalParser
         Dim r As New BasalRateRecord()
         Dim t As TimeOnly
         Dim u As Single
-        Dim s As String =
-            Regex.Replace(input:=startTxt.Trim().ToUpperInvariant(),
-                          pattern:="\s*(AM|PM)",
-                          replacement:=" $1")
 
-        If TimeOnly.TryParseExact(s,
-                                  format:="h:mm tt",
-                                  provider:=CultureInfo.InvariantCulture,
-                                  style:=DateTimeStyles.None,
-                                  result:=t) AndAlso
+        If startTxt.TryToTimeOnly(result:=t) AndAlso
            Single.TryParse(s:=rateTxt,
                            style:=NumberStyles.Float,
                            provider:=CultureInfo.InvariantCulture,

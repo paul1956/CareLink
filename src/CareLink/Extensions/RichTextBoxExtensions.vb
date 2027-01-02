@@ -212,47 +212,6 @@ Public Module RichTextBoxExtensions
     End Sub
 
     ''' <summary>
-    '''  Appends a time value row to the <see cref="RichTextBox"/>.
-    ''' </summary>
-    ''' <param name="rtb">
-    '''  The <see cref="RichTextBox"/> to append the time value row to.
-    ''' </param>
-    ''' <param name="startTime">The start time of the row.</param>
-    ''' <param name="endTime">The end time of the row.</param>
-    ''' <param name="value">The value associated with the time range.</param>
-    ''' <param name="indent">If true, applies a single indent to the row.</param>
-    ''' <remarks>
-    '''  The time values are formatted to a standard width for consistency.
-    ''' </remarks>
-    ''' <param name="heading"></param>
-    '''
-    '''
-    <Extension>
-    Friend Sub AppendTimeValueRow(rtb As RichTextBox,
-                                  startTime As String,
-                                  endTime As String,
-                                  value As String,
-                                  Optional indent As String = Indent8,
-                                  Optional heading As Boolean = False)
-        Dim timeRange As String
-        Dim leftPanel As Boolean = True
-        If endTime = "N/A" Then
-            timeRange = $"{startTime}     {endTime}"
-            leftPanel = False
-        Else
-            timeRange = $"{startTime} - {endTime}"
-        End If
-        Dim newFont As Font = If(heading, FixedWidthBoldFont, FixedWidthFont)
-
-        rtb.AppendTextNewFont(text:=$"{indent}{timeRange}", newFont)
-        Dim text As String = value.AlignCenter(leftPanel).TrimEnd
-        rtb.AppendTextNewFont(text,
-                              newFont:=FixedWidthFont,
-                              padRight:=False,
-                              includeNewLine:=True)
-    End Sub
-
-    ''' <summary>
     '''  Appends a time value row to the <see cref="RichTextBox"/> with start
     '''  and end times as <see cref="TimeOnly"/> values.
     ''' </summary>
@@ -260,6 +219,7 @@ Public Module RichTextBoxExtensions
     ''' <param name="startTime">The start time of the row as a <see cref="TimeOnly"/> value.</param>
     ''' <param name="endTime">The end time of the row as a <see cref="TimeOnly"/> value.</param>
     ''' <param name="value">The value associated with the time range.</param>
+    ''' <param name="format">The format string to use for the time values.</param>
     ''' <param name="indent">If true, applies a single indent to the row.</param>
     ''' <param name="heading">If true, formats the row as a heading.</param>
     <Extension>
@@ -267,13 +227,23 @@ Public Module RichTextBoxExtensions
                                   startTime As TimeOnly,
                                   endTime As TimeOnly,
                                   value As String,
+                                  format As String,
                                   Optional indent As String = Indent8,
                                   Optional heading As Boolean = False)
-        rtb.AppendTimeValueRow(startTime:=startTime.ToString(),
-                               endTime:=endTime.ToString(),
-                               value,
-                               indent,
-                               heading)
+
+        Dim timeRange As String =
+            $"{startTime.FromTimeOnly(format)} - {endTime.FromTimeOnly(format)}"
+
+        Dim newFont As Font = If(heading,
+                                 FixedWidthBoldFont,
+                                 FixedWidthFont)
+
+        rtb.AppendTextNewFont(text:=$"{indent}{timeRange}", newFont)
+        Dim text As String = value.AlignCenter(leftPanel:=True).TrimEnd
+        rtb.AppendTextNewFont(text,
+                              newFont:=FixedWidthFont,
+                              padRight:=False,
+                              includeNewLine:=True)
     End Sub
 
     ''' <summary>

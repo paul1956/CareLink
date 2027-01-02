@@ -128,9 +128,12 @@ Legacy reports retain all eight fixed basal names; Flex reports retain the names
 Both formats require at least one active basal pattern with valid rates for the report to be valid.
 
 ## Updated
-12/26/2026
+1/1/2027
 
 ## What's New
+New in 6.3.1.0
+- Rewrite PDF parsing to improve accuracy, especially for reports with new layouts.
+
 New in 6.3.0.1
 - Fix issue with mmol/L to mg/dL conversion handling that caused incorrect rounding for some values.
 

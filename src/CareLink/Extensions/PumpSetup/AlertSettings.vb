@@ -13,26 +13,38 @@ Public Module AlertSettings
     End Function
 
     <Extension>
-    Friend Sub AlertSettings1HighAlert(rtb As RichTextBox, pdf As PdfSettingsRecord)
+    Friend Sub AlertSettings1HighAlert(rtb As RichTextBox, pdf As PdfSettingsRecord, Optional format As String = Nothing)
         If Not pdf.IsFlex Then
             If pdf.HighAlerts.HighAlert.Count = 0 Then
                 rtb.AppendKeyValue(leftPanel:=False, title:="High Alerts:", value:="No alert rows")
                 If pdf.HighAlerts.SnoozeOn IsNot Nothing Then
                     rtb.AppendKeyValue(leftPanel:=False,
                                        title:="Snooze:",
-                                       value:=$"{pdf.HighAlerts.SnoozeOn} {FormatSnoozeDuration(pdf.HighAlerts.SnoozeTime)}")
+                                       value:=$"{pdf.HighAlerts.SnoozeOn} {FormatSnoozeDuration(duration:=pdf.HighAlerts.SnoozeTime)}")
                 End If
             End If
             For Each alert As HighAlertRecord In pdf.HighAlerts.HighAlert
-                rtb.AppendKeyValue(leftPanel:=False, title:="Start:", value:=alert.Start.FromTimeOnly)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Start:",
+                                   value:=alert.Start.FromTimeOnly(format))
                 rtb.AppendKeyValue(leftPanel:=False,
                                    title:="High Limit:",
                                    value:=$"{alert.HighLimit} {alert.ValueUnits}")
-                rtb.AppendKeyValue(leftPanel:=False, title:="Alert Before High:", value:=alert.AlertBeforeHigh)
-                rtb.AppendKeyValue(leftPanel:=False, title:="Time Before High:", value:=alert.TimeBeforeHigh)
-                rtb.AppendKeyValue(leftPanel:=False, title:="Alert on High:", value:=alert.AlertOnHigh)
-                rtb.AppendKeyValue(leftPanel:=False, title:="Rise Alert:", value:=alert.RiseAlert)
-                rtb.AppendKeyValue(leftPanel:=False, title:="Rise Alert Limit:", value:=$"{alert.RaiseLimit}")
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Alert Before High:",
+                                   value:=alert.AlertBeforeHigh)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Time Before High:",
+                                   value:=alert.TimeBeforeHigh)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Alert on High:",
+                                   value:=alert.AlertOnHigh)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Rise Alert:",
+                                   value:=alert.RiseAlert)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Rise Alert Limit:",
+                                   value:=$"{alert.RaiseLimit}")
                 rtb.AppendKeyValue(leftPanel:=False,
                                    title:="Snooze:",
                                    value:=$"{alert.SnoozeOn} {FormatSnoozeDuration(alert.SnoozeTime)}")
@@ -51,8 +63,8 @@ Public Module AlertSettings
                             secondValue:=h2.Name)
             .AppendKeyValue(leftPanel:=False,
                             title:="",
-                            value:=If(h1.Start.HasValue, h1.Start.Value.ToString(), "N/A"),
-                            secondValue:=If(h2.Start.HasValue, h2.Start.Value.ToString(), "N/A"))
+                            value:=h1.Start.FromTimeOnly(format),
+                            secondValue:=h2.Start.FromTimeOnly(format))
             .AppendKeyValue(leftPanel:=False,
                             title:=$"Alert Before High:",
                             value:=$"{h1.AlertBeforeHigh}",
@@ -70,25 +82,39 @@ Public Module AlertSettings
     End Sub
 
     <Extension>
-    Friend Sub AlertSettings2LowAlert(rtb As RichTextBox, pdf As PdfSettingsRecord)
+    Friend Sub AlertSettings2LowAlert(rtb As RichTextBox, pdf As PdfSettingsRecord, Optional format As String = Nothing)
         If Not pdf.IsFlex Then
             If pdf.LowAlerts.LowAlert.Count = 0 Then
                 rtb.AppendKeyValue(leftPanel:=False, title:="Low Alerts:", value:="No alert rows")
             End If
             For Each alert As LowAlertRecord In pdf.LowAlerts.LowAlert
 
-                rtb.AppendKeyValue(leftPanel:=False, title:="Start:", value:=alert.Start.FromTimeOnly())
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Start:",
+                                   value:=alert.Start.FromTimeOnly(format))
                 rtb.AppendKeyValue(leftPanel:=False,
                                    title:="Low Limit:",
                                    value:=$"{alert.LowLimit} {alert.ValueUnits}")
-                rtb.AppendKeyValue(leftPanel:=False, title:="Suspend:", value:=alert.Suspend)
-                rtb.AppendKeyValue(leftPanel:=False, title:="Alert on Low:", value:=alert.AlertOnLow)
-                rtb.AppendKeyValue(leftPanel:=False, title:="Alert Before Low:", value:=alert.AlertBeforeLow)
-                rtb.AppendKeyValue(leftPanel:=False, title:="Resume Basal Alert:", value:=alert.ResumeBasalAlert)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Suspend:",
+                                   value:=alert.Suspend)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Alert on Low:",
+                                   value:=alert.AlertOnLow)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Alert Before Low:",
+                                   value:=alert.AlertBeforeLow)
+                rtb.AppendKeyValue(leftPanel:=False,
+                                   title:="Resume Basal Alert:",
+                                   value:=alert.ResumeBasalAlert)
                 rtb.AppendNewLine()
             Next
-            rtb.AppendKeyValue(leftPanel:=False, title:="Carb Units:", value:=pdf.Bolus.BolusWizard.Units.CarbUnits)
-            rtb.AppendKeyValue(leftPanel:=False, title:="BG Units:", value:=pdf.Bolus.BolusWizard.Units.BgUnits)
+            rtb.AppendKeyValue(leftPanel:=False,
+                               title:="Carb Units:",
+                               value:=pdf.Bolus.BolusWizard.Units.CarbUnits)
+            rtb.AppendKeyValue(leftPanel:=False,
+                               title:="BG Units:",
+                               value:=pdf.Bolus.BolusWizard.Units.BgUnits)
             Return
         End If
         With rtb
@@ -105,8 +131,8 @@ Public Module AlertSettings
 
             .AppendKeyValue(leftPanel:=False,
                             title:="",
-                            value:=l1.Start.FromTimeOnly(),
-                            secondValue:=l2.Start.FromTimeOnly(),
+                            value:=l1.Start.FromTimeOnly(format),
+                            secondValue:=l2.Start.FromTimeOnly(format),
                             indent:=Indent4)
 
             .AppendKeyValue(leftPanel:=False,
@@ -235,17 +261,18 @@ Public Module AlertSettings
                             secondValue:=duration)
             .AppendNewLine
 
-            .AppendTextWithSymbol(text:=$"Menu>{Gear}>Alert Settings>Reminders > Sensor Ending", symbol)
-            .AppendKeyValue(leftPanel:=False,
-                            title:="Less than 24 hours:",
-                            value:=$"{pdf.Sensor.SensorEnding.LessThan24Hours}")
-            .AppendKeyValue(leftPanel:=False,
-                            title:="Custom Reminder:",
-                            value:=pdf.Sensor.SensorEnding.LessThan2State)
-            .AppendKeyValue(leftPanel:=False,
-                            title:="Less than:",
-                            value:=pdf.Sensor.SensorEnding.LessThan2)
-            .AppendNewLine
+            If IsFlexFit() Then
+                .AppendTextWithSymbol(text:=$"Menu>{Gear}>Alert Settings>Reminders > Sensor Ending", symbol)
+
+                .AppendKeyValue(leftPanel:=False,
+                                title:="Less than 24 hours:",
+                                value:=$"{pdf.Sensor.SensorEnding.LessThan24HoursState}")
+
+                .AppendKeyValue(leftPanel:=False,
+                                title:="Less than 12 hours:",
+                                value:=pdf.Sensor.SensorEnding.LessThan12HoursState)
+                .AppendNewLine
+            End If
 
             Dim text As String
             If Not pdf.IsFlex Then

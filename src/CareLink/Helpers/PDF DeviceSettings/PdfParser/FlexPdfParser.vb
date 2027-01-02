@@ -23,6 +23,7 @@ Public Module FlexPdfParser
             End If
 
             Dim parser As New PdfSectionParser(allLines, record)
+            parser.ParseOptionalDeviceInfo()
             parser.ParseBasal()
             RequireActiveValidBasal(record.Basal)
             parser.ParseBolus()

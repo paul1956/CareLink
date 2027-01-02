@@ -4,6 +4,7 @@
 
 Imports System.IO
 Imports CareLink
+Imports FluentAssertions
 Imports UglyToad.PdfPig.Core
 Imports UglyToad.PdfPig.Fonts.Standard14Fonts
 Imports UglyToad.PdfPig.Writer
@@ -469,6 +470,50 @@ Public Class PdfPigGridExtractorTests
                           MapHorizontalSpans(header,
                                              row:={New PdfRectangle(x1:=0.0, y1:=80.0, x2:=30.0, y2:=89.5)})
                       End Sub)
+    End Sub
+
+    <Fact>
+    Public Sub SparseHorizontalSpansPreserveGapsAndRejectMisalignment()
+        Dim header As PdfRectangle() = {
+            New PdfRectangle(x1:=0, y1:=90, x2:=30, y2:=100),
+            New PdfRectangle(x1:=30, y1:=90, x2:=60, y2:=100),
+            New PdfRectangle(x1:=60, y1:=90, x2:=90, y2:=100),
+            New PdfRectangle(x1:=90, y1:=90, x2:=120, y2:=100)}
+        Dim row As PdfRectangle() = {
+            New PdfRectangle(x1:=0, y1:=80, x2:=30, y2:=89),
+            New PdfRectangle(x1:=60, y1:=80, x2:=90, y2:=89)}
+
+        MapHorizontalSpans(header, row, allowMissingCells:=True).Should().Equal(1, 1, 1, 1)
+
+        Dim misaligned As PdfRectangle() = {
+            New PdfRectangle(x1:=0, y1:=80, x2:=30, y2:=89),
+            New PdfRectangle(x1:=65, y1:=80, x2:=90, y2:=89)}
+        Dim act As Action = Sub() MapHorizontalSpans(header, row:=misaligned, allowMissingCells:=True)
+        act.Should().Throw(Of InvalidDataException)()
+    End Sub
+
+    <Fact>
+    Public Sub LowAlertsParseAllEightPopulatedRows()
+        Dim sTable As New StringTable()
+        sTable.Add(r:=New StringTable.Row(columns:=New List(Of String) From {"Start Low Time (mg/dL)"}))
+        For hour As Integer = 0 To 7
+            Dim columns As New List(Of String) From {
+                $"{hour}:00 70",
+                "Off",
+                "",
+                "",
+                ""
+            }
+            sTable.Add(r:=New StringTable.Row(columns))
+        Next
+        Dim alerts As New LowAlertsRecord()
+        Dim lines As New List(Of String) From {"Low Alerts On (Snooze 0:20)"}
+
+        alerts.InitializeFromStringTable(sTable, listOfAllTextLines:=lines)
+
+        alerts.LowAlert.Should().HaveCount(expected:=8)
+        alerts.LowAlert(index:=7).Start.Should().Be(expected:=New TimeOnly(hour:=7, minute:=0))
+        alerts.LowAlert(index:=7).End.Should().Be(expected:=New TimeOnly(hour:=0, minute:=0))
     End Sub
 
     <Fact>

@@ -32,14 +32,13 @@ Public Module LowAlertsRecordExtensions
                     Continue For
                 End If
 
-                Dim value As String = sTable.Rows(index:=e.Index + 1).Columns(index:=0)
+                Dim value As String = If(e.IsLast,
+                                         String.Empty,
+                                         sTable.Rows(index:=e.Index + 1).Columns(index:=0))
                 Dim endTimeOnly As TimeOnly =
-                    If(e.IsLast OrElse String.IsNullOrWhiteSpace(value),
+                    If(String.IsNullOrWhiteSpace(value),
                        Midnight,
-                       TimeOnly.Parse(
-                        s:=sTable.Rows(index:=e.Index + 1) _
-                                 .Columns(index:=0) _
-                                 .Split(separator:=" ", Options)(0)))
+                       TimeOnly.Parse(s:=value.Split(separator:=" ", Options)(0)))
 
                 Dim item As New LowAlertRecord()
                 item.InitializeFromRow(row:=s, valueUnits)

@@ -156,7 +156,8 @@ Friend Module DeviceSettingsExtensions
     Friend Function ParsePdfDuration(value As String) As TimeSpan
         ArgumentNullException.ThrowIfNull(argument:=value)
         Dim text As String = value.Trim()
-        Const pattern As String = "^(\d+(?::\d{2})?)\s*(days?|hours?|hrs?|minutes?|mins?|seconds?|secs?)$"
+        Const pattern As String =
+            "^(\d+(?::\d{2})?)\s*(days?|hours?|hrs?|h|minutes?|mins?|seconds?|secs?)$"
         Dim match As Match = Regex.Match(input:=text,
                                          pattern,
                                          options:=RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
@@ -167,7 +168,11 @@ Friend Module DeviceSettingsExtensions
                 match.Groups(groupnum:=2).Value.ToLowerInvariant()
 #Enable Warning CA1308 ' Normalize strings to uppercase
             If number.Contains(value:=":"c) Then
-                If unit <> "hour" AndAlso unit <> "hours" AndAlso unit <> "hr" AndAlso unit <> "hrs" Then
+                If unit <> "hour" AndAlso
+                   unit <> "hours" AndAlso
+                   unit <> "hr" AndAlso
+                   unit <> "hrs" AndAlso
+                   unit <> "h" Then
                     Throw New FormatException(message:=$"Unsupported PDF duration: '{value}'.")
                 End If
                 Return TimeSpan.Parse(input:=number, formatProvider:=CultureInfo.InvariantCulture)
@@ -178,7 +183,7 @@ Friend Module DeviceSettingsExtensions
             Select Case unit
                 Case "day", "days"
                     Return TimeSpan.FromDays(value:=amount)
-                Case "hour", "hours", "hr", "hrs"
+                Case "hour", "hours", "hr", "hrs", "h"
                     Return TimeSpan.FromHours(value:=amount)
                 Case "minute", "minutes", "min", "mins"
                     Return TimeSpan.FromMinutes(value:=amount)

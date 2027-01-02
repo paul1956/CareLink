@@ -247,9 +247,10 @@ Friend Module DgvCellStyleHelpers
                                            e As DataGridViewCellFormattingEventArgs,
                                            minutes As Integer)
         ' Format as hh:mm AM/PM or Military time based on the user's preference
-        Dim format As String = If(PatientData?.TimeFormat = "HR_12",
-                                  "hh:mm tt",
-                                  "HH:mm")
+        Dim format As String =
+            If(PatientData?.TimeFormat = "HR_12",
+               "hh:mm tt",
+               "HH:mm")
         Dim time As Date = Date.MinValue.AddMinutes(value:=minutes)
         e.Value = time.ToString(format)
         dgv.CellFormattingDefault(e)

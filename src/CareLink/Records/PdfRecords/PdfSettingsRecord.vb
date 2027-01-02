@@ -57,6 +57,10 @@ Public Class PdfSettingsRecord
         End Try
     End Sub
 
+    Public Property About As New AboutRecord
+
+    Public Property AppSettings As New AppSettingsRecord
+
     Public Property Basal As New PumpBasalRecord
 
     Public Property Bolus As New DeviceBolusRecord

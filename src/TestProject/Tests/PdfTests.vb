@@ -3,6 +3,7 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.IO
+Imports System.Text.RegularExpressions
 Imports CareLink
 Imports FluentAssertions
 Imports Xunit
@@ -63,7 +64,8 @@ Public Class PdfTests
         Dim path As String = IO.Path.GetFileName(path:=pdfFilePath)
         Dim because As String = $"File {path} should exist in the TestData directory."
         File.Exists(path:=pdfFilePath).Should().BeTrue(because)
-        Dim isFlex As Boolean = path.StartsWith(value:="testDataV2", ComparisonType)
+        Dim pageText As String = ExtractPdfPigLayoutText(filePath:=pdfFilePath, startPageNumber:=0, endPageNumber:=1)
+        Dim isFlex As Boolean = pageText.Contains(value:="MiniMed Flex", ComparisonType)
         Dim modelNumber As String =
             If(isFlex,
                "MMT-8162",
@@ -80,6 +82,31 @@ Public Class PdfTests
         currentPdf.IsValid().Should().BeTrue(because)
         currentPdf.Basal.Should().NotBeNull(because)
         currentPdf.Bolus.Should().NotBeNull(because)
+    End Sub
+
+    <Fact>
+    Public Sub NewFlexReportParsesSuccessfully()
+        Dim pdfFilePath As String = GetPdfFixturePath("Test14.pdf")
+        RequirePdfFixture(filePath:=pdfFilePath)
+        Dim record As New PdfSettingsRecord()
+        Using patient As New TestPatientScope(modelNumber:="MMT-8162")
+            Parse(record, pdfFilePath)
+        End Using
+        record.IsValid.Should().BeTrue()
+        record.IsFlex.Should().BeTrue()
+        record.Reminders.LowPumpBattery.Duration.Should().Be(expected:=TimeSpan.FromHours(value:=10))
+        record.Reminders.LowPumpBattery.IsLessThan.Should().BeTrue()
+        record.AppSettings.TherapyTime.Should().Be(expected:="Pacific Standard")
+        record.About.Model.Should().NotBeNull()
+        record.About.Model.ModelNumber.Should().Be(expected:=record.DeviceModel)
+        record.About.Model.ModelName.Should().Be(expected:="MiniMed Flex 2")
+        Dim pageText As String = ExtractPdfPigLayoutText(filePath:=pdfFilePath, startPageNumber:=0, endPageNumber:=1)
+        Dim modelRow As Match = Regex.Match(input:=pageText,
+                                            pattern:="MMT-8162 {2,}MiniMed Flex 2 {2,}(\S+)")
+        modelRow.Success.Should().BeTrue()
+        String.Equals(a:=record.About.Model.SerialNumber,
+                      b:=modelRow.Groups(groupnum:=1).Value,
+                      comparisonType:=StringComparison.Ordinal).Should().BeTrue()
     End Sub
 
     <Theory>

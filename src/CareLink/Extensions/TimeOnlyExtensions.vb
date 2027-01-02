@@ -4,33 +4,58 @@
 
 Imports System.Globalization
 Imports System.Runtime.CompilerServices
+Imports System.Text.RegularExpressions
 
 Friend Module TimeOnlyExtensions
 
+    Private ReadOnly s_pdfTimeFormats As String() = {"H:mm", "h:mm tt"}
+
+    Private Function NormalizePdfTime(value As String) As String
+        Dim normalized As String = Regex.Replace(input:=value.Trim().ToUpperInvariant(),
+                                                 pattern:="\s*(AM|PM)$",
+                                                 replacement:=" $1")
+        Return normalized
+    End Function
+
+    <Extension>
+    Friend Function TryToTimeOnly(s As String, ByRef result As TimeOnly) As Boolean
+        If s Is Nothing Then
+            result = Nothing
+            Return False
+        End If
+        Dim normalized As String = NormalizePdfTime(value:=s)
+        Dim success As Boolean =
+            TimeOnly.TryParseExact(s:=normalized,
+                                   formats:=s_pdfTimeFormats,
+                                   provider:=CultureInfo.InvariantCulture,
+                                   style:=DateTimeStyles.None,
+                                   result)
+        Return success
+    End Function
+
     '' <summary>
-    '''  Converts a TimeOnly object to a string in the format "hh:mm tt" (e.g., "02:30 PM").
+    '''  Converts a TimeOnly object to a string in the specified format (e.g., "02:30 PM").
     ''' </summary>
     ''' <param name="s">The TimeOnly object to convert.</param>
     ''' <returns>
     '''  A string representation of the time in the specified format.
     ''' </returns>
+    ''' <param name="format">The format string to use for the time values.</param>
     <Extension>
-    Public Function FromTimeOnly(s As TimeOnly) As String
-        Dim format As String = If(PatientData?.TimeFormat = "HR_12",
-                                  "hh:mm tt",
-                                  "HH:mm")
-
+    Public Function FromTimeOnly(s As TimeOnly, format As String) As String
         Return s.ToString(format)
     End Function
 
     ''' <summary>
     '''  Formats an optional time, or returns <c>N/A</c> when it is unavailable.
     ''' </summary>
-    ''' <param name="s">The optional time to format.</param>
+    ''' <param name="format">The format string to use for the time values.</param>
     ''' <returns>The formatted time or <c>N/A</c>.</returns>
     <Extension>
-    Public Function FromTimeOnly(s As TimeOnly?) As String
-        Return If(s.HasValue, s.Value.FromTimeOnly(), "N/A")
+    Public Function FromTimeOnly(s As TimeOnly?, format As String) As String
+        Return If(s.HasValue,
+                  s.Value.FromTimeOnly(format),
+                  "N/A")
     End Function
 
     ''' <summary>
@@ -40,12 +65,13 @@ Friend Module TimeOnlyExtensions
     ''' <returns>A <see cref="TimeOnly"/> value representing the specified time.</returns>
     <Extension>
     Public Function ToTimeOnly(s As String) As TimeOnly
-        Dim formats As String() = {"H:mm", "h:mm tt"}
-
-        Return TimeOnly.ParseExact(s,
-                                   formats,
-                                   provider:=CultureInfo.InvariantCulture,
-                                   style:=DateTimeStyles.None)
+        ArgumentNullException.ThrowIfNull(argument:=s)
+        Dim normalized As String = NormalizePdfTime(value:=s)
+        Dim result As TimeOnly = TimeOnly.ParseExact(s:=normalized,
+                                                     formats:=s_pdfTimeFormats,
+                                                     provider:=CultureInfo.InvariantCulture,
+                                                     style:=DateTimeStyles.None)
+        Return result
     End Function
 
 End Module

@@ -80,6 +80,37 @@ Public Class ParserSectionTests
         Assert.Throws(Of InvalidDataException)(testCode)
     End Sub
 
+    <Theory>
+    <InlineData("12:00 AM", "08:00 AM", "08:00 PM", "12:00 AM")>
+    <InlineData("12:00am", "8:00am", "8:00pm", "12:00am")>
+    <InlineData("00:00", "08:00", "20:00", "24:00")>
+    <InlineData("0:00", "8:00", "20:00", "0:00")>
+    <InlineData("00:00", "08:00 AM", "20:00", "12:00 AM")>
+    Public Sub FlexBasalParsesBothTimeFormats(midnight As String, morning As String, evening As String,
+                                              endOfDay As String)
+        For Each split As Boolean In {False, True}
+            Dim lines As New List(Of String)()
+            If split Then
+                lines.Add(item:="Normal (active) (U/h)  24h total 23.2 U")
+                lines.Add(item:=$"{midnight} - {morning}  0.8")
+            Else
+                lines.Add(item:=$"Normal (active) (U/Hr) {midnight} - {morning} 0.8")
+            End If
+            lines.Add(item:=$"{morning} - {evening}  1.0")
+            lines.Add(item:=$"{evening} - {endOfDay}  1.2")
+
+            Dim patterns As Dictionary(Of String, NamedBasalRecord) = ParseNamedBasals(lines)
+            patterns.Should().ContainKey(expected:="Normal")
+            Dim normal As NamedBasalRecord = patterns(key:="Normal")
+            normal.IsValid.Should().BeTrue()
+            normal.BasalRates.Should().HaveCount(expected:=3)
+            normal.BasalRates(index:=0).Time.Should().Be(expected:=TimeOnly.MinValue)
+            normal.BasalRates(index:=1).Time.Should().Be(expected:=New TimeOnly(hour:=8, minute:=0))
+            normal.BasalRates(index:=2).Time.Should().Be(expected:=New TimeOnly(hour:=20, minute:=0))
+            normal.Total24Hour.Should().Be(expected:="23.2")
+        Next
+    End Sub
+
     <Fact>
     Public Sub FlexBasalParsesScheduleFollowingItsHeading()
         Dim lines As New List(Of String) From {
@@ -103,6 +134,7 @@ Public Class ParserSectionTests
     <Theory>
     <InlineData("12:00 AM - 8:00 AM 0.8", "")>
     <InlineData("12:00 AM - 8:00 AM 0.8", "9:00 AM - 12:00 AM 1.0")>
+    <InlineData("00:00 - 25:00 0.8", "")>
     Public Sub FlexBasalRejectsIncompleteSplitSchedules(first As String, second As String)
         Dim lines As New List(Of String) From {
             "Normal (active) (U/h)  24h total 22.4 U", first}
@@ -183,6 +215,59 @@ Public Class ParserSectionTests
         Finally
             CurrentPdf = previous
         End Try
+    End Sub
+
+    <Fact>
+    Public Sub FlexOptionalDeviceInfoLeavesMissingSectionsUnset()
+        Dim lines As New List(Of String) From {
+            "Data source  MiniMed Flex (MMT-8162)",
+            "Basal pattern settings",
+            "Therapy time  Not in app settings"}
+        Dim record As New PdfSettingsRecord()
+        Dim parser As New PdfSectionParser(lines, record)
+
+        parser.ParseOptionalDeviceInfo()
+
+        record.About.Model.Should().BeNull()
+        record.AppSettings.TherapyTime.Should().BeNull()
+    End Sub
+
+    <Fact>
+    Public Sub FlexOptionalDeviceInfoLeavesMissingValuesUnset()
+        Dim lines As New List(Of String) From {
+            "App settings",
+            "About",
+            "MMT-8162  MiniMed Flex 2",
+            "Therapy time  Outside app settings"}
+        Dim record As New PdfSettingsRecord()
+        Dim parser As New PdfSectionParser(lines, record)
+
+        parser.ParseOptionalDeviceInfo()
+
+        record.AppSettings.TherapyTime.Should().BeNull()
+        record.About.Model.ModelNumber.Should().Be(expected:="MMT-8162")
+        record.About.Model.ModelName.Should().Be(expected:="MiniMed Flex 2")
+        record.About.Model.SerialNumber.Should().BeNull()
+    End Sub
+
+    <Fact>
+    Public Sub FlexOptionalDeviceInfoParsesInterleavedSections()
+        Dim lines As New List(Of String) From {
+            "Glucose settings - highs  Day  Night  App settings",
+            "Starts at  0:00  N/A  Therapy time  Example Standard",
+            "High limit  180  N/A  About",
+            "Rise alert  Off  Off",
+            "Alert on high  On  On  MMT-8162  MiniMed Flex 2  AB12345678"}
+        Dim record As New PdfSettingsRecord()
+        Dim parser As New PdfSectionParser(lines, record)
+
+        parser.ParseOptionalDeviceInfo()
+
+        record.AppSettings.TherapyTime.Should().Be(expected:="Example Standard")
+        record.About.Model.Should().NotBeNull()
+        record.About.Model.ModelNumber.Should().Be(expected:="MMT-8162")
+        record.About.Model.ModelName.Should().Be(expected:="MiniMed Flex 2")
+        record.About.Model.SerialNumber.Should().Be(expected:="AB12345678")
     End Sub
 
     <Theory>

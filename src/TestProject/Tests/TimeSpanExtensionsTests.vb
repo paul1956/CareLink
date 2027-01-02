@@ -111,6 +111,8 @@ Public Class TimeSpanExtensionsTests
     <InlineData("2 hours", 120)>
     <InlineData(" 2:30 hours ", 150)>
     <InlineData("10 hr", 600)>
+    <InlineData("10 h", 600)>
+    <InlineData("2:30 H", 150)>
     <InlineData("20 minutes", 20)>
     <InlineData("1:15", 75)>
     Public Sub ParsePdfDuration_ParsesReportedUnits(value As String, minutes As Integer)

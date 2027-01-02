@@ -43,6 +43,21 @@ Public Class PdfSectionParser
         Return Regex.Split(input:=line.Trim(), pattern:="\s{2,}")
     End Function
 
+    Private Function FindSectionHeading(heading As String) As Integer
+        For index As Integer = 0 To _lines.Count - 1
+            Dim columns As String() = SplitColumns(line:=_lines(index))
+
+            Dim predicate As Func(Of String, Boolean) =
+                Function(column As String)
+                    Return String.Equals(a:=column, b:=heading, ComparisonType)
+                End Function
+            If columns.Any(predicate) Then
+                Return index
+            End If
+        Next
+        Return -1
+    End Function
+
     Private Function GetValueForSearchWord(searchWord As String, Optional endsWith As String = Nothing) As String
         Dim line As String = _lines.PdfFindLineContaining(searchWord)
         Return If(String.IsNullOrEmpty(value:=line),
@@ -57,6 +72,49 @@ Public Class PdfSectionParser
                   String.Empty,
                   _lines(index).Trim())
     End Function
+
+    Friend Sub ParseOptionalDeviceInfo()
+        Dim appSettingsIndex As Integer = Me.FindSectionHeading(heading:="App settings")
+        If appSettingsIndex >= 0 Then
+            For index As Integer = appSettingsIndex + 1 To Math.Min(appSettingsIndex + 4, _lines.Count - 1)
+                Dim columns As String() = SplitColumns(line:=_lines(index))
+
+                Dim predicate As Func(Of String, Boolean) =
+                    Function(column As String)
+                        Return String.Equals(a:=column, b:="About", ComparisonType)
+                    End Function
+                If columns.Any(predicate) Then
+                    Exit For
+                End If
+                For column As Integer = 0 To columns.Length - 2
+                    If String.Equals(a:=columns(column), b:="Therapy time", ComparisonType) Then
+                        _record.AppSettings.TherapyTime = columns(column + 1)
+                        Exit For
+                    End If
+                Next
+                If _record.AppSettings.TherapyTime IsNot Nothing Then Exit For
+            Next
+        End If
+
+        Dim aboutIndex As Integer = Me.FindSectionHeading(heading:="About")
+        If aboutIndex < 0 Then Return
+        ' Neighboring columns can insert lines between the section heading and its model row.
+        Const options1 As RegexOptions =
+            RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant
+        For index As Integer = aboutIndex + 1 To Math.Min(aboutIndex + 4, _lines.Count - 1)
+            Dim line As String = _lines(index)
+            Dim model As Match = Regex.Match(input:=line,
+                                             pattern:="\bMMT-\d{4}\b",
+                                             options:=options1)
+            If Not model.Success Then Continue For
+            Dim columns As String() = SplitColumns(line:=line.Substring(startIndex:=model.Index))
+            _record.About.Model = New ModelRecord With {
+                .ModelNumber = model.Value,
+                .ModelName = If(columns.Length > 1, columns(1), Nothing),
+                .SerialNumber = If(columns.Length > 2, columns(2), Nothing)}
+            Exit For
+        Next
+    End Sub
 
     Public Sub ParseAlertsAndUtilities()
         Dim searchWord As String = "Glucose settings - lows"
@@ -438,7 +496,7 @@ Public Class PdfSectionParser
         extractWord = Me.GetValueForSearchWord(searchWord)
         split = extractWord.Split(separator:="  ", Options)
         Dim sensorEndingRecord As New SensorEndingRecord() With {
-            .LessThan24Hours = split(0)}
+            .LessThan24HoursState = split(0)}
         Dim sensorRecord As New SensorRecord With {
             .SensorOn = "On",
             .SensorEnding = sensorEndingRecord}
@@ -447,7 +505,7 @@ Public Class PdfSectionParser
         line = Me.SafeLineAt(index:=lineNumber + 1)
         split = SplitColumns(line)
         If split.Length = 5 Then
-            _record.Reminders.LowSensorLife.SensorEnding.LessThan12State = split(3)
+            _record.Reminders.LowSensorLife.SensorEnding.LessThan12HoursState = split(3)
         End If
 
         line = Me.SafeLineAt(index:=lineNumber + 2)

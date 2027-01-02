@@ -1,4 +1,6 @@
 {
+  "About": { "Model": null },
+  "AppSettings": { "TherapyTime": "--" },
   "Basal": {
     "MaximumBasalRate": 2,
     "NamedBasal": {
@@ -270,11 +272,8 @@
       "CalibrationReminderTime": "Off",
       "SensorOn": "On",
       "SensorEnding": {
-        "LessThan24Hours": "OFF",
-        "LessThan12": "12",
-        "LessThan12State": "ON",
-        "LessThan2": "2",
-        "LessThan2State": "Off"
+        "LessThan12HoursState": "ON",
+        "LessThan24HoursState": "OFF"
       }
     },
     "MissedMealBolus": {
@@ -349,14 +348,12 @@
     "CalibrationReminderTime": "Off",
     "SensorOn": "Off",
     "SensorEnding": {
-      "LessThan24Hours": "Off",
-      "LessThan12": "12",
-      "LessThan12State": "Off",
-      "LessThan2": "2",
-      "LessThan2State": "Off"
+      "LessThan12HoursState": "Off",
+      "LessThan24HoursState": "Off"
     }
   },
   "SmartGuard": {
+    "UserEnteredTotalDailyDose": null,
     "AutoCorrection": "--",
     "SmartGuard": "--",
     "Target": 90

@@ -192,12 +192,15 @@ Public Class PumpSetupInstructionsDialog
 
         Dim symbol As String
         Dim rtb As RichTextBox = Me.RtbMainLeft
+        Dim format As String = If(Me.Pdf.Utilities.TimeFormat.Contains(value:="12"),
+                                  "h:mm tt",
+                                  "HH:mm")
         With rtb
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Bolus Wizard Setup")
             rtb.DeliverySettings1BolusWizardSetup(Me.Pdf)
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Basal Pattern Setup")
-            rtb.DeliverySettings2BasalPatternSetup(Me.Pdf.Basal.NamedBasal)
+            rtb.DeliverySettings2BasalPatternSetup(Me.Pdf.Basal.NamedBasal, format)
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Delivery Settings > Max Basal Rate")
             rtb.DeliverySettings3MaxBasalBolus(Me.Pdf)
@@ -226,21 +229,21 @@ Public Class PumpSetupInstructionsDialog
             .AppendNewLine
             .AppendTextWithSymbol(text:=$"Menu>{Shield}>SmartGuard > SmartGuard Settings", symbol)
 
-            .AppendKeyValue(leftPanel:=True, title:="Target:",
+            .AppendKeyValue(leftPanel:=True, title:="SmartGuard:",
+                            value:=$"{Me.Pdf.SmartGuard.SmartGuard}")
+
+            .AppendKeyValue(leftPanel:=True, title:="SmartGuard Target:",
                             value:=$"{Me.Pdf.SmartGuard.
                                              Target.
                                              RoundSg()}")
-
-            .AppendKeyValue(leftPanel:=True,
-                            title:="Auto Correction:",
-                            value:=$"{Me.Pdf.SmartGuard.SmartGuard}")
             .AppendNewLine
 
-            .AppendTextWithSymbol(text:=$"Menu>{Shield}>SmartGuard", symbol)
-            .AppendKeyValue(leftPanel:=True,
-                            title:="SmartGuard:",
-                            value:=$"{Me.Pdf.SmartGuard.AutoCorrection}")
-            .AppendNewLine
+            If Me.Pdf.SmartGuard.UserEnteredTotalDailyDose IsNot Nothing Then
+                .AppendKeyValue(leftPanel:=True,
+                                title:="User Entered Total Daily Dose:",
+                                value:=$"{Me.Pdf.SmartGuard.UserEnteredTotalDailyDose.Dose} " &
+                                       $"{Me.Pdf.SmartGuard.UserEnteredTotalDailyDose.EnteredDate.ToString(format)}")
+            End If
 
             .AppendTextWithSymbol(text:=$"Menu>{"🔊"}>Sound & Vibration", symbol)
 
@@ -268,23 +271,23 @@ Public Class PumpSetupInstructionsDialog
         rtb = Me.RtbMainRight
         With rtb
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Alert Settings > Low Alert")
-            .AlertSettings2LowAlert(Me.Pdf)
+            .AlertSettings2LowAlert(Me.Pdf, format)
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Alert Settings > High Alert")
-            .AlertSettings1HighAlert(Me.Pdf)
+            .AlertSettings1HighAlert(Me.Pdf, format)
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Alert Settings>Reminders > Low Reservoir")
             .AlertSettings4Reminders(Me.Pdf)
-
-            .AppendTextWithSymbol(text:=$"Menu>{Gear}>Device Settings")
-            .AppendKeyValue(leftPanel:=False, title:=$"Sensor:", value:=$"{Me.Pdf.Sensor.SensorOn}")
-            .AppendNewLine
 
             .AppendTextWithSymbol(text:=$"Menu>{Gear}>Device Settings > Time & Date")
             .AppendKeyValue(leftPanel:=False, title:="Time Format:", value:=Me.Pdf.Utilities.TimeFormat)
             .AppendNewLine
 
             If Not Me.Pdf.IsFlex Then
+                .AppendTextWithSymbol(text:=$"Menu>{Gear}>Device Settings")
+                .AppendKeyValue(leftPanel:=False, title:=$"Sensor:", value:=$"{Me.Pdf.Sensor.SensorOn}")
+                .AppendNewLine
+
                 .AppendTextWithSymbol(text:=$"Menu>{Gear}>Device Settings > Display")
                 .AppendKeyValue(leftPanel:=False, title:="Brightness:", value:=Me.Pdf.Utilities.Brightness)
                 Dim value As String = Me.Pdf.Utilities.BackLightTimeout.ToFormattedTimeSpan(unit:="min")
@@ -299,6 +302,24 @@ Public Class PumpSetupInstructionsDialog
                                 title:="Step Size: ",
                                 value:=$"{Me.Pdf.Bolus.EasyBolus.BolusIncrement} U")
                 .AppendNewLine
+            Else
+                .AppendNewLine
+                .AppendTextWithSymbol(text:=$"Menu>{Gear}>App Settings")
+                .AppendKeyValue(leftPanel:=False,
+                                title:="Therapy time:",
+                                value:=Me.Pdf.AppSettings.TherapyTime)
+
+                .AppendNewLine
+                .AppendTextWithSymbol(text:=$"Menu>{Gear}>About")
+                .AppendKeyValue(leftPanel:=False,
+                                title:="About:",
+                                value:=$"{Me.Pdf.About.Model.ModelName}")
+                .AppendKeyValue(leftPanel:=False,
+                                title:="",
+                                value:=$"{Me.Pdf.About.Model.ModelNumber}")
+                .AppendKeyValue(leftPanel:=False,
+                                title:="",
+                                value:=$"{Me.Pdf.About.Model.SerialNumber}")
             End If
 
             .ReadOnly = True
@@ -339,32 +360,6 @@ Public Class PumpSetupInstructionsDialog
         End While
 
         _printRtb.DeselectAll()
-    End Sub
-
-    Private Sub SettingsAlert(rtb As RichTextBox)
-        With rtb
-            For Each item As KeyValuePair(Of String, NamedBasalRecord) In Me.Pdf.Basal.NamedBasal
-                Dim text As String = $"{Indent4}{item.Key}:"
-                .AppendTextNewFont(text, newFont:=FixedWidthBoldFont, includeNewLine:=True)
-                For Each e As IndexClass(Of BasalRateRecord) In item.Value.BasalRates.WithIndex
-                    Dim basalRate As BasalRateRecord = e.Value
-                    If Not basalRate.IsValid Then
-                        Exit For
-                    End If
-                    Dim startTime As TimeOnly = basalRate.Time
-                    Dim endTime As TimeOnly = If(e.IsLast,
-                                                 Eleven59,
-                                                 item.Value.BasalRates(index:=e.Index + 1).Time)
-
-                    Dim value As String = $"{basalRate.UnitsPerHr:F3} U/hr"
-                    .AppendTimeValueRow(startTime,
-                                        endTime,
-                                        value,
-                                        indent:=Indent4,
-                                        heading:=True)
-                Next
-            Next
-        End With
     End Sub
 
 End Class

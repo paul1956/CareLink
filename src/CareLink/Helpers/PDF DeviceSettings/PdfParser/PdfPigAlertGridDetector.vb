@@ -19,12 +19,17 @@ Friend Module PdfPigAlertGridDetector
     Private Function ContainsLabel(words As List(Of Word), label As String) As Boolean
         Dim parts As String() = label.Split(separator:=" "c, Options)
         For Each first As Word In words.Where(predicate:=Function(word As Word) word.Text = parts(0))
-            Dim line As List(Of Word) = words.Where(
-                predicate:=Function(word As Word)
-                               Return Math.Abs(value:=word.BoundingBox.Bottom - first.BoundingBox.Bottom) <= 3.5 AndAlso
-                                      word.BoundingBox.Left >= first.BoundingBox.Left
-                           End Function).OrderBy(keySelector:=AddressOf PdfWordLeft).ToList()
-            If line.Count < parts.Length Then Continue For
+            Dim predicate As Func(Of Word, Boolean) =
+                Function(word As Word)
+                    Return Math.Abs(value:=word.BoundingBox.Bottom - first.BoundingBox.Bottom) <= 3.5 AndAlso
+                           word.BoundingBox.Left >= first.BoundingBox.Left
+                End Function
+
+            Dim line As List(Of Word) =
+                words.Where(predicate).OrderBy(keySelector:=AddressOf PdfWordLeft).ToList()
+            If line.Count < parts.Length Then
+                Continue For
+            End If
             Dim matches As Boolean = True
             For index As Integer = 0 To parts.Length - 1
                 If line(index).Text <> parts(index) OrElse
@@ -36,6 +41,103 @@ Friend Module PdfPigAlertGridDetector
             If matches Then Return True
         Next
         Return False
+    End Function
+
+    Private Function DetectAlertGridLegacyFallback(filePath As String, alertKind As String,
+                                                    expectedColumns As Integer, includeHeader As Boolean) As StringTable
+        Dim pageText As String = ExtractPdfPigLayoutText(filePath,
+                                                          startPageNumber:=1,
+                                                          endPageNumber:=1)
+        Dim result As New StringTable()
+        If includeHeader Then
+            Dim headerColumns As New List(Of String) From {
+                "Start",
+                alertKind}
+            For index As Integer = 2 To expectedColumns - 1
+                headerColumns.Add(item:=String.Empty)
+            Next
+            result.Add(r:=New StringTable.Row(columns:=headerColumns))
+        End If
+
+        Dim startMarker As String = If(alertKind = "High",
+                                       "Start  High",
+                                       "Start  Low")
+        Dim startIndex As Integer = pageText.IndexOf(value:=startMarker, ComparisonType)
+        If startIndex >= 0 Then
+            Dim remainder As String = pageText.Substring(startIndex)
+            If alertKind = "High" Then
+                Dim endIndex As Integer = remainder.IndexOf(value:="Low Alerts", ComparisonType)
+                If endIndex >= 0 Then
+                    remainder = remainder.Substring(startIndex:=0, length:=endIndex)
+                End If
+            End If
+            Dim pattern As String = "(?m)^([0-9]{1,2}:[0-9]{2})\s+(\d+)\s*$"
+            Dim matches As MatchCollection = Regex.Matches(input:=remainder,
+                                                           pattern,
+                                                           options:=RegexOptions.CultureInvariant)
+            For Each alertMatch As Match In matches
+                Dim columns As New List(Of String) From {
+                    alertMatch.Groups(groupnum:=1).Value,
+                    alertMatch.Groups(groupnum:=2).Value}
+                While columns.Count < expectedColumns
+                    columns.Add(item:=String.Empty)
+                End While
+                result.Add(r:=New StringTable.Row(columns:=columns))
+            Next
+        End If
+        Return result
+    End Function
+
+    Private Function DetectBolusScheduleLegacyFallback(filePath As String, kind As String,
+                                                        includeHeader As Boolean) As StringTable
+        Dim pageText As String = ExtractPdfPigLayoutText(filePath,
+                                                          startPageNumber:=0,
+                                                          endPageNumber:=0)
+        Dim result As New StringTable()
+        If includeHeader Then
+            Dim headerColumns As New List(Of String) From {
+                "Time", kind}
+            If kind = "Low" Then
+                headerColumns.Add(item:="High")
+            End If
+            result.Add(r:=New StringTable.Row(columns:=headerColumns))
+        End If
+
+        For Each line As String In pageText.SplitLines(Trim:=True)
+            Dim pairs As MatchCollection =
+                Regex.Matches(input:=line,
+                              pattern:="(?<!\S)(\d{1,2}:\d{2})\s+(\d+(?:\.\d+)?)",
+                              options:=RegexOptions.CultureInvariant)
+            Dim pairIndex As Integer = If(kind = "Ratio",
+                                          0,
+                                          If(kind = "Sensitivity",
+                                             1,
+                                             2))
+            If pairs.Count <= pairIndex Then
+                If kind = "Low" AndAlso pairs.Count = 1 Then
+                    pairIndex = 0
+                Else
+                    Continue For
+                End If
+            End If
+
+            Dim selected As Match = pairs(i:=pairIndex)
+            Dim columns As New List(Of String) From {
+                selected.Groups(groupnum:=1).Value,
+                selected.Groups(groupnum:=2).Value}
+            If kind = "Low" Then
+                Dim remaining As String = line.Substring(startIndex:=selected.Index + selected.Length).Trim()
+                Dim remainingMatch As Match =
+                    Regex.Match(input:=remaining,
+                                pattern:="^\d+(?:\.\d+)?",
+                                options:=RegexOptions.CultureInvariant)
+                columns.Add(item:=If(remainingMatch.Success,
+                                     remainingMatch.Value,
+                                     String.Empty))
+            End If
+            result.Add(r:=New StringTable.Row(columns:=columns))
+        Next
+        Return result
     End Function
 
     Private Function DetectKnownGrid(filePath As String,
@@ -52,11 +154,12 @@ Friend Module PdfPigAlertGridDetector
                                      Optional alternateLabel As String = Nothing,
                                      Optional includeHeader As Boolean = False,
                                      Optional mergeLastHeaderCells As Boolean = False,
-                                     Optional allowAbsent As Boolean = False) As StringTable
+                                     Optional allowAbsent As Boolean = False,
+                                     Optional allowSparseRows As Boolean = False) As StringTable
         ArgumentException.ThrowIfNullOrWhiteSpace(argument:=filePath)
         ArgumentOutOfRangeException.ThrowIfNegative(value:=pageNumber)
         Dim columnEdges As Double()
-        Dim rowEdges As Double()
+        Dim rowEdges As Double() = Nothing
         Dim spans As New List(Of Integer())()
         Using stream As FileStream = File.OpenRead(path:=filePath),
               document As PdfDocument = PdfDocument.Open(stream)
@@ -98,15 +201,28 @@ Friend Module PdfPigAlertGridDetector
                 Dim header As List(Of PdfRectangle) = FindRow(rectangles, first:=candidates(index:=0))
                 If exactFirstCell IsNot Nothing Then
                     Dim first As PdfRectangle = header(index:=0)
-                    Dim firstWords As IEnumerable(Of String) = words.Where(
-                        predicate:=Function(item As Word)
-                                       Dim cx As Double = (item.BoundingBox.Left + item.BoundingBox.Right) / 2
-                                       Dim cy As Double = (item.BoundingBox.Top + item.BoundingBox.Bottom) / 2
-                                       Return cx > first.Left AndAlso cx < first.Right AndAlso
-                                              cy > first.Bottom AndAlso cy < first.Top
-                                   End Function).OrderBy(keySelector:=AddressOf PdfWordLeft).
-                                   Select(selector:=Function(item As Word) item.Text)
-                    If String.Join(separator:=" ", values:=firstWords) <> exactFirstCell Then Continue For
+
+                    Dim predicate4 As Func(Of Word, Boolean) =
+                        Function(item As Word)
+                            Dim cx As Double = (item.BoundingBox.Left + item.BoundingBox.Right) / 2
+                            Dim cy As Double = (item.BoundingBox.Top + item.BoundingBox.Bottom) / 2
+                            Return cx > first.Left AndAlso
+                                   cx < first.Right AndAlso
+                                   cy > first.Bottom AndAlso
+                                   cy < first.Top
+                        End Function
+
+                    Dim selector As Func(Of Word, String) =
+                        Function(item As Word)
+                            Return item.Text
+                        End Function
+                    Dim firstWords As IEnumerable(Of String) =
+                        words.Where(predicate:=predicate4) _
+                             .OrderBy(keySelector:=AddressOf PdfWordLeft) _
+                             .Select(selector:=selector)
+                    If String.Join(separator:=" ", values:=firstWords) <> exactFirstCell Then
+                        Continue For
+                    End If
                     matchingFirstCell = True
                 End If
                 If header.Count <= secondLabelColumn Then Continue For
@@ -136,14 +252,26 @@ Friend Module PdfPigAlertGridDetector
                 Throw New InvalidDataException(
                     message:=$"Expected {expectedTables} {firstLabel} {secondLabel} tables, found {matches.Count}.")
             End If
-            Dim remaining As List(Of List(Of PdfRectangle)) = matches.
-                OrderByDescending(keySelector:=Function(match As List(Of PdfRectangle)) match(index:=0).Top).ToList()
+            Dim keySelector3 As Func(Of List(Of PdfRectangle), Double) =
+                Function(match As List(Of PdfRectangle))
+                    Return match(index:=0).Top
+                End Function
+            Dim remaining As List(Of List(Of PdfRectangle)) =
+                matches.OrderByDescending(keySelector:=keySelector3).ToList()
             Dim ordered As New List(Of List(Of PdfRectangle))()
             While remaining.Count > 0
                 Dim top As Double = remaining(index:=0)(index:=0).Top
-                Dim group As List(Of List(Of PdfRectangle)) = remaining.Where(
-                    predicate:=Function(match As List(Of PdfRectangle)) top - match(index:=0).Top <= EdgeTolerance).
-                    OrderBy(keySelector:=Function(match As List(Of PdfRectangle)) match(index:=0).Left).ToList()
+                Dim keySelector4 As Func(Of List(Of PdfRectangle), Double) =
+                    Function(match As List(Of PdfRectangle))
+                        Return match(index:=0).Left
+                    End Function
+                Dim predicate5 As Func(Of List(Of PdfRectangle), Boolean) =
+                    Function(match As List(Of PdfRectangle))
+                        Return top - match(index:=0).Top <= EdgeTolerance
+                    End Function
+                Dim group As List(Of List(Of PdfRectangle)) =
+                    remaining.Where(predicate:=predicate5).
+                    OrderBy(keySelector:=keySelector4).ToList()
                 ordered.AddRange(collection:=group)
                 For Each match As List(Of PdfRectangle) In group
                     remaining.Remove(item:=match)
@@ -167,7 +295,7 @@ Friend Module PdfPigAlertGridDetector
                 rows.Add(item:=cells(index:=0))
                 spans.Add(item:=MapHorizontalSpans(header:=cells, row:=cells))
             End If
-            Do While Not headerIsData OrElse rows.Count < expectedRows
+            Do While (Not headerIsData AndAlso Not allowSparseRows) OrElse rows.Count < expectedRows
                 Dim keySelector1 As Func(Of PdfRectangle, Double) =
                     Function(rect As PdfRectangle)
                         Return rect.Top
@@ -186,12 +314,29 @@ Friend Module PdfPigAlertGridDetector
                 If rowCandidates.Count <> 1 Then
                     Throw New InvalidDataException(message:="Ambiguous table row boundaries.")
                 End If
-                Dim row As List(Of PdfRectangle) = FindRow(rectangles, first:=rowCandidates(index:=0))
-                spans.Add(item:=MapHorizontalSpans(header:=cells, row))
-                rows.Add(item:=row(index:=0))
-                previousBottom = row(index:=0).Bottom
+                Dim first As PdfRectangle = rowCandidates(index:=0)
+
+                Dim predicate2 As Func(Of PdfRectangle, Boolean) =
+                    Function(rect As PdfRectangle)
+                        Return Math.Abs(value:=rect.Top - first.Top) < EdgeTolerance AndAlso
+                                Math.Abs(value:=rect.Bottom - first.Bottom) < EdgeTolerance AndAlso
+                                rect.Left >= cells(index:=0).Left - EdgeTolerance AndAlso
+                                rect.Right <= cells(index:=cells.Count - 1).Right + EdgeTolerance
+                    End Function
+                Dim keySelector2 As Func(Of PdfRectangle, Double) =
+                    Function(rect As PdfRectangle)
+                        Return rect.Left
+                    End Function
+                Dim row As List(Of PdfRectangle) =
+                    If(allowSparseRows,
+                       rectangles.Where(predicate:=predicate2).
+                                  OrderBy(keySelector:=keySelector2).ToList(),
+                       FindRow(rectangles, first))
+                spans.Add(item:=MapHorizontalSpans(header:=cells, row, allowMissingCells:=allowSparseRows))
+                rows.Add(item:=first)
+                previousBottom = first.Bottom
             Loop
-            If rows.Count <> expectedRows Then
+            If rows.Count <> expectedRows AndAlso Not allowSparseRows Then
                 Throw New InvalidDataException(message:=$"Expected {expectedRows} data rows, found {rows.Count}.")
             End If
             If includeHeader AndAlso Not headerIsData Then
@@ -205,14 +350,24 @@ Friend Module PdfPigAlertGridDetector
                 End If
                 spans.Insert(index:=0, item:=headerSpans)
             End If
-            Dim rowBoundaries As New List(Of Double) From {rows(index:=0).Top + (EdgeTolerance / 2)}
-            For index As Integer = 0 To rows.Count - 2
-                rowBoundaries.Add(item:=(rows(index).Bottom + rows(index + 1).Top) / 2)
-            Next
-            rowBoundaries.Add(item:=rows(index:=rows.Count - 1).Bottom - (EdgeTolerance / 2))
-            rowEdges = rowBoundaries.ToArray()
+            If rows.Count > 0 Then
+                Dim rowBoundaries As New List(Of Double) From {rows(index:=0).Top + (EdgeTolerance / 2)}
+                For index As Integer = 0 To rows.Count - 2
+                    rowBoundaries.Add(item:=(rows(index).Bottom + rows(index + 1).Top) / 2)
+                Next
+                rowBoundaries.Add(item:=rows(index:=rows.Count - 1).Bottom - (EdgeTolerance / 2))
+                rowEdges = rowBoundaries.ToArray()
+            End If
         End Using
-        Return ExtractPdfPigGrid(filePath, pageNumber, columnEdges, rowEdges, spanWidths:=spans)
+        Dim result As StringTable = If(rowEdges Is Nothing,
+                                       New StringTable(),
+                                       ExtractPdfPigGrid(filePath, pageNumber, columnEdges, rowEdges, spanWidths:=spans))
+        Dim targetRows As Integer = expectedRows + If(includeHeader AndAlso Not headerIsData, 1, 0)
+        While allowSparseRows AndAlso result.Rows.Count < targetRows
+            result.Add(r:=New StringTable.Row(columns:=Enumerable.Repeat(element:=String.Empty,
+                                                                          count:=expectedColumns).ToList()))
+        End While
+        Return result
     End Function
 
     Private Function FindRow(rectangles As List(Of PdfRectangle), first As PdfRectangle) As List(Of PdfRectangle)
@@ -265,47 +420,17 @@ Friend Module PdfPigAlertGridDetector
                                    expectedColumns,
                                    includeHeader:=includeHeader)
         Catch ex As InvalidDataException
-            Dim pageText As String = ExtractPdfPigLayoutText(filePath,
-                                                              startPageNumber:=1,
-                                                              endPageNumber:=1)
-            Dim result As New StringTable()
-            If includeHeader Then
-                Dim headerColumns As New List(Of String) From {
-                    "Start",
-                    alertKind}
-                For index As Integer = 2 To expectedColumns - 1
-                    headerColumns.Add(item:=String.Empty)
-                Next
-                result.Add(r:=New StringTable.Row(columns:=headerColumns))
-            End If
-
-            Dim startMarker As String = If(alertKind = "High",
-                                           "Start  High",
-                                           "Start  Low")
-            Dim startIndex As Integer = pageText.IndexOf(value:=startMarker, ComparisonType)
-            If startIndex >= 0 Then
-                Dim remainder As String = pageText.Substring(startIndex)
-                If alertKind = "High" Then
-                    Dim endIndex As Integer = remainder.IndexOf(value:="Low Alerts", ComparisonType)
-                    If endIndex >= 0 Then
-                        remainder = remainder.Substring(startIndex:=0, length:=endIndex)
-                    End If
-                End If
-                Dim pattern As String = "(?m)^([0-9]{1,2}:[0-9]{2})\s+(\d+)\s*$"
-                Dim matches As MatchCollection = Regex.Matches(input:=remainder,
-                                                               pattern,
-                                                               options:=RegexOptions.CultureInvariant)
-                For Each alertMatch As Match In matches
-                    Dim columns As New List(Of String) From {
-                        alertMatch.Groups(groupnum:=1).Value,
-                        alertMatch.Groups(groupnum:=2).Value}
-                    While columns.Count < expectedColumns
-                        columns.Add(item:=String.Empty)
-                    End While
-                    result.Add(r:=New StringTable.Row(columns:=columns))
-                Next
-            End If
-            Return result
+            Try
+                Return DetectKnownGrid(filePath,
+                                       pageNumber,
+                                       firstLabel:="Start",
+                                       secondLabel:=alertKind,
+                                       expectedColumns,
+                                       includeHeader:=includeHeader,
+                                       allowSparseRows:=True)
+            Catch sparseException As InvalidDataException
+                Return DetectAlertGridLegacyFallback(filePath, alertKind, expectedColumns, includeHeader)
+            End Try
         End Try
     End Function
 
@@ -395,7 +520,8 @@ Friend Module PdfPigAlertGridDetector
         If cells(index:=0) <> "24-Hour Total" OrElse String.IsNullOrWhiteSpace(value:=cells(index:=1)) Then
             Throw New InvalidDataException(message:="Unexpected basal total contents.")
         End If
-        Dim columns As New List(Of String) From {$"24-Hour {cells(index:=1)} Total"}
+        Dim columns As New List(Of String) From {
+            $"24-Hour {cells(index:=1)} Total"}
         If pageNumber = 0 Then columns.Add(item:=cells(index:=2))
         Dim result As New StringTable()
         result.Add(r:=New StringTable.Row(columns))
@@ -426,53 +552,17 @@ Friend Module PdfPigAlertGridDetector
                                    expectedColumns,
                                    includeHeader:=includeHeader)
         Catch ex As InvalidDataException
-            Dim pageText As String = ExtractPdfPigLayoutText(filePath,
-                                                              startPageNumber:=0,
-                                                              endPageNumber:=0)
-            Dim result As New StringTable()
-            If includeHeader Then
-                Dim headerColumns As New List(Of String) From {
-                    "Time", kind}
-                If kind = "Low" Then
-                    headerColumns.Add(item:="High")
-                End If
-                result.Add(r:=New StringTable.Row(columns:=headerColumns))
-            End If
-
-            For Each line As String In pageText.SplitLines(Trim:=True)
-                Dim pairs As MatchCollection =
-                    Regex.Matches(input:=line,
-                                  pattern:="(?<!\S)(\d{1,2}:\d{2})\s+(\d+(?:\.\d+)?)",
-                                  options:=RegexOptions.CultureInvariant)
-                Dim pairIndex As Integer = If(kind = "Ratio",
-                                              0,
-                                              If(kind = "Sensitivity",
-                                                 1,
-                                                 2))
-                If pairs.Count <= pairIndex Then
-                    If kind = "Low" AndAlso pairs.Count = 1 Then
-                        pairIndex = 0
-                    Else
-                        Continue For
-                    End If
-                End If
-
-                Dim selected As Match = pairs(pairIndex)
-                Dim columns As New List(Of String) From {
-                    selected.Groups(groupnum:=1).Value,
-                    selected.Groups(groupnum:=2).Value}
-                If kind = "Low" Then
-                    Dim remaining As String = line.Substring(startIndex:=selected.Index + selected.Length).Trim()
-                    Dim remainingMatch As Match = Regex.Match(input:=remaining,
-                                                               pattern:="^\d+(?:\.\d+)?",
-                                                               options:=RegexOptions.CultureInvariant)
-                    columns.Add(item:=If(remainingMatch.Success,
-                                         remainingMatch.Value,
-                                         String.Empty))
-                End If
-                result.Add(r:=New StringTable.Row(columns:=columns))
-            Next
-            Return result
+            Try
+                Return DetectKnownGrid(filePath,
+                                       pageNumber,
+                                       firstLabel:="Time",
+                                       secondLabel:=kind,
+                                       expectedColumns,
+                                       includeHeader:=includeHeader,
+                                       allowSparseRows:=True)
+            Catch sparseException As InvalidDataException
+                Return DetectBolusScheduleLegacyFallback(filePath, kind, includeHeader)
+            End Try
         End Try
     End Function
 
@@ -749,7 +839,8 @@ Friend Module PdfPigAlertGridDetector
     End Function
 
     Friend Function MapHorizontalSpans(header As IReadOnlyList(Of PdfRectangle),
-                                       row As IReadOnlyList(Of PdfRectangle)) As Integer()
+                                       row As IReadOnlyList(Of PdfRectangle),
+                                       Optional allowMissingCells As Boolean = False) As Integer()
         ArgumentNullException.ThrowIfNull(argument:=header)
         ArgumentNullException.ThrowIfNull(argument:=row)
         If header.Count = 0 OrElse row.Count = 0 Then
@@ -758,6 +849,11 @@ Friend Module PdfPigAlertGridDetector
         Dim widths(header.Count - 1) As Integer
         Dim column As Integer = 0
         For Each cell As PdfRectangle In row
+            While allowMissingCells AndAlso column < header.Count AndAlso
+                  cell.Left > header(index:=column).Left + EdgeTolerance
+                widths(column) = 1
+                column += 1
+            End While
             If column >= header.Count Then
                 Throw New InvalidDataException(message:="The table row has more cells than the header.")
             End If
@@ -787,6 +883,10 @@ Friend Module PdfPigAlertGridDetector
             widths(column) = endColumn - column + 1
             column = endColumn + 1
         Next
+        While allowMissingCells AndAlso column < header.Count
+            widths(column) = 1
+            column += 1
+        End While
         If column <> header.Count Then
             Throw New InvalidDataException(message:="The table row does not cover the header grid.")
         End If
@@ -826,7 +926,8 @@ Friend Module PdfPigAlertGridDetector
             If row.Columns.Count < 2 Then
                 Throw New InvalidDataException(message:="The table row has fewer than two physical cells.")
             End If
-            Dim columns As New List(Of String) From {$"{row.Columns(index:=0)} {row.Columns(index:=1)}".Trim()}
+            Dim columns As New List(Of String) From {
+                $"{row.Columns(index:=0)} {row.Columns(index:=1)}".Trim()}
             columns.AddRange(collection:=row.Columns.Skip(count:=2))
             result.Add(r:=New StringTable.Row(columns))
         Next

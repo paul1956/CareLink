@@ -1,4 +1,6 @@
 {
+  "About": { "Model": null },
+  "AppSettings": { "TherapyTime": null },
   "Basal": {
     "MaximumBasalRate": 4,
     "NamedBasal": {
@@ -355,14 +357,12 @@
     "CalibrationReminderTime": "Off",
     "SensorOn": "On",
     "SensorEnding": {
-      "LessThan24Hours": "Off",
-      "LessThan12": "12",
-      "LessThan12State": "Off",
-      "LessThan2": "2",
-      "LessThan2State": "Off"
+      "LessThan12HoursState": "Off",
+      "LessThan24HoursState": "Off"
     }
   },
   "SmartGuard": {
+    "UserEnteredTotalDailyDose": null,
     "AutoCorrection": "On",
     "SmartGuard": "On",
     "Target": 100

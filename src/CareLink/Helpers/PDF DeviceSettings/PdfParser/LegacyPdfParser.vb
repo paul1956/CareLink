@@ -14,7 +14,6 @@ Public Module LegacyPdfParser
     Private Const CarbohydrateRatiosHeader As String = "Time Ratio"
     Private Const DeviceSettings As String = "Device Settings (1 of 2)"
     Private Const EasyBolusHeader As String = "Easy Bolus"
-    Private Const EndReminder As String = " 24 hour Sensor End Reminder"
     Private Const HighAlertsHeader As String = "Start High"
     Private Const InsulinSensitivityHeader As String = "Time Sensitivity"
     Private Const LowAlertsHeader As String = "Start Low"
@@ -29,8 +28,6 @@ Public Module LegacyPdfParser
     Private Const PersonalRemindersHeader As String = "Name Time"
     Private Const PresetBolusHeader As String = "Name Normal"
     Private Const PresetTempHeader As String = "Name Rate"
-    Private Const Sensor24HourEndReminder As String = "< 24 hour Sensor End Reminder"
-    Private Const SensorCustimerEndReminder As String = "Custom Sensor End Reminder setting"
     Private Const SensorHeader As String = "Sensor"
     Private Const SmartGuardHeader As String = "SmartGuard"
     Private Const UtilitiesHeader As String = "Block Mode"
@@ -348,25 +345,6 @@ Public Module LegacyPdfParser
                         tableHeader = AutoCalibrationHeader
                         sTable = table.PdfTableToStringTable(tableHeader)
                         record.Sensor.UpdateCalibrationReminder(sTable)
-
-                    Case itemKey.StartsWith(value:=EndReminder)
-                        tableHeader = EndReminder
-                        sTable = table.PdfTableToStringTable(tableHeader)
-                        record.Sensor.UpdateCalibrationReminder(sTable)
-
-                    Case itemKey.StartsWith(value:=Sensor24HourEndReminder)
-                        tableHeader = Sensor24HourEndReminder
-                        sTable = table.PdfTableToStringTable(tableHeader)
-                        record.Sensor.SensorEnding.LessThan24Hours =
-                            sTable.GetSingleLineValue(Of String)(key:=Sensor24HourEndReminder)
-                        Dim result As String =
-                            sTable.GetSingleLineValue(Of String)(key:=SensorCustimerEndReminder)
-                        Dim state As String = result.Split(separator:=" "c)(0)
-                        record.Sensor.SensorEnding.LessThan2State = state
-                        If state = "On" Then
-                            record.Sensor.SensorEnding.LessThan2 =
-                                result.Split(separator:="<"c)(1).Split(separator:="1"c)(0).Trim
-                        End If
 
                     Case Else
                         Throw New UnreachableException(message:=itemKey)

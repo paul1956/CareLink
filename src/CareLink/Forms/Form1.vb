@@ -6086,7 +6086,8 @@ Public Class Form1
         Try
             Dim activeInsulinStr As String
             If PatientData?.ActiveInsulin?.HasValidAmount() Then
-                activeInsulinStr = $"Active Insulin {$"{PatientData.ActiveInsulin.Amount.FormatWithTrailingZero}"} U"
+                activeInsulinStr =
+                    $"Active Insulin {PatientData.ActiveInsulin.Amount.FormatWithTrailingZero} U"
             ElseIf IsFlexFit() AndAlso _latestActiveInsulin >= 0 Then
                 activeInsulinStr = $"Active Insulin Est. {_latestActiveInsulin.FormatWithTrailingZero} U"
             Else

@@ -13,7 +13,7 @@ Public Class TimeOnlyExtensionsTests
     Public Sub FromTimeOnly_FormatsUnavailableValue()
         Dim value As TimeOnly? = Nothing
 
-        value.FromTimeOnly().Should().Be(expected:="N/A")
+        value.FromTimeOnly(format:=Nothing).Should().Be(expected:="N/A")
     End Sub
 
     <Fact>
@@ -101,10 +101,11 @@ Public Class TimeOnlyExtensionsTests
     <InlineData("12:00 AM", 0, 0)>
     <InlineData("2:30 PM", 14, 30)>
     <InlineData("02:30 PM", 14, 30)>
+    <InlineData(" 02:30pm ", 14, 30)>
+    <InlineData("08:05  am", 8, 5)>
     <InlineData("12:00 PM", 12, 0)>
     Public Sub ToTimeOnly_ParsesPdfTimes(value As String, hour As Integer, minute As Integer)
         Dim result As TimeOnly = value.ToTimeOnly()
-
         result.Should().Be(expected:=New TimeOnly(hour, minute))
     End Sub
 

@@ -8,6 +8,9 @@ Friend Module DeliverySettings
 
     <Extension>
     Friend Sub DeliverySettings1BolusWizardSetup(rtb As RichTextBox, pdf As PdfSettingsRecord)
+        Dim format As String = If(pdf.Utilities.TimeFormat.Contains(value:="12"),
+                                  "hh:mm tt",
+                                  "HH:mm")
         With rtb
             .AppendKeyValue(leftPanel:=True,
                             title:="Bolus Wizard:",
@@ -20,15 +23,15 @@ Friend Module DeliverySettings
                               suffix:=":",
                               includeValue:=False)
 
-            .AppendTextNewFont(text,
+            Call .AppendTextNewFont(text,
                                newFont:=FixedWidthBoldFont,
                                includeNewLine:=True)
 
-            Dim timeFormat As String = pdf.Utilities.TimeFormat
             For Each item As CarbRatioRecord In pdf.Bolus.DeviceCarbohydrateRatios.ToCarbRatioList
-                .AppendTimeValueRow(startTime:=item.StartTime.ToString(),
-                                    endTime:=item.EndTime.ToString(),
-                                    value:=$"{item.CarbRatio} g/U")
+                .AppendTimeValueRow(startTime:=item.StartTime,
+                                    endTime:=item.EndTime,
+                                    value:=$"{item.CarbRatio} g/U",
+                                    format)
             Next
             .AppendNewLine
 
@@ -66,9 +69,10 @@ Friend Module DeliverySettings
 
                 Dim value As String =
                     $"{sensitivity} {pdf.Bolus.BolusWizard.Units.CarbUnits}/U"
-                .AppendTimeValueRow(startTime:=startTime.ToString,
-                                    endTime:=endTime.ToString,
+                .AppendTimeValueRow(startTime,
+                                    endTime,
                                     value,
+                                    format,
                                     indent:=Indent8)
             Next
             .AppendNewLine
@@ -93,9 +97,10 @@ Friend Module DeliverySettings
 
                 Dim value As String = $"{item.Low}-{item.High} {pdf.Bolus.BolusWizard.Units.BgUnits}"
                 .AppendTimeValueRow(startTime,
-                                    endTime,
-                                    value,
-                                    indent:=Indent8)
+                    endTime,
+                    value,
+                    format,
+                    indent:=Indent8)
             Next
             .AppendNewLine
         End With
@@ -103,14 +108,17 @@ Friend Module DeliverySettings
 
     <Extension>
     Friend Sub DeliverySettings2BasalPatternSetup(rtb As RichTextBox,
-                                                  NamedBasal As Dictionary(Of String, NamedBasalRecord))
+                                                  NamedBasal As Dictionary(Of String, NamedBasalRecord),
+                                                  format As String)
 
         With rtb
             For Each item As KeyValuePair(Of String, NamedBasalRecord) In NamedBasal
                 If Not item.Value.IsValid Then
                     Continue For
                 End If
-                .AppendTextNewFont(text:=$"{Indent4}{item.Key}:", newFont:=FixedWidthBoldFont, includeNewLine:=True)
+                .AppendTextNewFont(text:=$"{Indent4}{item.Key}:",
+                                   newFont:=FixedWidthBoldFont,
+                                   includeNewLine:=True)
                 For Each e As IndexClass(Of BasalRateRecord) In item.Value.BasalRates.WithIndex
                     Dim basalRate As BasalRateRecord = e.Value
                     If Not basalRate.IsValid Then
@@ -123,10 +131,11 @@ Friend Module DeliverySettings
                            item.Value.BasalRates(index:=e.Index + 1).Time)
 
                     Dim value As String = $"{basalRate.UnitsPerHr:F3} U/hr"
-                    .AppendTimeValueRow(startTime:=startTime.ToString(),
-                                        endTime:=endTime.ToString(),
-                                        value,
-                                        indent:=Indent8)
+                    .AppendTimeValueRow(startTime,
+                        endTime,
+                        value,
+                        format,
+                        indent:=Indent8)
                 Next
             Next
             .AppendNewLine

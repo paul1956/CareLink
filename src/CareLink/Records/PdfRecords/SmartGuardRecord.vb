@@ -14,4 +14,5 @@ Public Class SmartGuardRecord
     Public Property AutoCorrection As String = "Off"
     Public Property SmartGuard As String = "Off"
     Public Property Target As Single = 120
+    Public Property UserEnteredTotalDailyDose As TotalDailyDoseRecord
 End Class
