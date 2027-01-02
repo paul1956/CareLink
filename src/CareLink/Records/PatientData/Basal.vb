@@ -14,7 +14,7 @@ Public Class Basal
     <JsonPropertyName("activeBasalPattern")>
     Public Property ActiveBasalPattern As String
 
-    <DisplayName("Bolus Amount Rate")>
+    <DisplayName("Basal Rate")>
     <Column(Order:=1, TypeName:=NameOf([Double]))>
     <JsonPropertyName("basalRate")>
     Public Property BasalRate As Double
