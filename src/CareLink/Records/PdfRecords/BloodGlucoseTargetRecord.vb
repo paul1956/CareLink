@@ -9,6 +9,7 @@ Public Class BloodGlucoseTargetRecord
 
     <JsonConverter(GetType(PdfTimeOnlyJsonConverter))>
     Public Property [Time] As New TimeOnly
+
     Public Property High As Single = 180
     Public Property IsValid As Boolean = False
     Public Property Low As Single = 70

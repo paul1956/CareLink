@@ -13,6 +13,7 @@ Public Class BasalRateRecord
 
     <JsonConverter(GetType(PdfTimeOnlyJsonConverter))>
     Public Property [Time] As TimeOnly
+
     Public Property UnitsPerHr As Single
     Public Property IsValid As Boolean = False
 

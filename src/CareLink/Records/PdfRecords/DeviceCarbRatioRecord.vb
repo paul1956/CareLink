@@ -9,6 +9,7 @@ Public Class DeviceCarbRatioRecord
 
     <JsonConverter(GetType(PdfTimeOnlyJsonConverter))>
     Public Property [Time] As TimeOnly
+
     Public Property IsValid As Boolean = False
     Public Property Ratio As Single
 

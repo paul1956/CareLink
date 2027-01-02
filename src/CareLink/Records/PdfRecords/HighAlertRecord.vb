@@ -19,6 +19,7 @@ Public Class HighAlertRecord
     ''' </summary>
     <JsonConverter(GetType(PdfTimeOnlyJsonConverter))>
     Public Property [End] As TimeOnly?
+
     Public Property AlertBeforeHigh As String = "False"
     Public Property AlertOnHigh As String = "False"
     Public Property HighLimit As String

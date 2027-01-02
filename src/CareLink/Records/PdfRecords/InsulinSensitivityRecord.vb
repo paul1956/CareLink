@@ -9,6 +9,7 @@ Public Class InsulinSensitivityRecord
 
     <JsonConverter(GetType(PdfTimeOnlyJsonConverter))>
     Public Property [Time] As TimeOnly
+
     Public Property IsValid As Boolean = False
     Public Property Sensitivity As Single
 

@@ -13,6 +13,7 @@ Public Class AlertRecord
     End Sub
 
     Public Property OnOff As String
+
     <JsonConverter(GetType(PdfDurationJsonConverter))>
     Public Property Duration As TimeSpan
 
@@ -20,4 +21,5 @@ Public Class AlertRecord
     '''  Gets or sets whether <see cref="Duration"/> is a strict upper bound.
     ''' </summary>
     Public Property IsLessThan As Boolean
+
 End Class

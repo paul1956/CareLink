@@ -16,6 +16,8 @@ Public Class AutoSuspendRecord
     End Sub
 
     Public Property Alarm As String = "Unknown"
+
     <JsonConverter(GetType(PdfDurationJsonConverter))>
     Public Property Time As New TimeSpan
+
 End Class

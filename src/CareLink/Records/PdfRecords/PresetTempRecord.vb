@@ -16,6 +16,7 @@ Public Class PresetTempRecord
 
     <JsonConverter(GetType(PdfDurationJsonConverter))>
     Public Property Duration As TimeSpan
+
     Public Property DurationUnits As String
     Public Property IsValid As Boolean = False
     Public Property PresetAmount As PresetAmountRecord
